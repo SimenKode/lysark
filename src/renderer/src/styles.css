@@ -392,12 +392,19 @@ textarea {
 .scene-tools button {
   padding: 4px 10px;
 }
-/* "Nytt lysark" on a row of its own; the four small tools under it. */
-.scene-tools .menu-anchor {
+/* What is made new on a row of its own; the four small tools under it. */
+.scene-tools-new {
   flex: 1 0 100%;
+  display: flex;
+  gap: 6px;
 }
-.scene-tools .menu-anchor > button {
+.scene-tools-new > * {
+  flex: 1 1 auto;
+}
+.scene-tools-new .with-icon {
   width: 100%;
+  padding: 4px 7px;
+  gap: 5px;
 }
 .scene-tools .icon-only {
   flex: 1;
@@ -441,37 +448,128 @@ textarea {
   font-style: italic;
 }
 /* A chapter: a heading in the list, whose name is typed right there. */
+.scene-row,
 .scene-chapter {
+  position: relative;
+}
+.scene-chapter {
+  margin: 12px 0 4px;
+}
+.scene-chapter:first-child {
+  margin-top: 0;
+}
+.scene-chapter.is-folded {
+  margin-bottom: 0;
+}
+.scene-chapter.is-folded + .scene-chapter {
+  margin-top: 6px;
+}
+.chapter-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 10px 0 4px;
-  padding-top: 8px;
-  border-top: 1.5px solid var(--line);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--lys-indigo);
 }
-.scene-list li:first-child .scene-chapter {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: 0;
+/* The slide the lecturer is on is in a chapter that is folded. */
+.scene-chapter.has-current .chapter-head {
+  box-shadow: inset 0 0 0 2px var(--lilla);
 }
-.scene-chapter input {
+/* The name, and under it how many slides there are when they are out of sight. */
+.chapter-name {
   flex: 1;
   min-width: 0;
-  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+}
+.chapter-head input {
+  padding: 3px 5px;
   border-color: transparent;
   background: transparent;
   font-weight: 700;
   color: var(--indigo);
+  text-overflow: ellipsis;
 }
-.scene-chapter input:hover,
-.scene-chapter input:focus {
+.chapter-head input:hover,
+.chapter-head input:focus {
   border-color: var(--indigo);
   background: #fff;
 }
-.scene-chapter button {
+.chapter-head button {
   flex: none;
-  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--indigo);
+}
+.chapter-head button:hover:not(:disabled),
+.chapter-head .chapter-more[aria-expanded='true'] {
+  background: #fff;
+  color: var(--indigo);
+}
+.chapter-more .icon {
+  stroke-width: 3.5;
+}
+.chapter-count {
+  margin-top: -4px;
+  padding: 0 6.5px 2px;
   font-size: 0.85rem;
+  color: var(--dim);
+}
+
+/* While a slide or a chapter is dragged: it is toned down where it stands,
+   and a line shows where it will land. A folded chapter it will land in is lit. */
+.scene-list ol.is-dragging,
+.scene-list ol.is-dragging * {
+  cursor: grabbing;
+}
+.is-dragged {
+  opacity: 0.4;
+}
+.drop-before::before,
+.drop-after::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--oransje);
+  pointer-events: none;
+}
+.drop-before::before {
+  top: -2px;
+}
+.scene-chapter.drop-before::before {
+  top: -8px;
+}
+.scene-chapter.drop-before:first-child::before,
+.scene-chapter.is-folded + .scene-chapter.drop-before::before {
+  top: -5px;
+}
+.drop-after::after {
+  bottom: -2px;
+}
+.drop-into .chapter-head {
+  background: var(--medium-beige);
+  box-shadow: 0 0 0 3px var(--oransje);
+}
+/* Said, not shown. */
+.only-read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .menu .menu-divided {
   margin-top: 4px;
@@ -1795,12 +1893,21 @@ legend {
   cursor: nwse-resize;
 }
 
-/* ---------- Right-click menu on the stage ---------- */
+/* ---------- Right-click menus ---------- */
 .context-menu {
   position: fixed;
-  top: auto;
   z-index: 60;
   min-width: 220px;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+.context-menu button {
+  flex: none;
+}
+.menu-note {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--dim);
 }
 .menu.menu-up {
   top: auto;

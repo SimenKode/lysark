@@ -6,9 +6,10 @@
 // Where an icon is used and where it is not (the owner asked for this to be
 // thought through, 22.11.2026):
 // - Icon only, for the few things everyone knows by their sign and uses all
-//   the time: undo, redo, move up and down, copy, delete.
+//   the time: undo, redo, move up and down, copy, delete, fold and unfold,
+//   and the three dots that open the choices for what they stand beside.
 // - Icon and text, for the actions one looks for: open and import, save,
-//   preview, export, insert, record, play.
+//   preview, export, insert, a new slide or chapter, record, play.
 // - Text only, for choices inside a dialog and for tools whose meaning no
 //   sign carries (cutting sound, pauses, "Ferdig", "Lukk", "Avbryt").
 const PATHS = {
@@ -45,6 +46,10 @@ const PATHS = {
   zoomOut: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20M8 10.5h5',
   split: 'M12 3v18M5 8l4 4-4 4M19 8l-4 4 4 4',
   list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  chapter: 'M4 5h16M8 12h12M8 19h12',
+  open: 'm6 9 6 6 6-6',
+  folded: 'm9 6 6 6-6 6',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
 } as const;
 
 export type IconName = keyof typeof PATHS;

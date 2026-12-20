@@ -29,6 +29,7 @@ import { markStyle, pictureOf } from '../../shared/layout/marks';
 import { takeLinkEnds } from '../../shared/layout/network';
 import { wholeFigure, writePart } from '../../shared/layout/templates';
 import { columnEdges, getTheme } from '../../shared/theme/theme';
+import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { SceneView } from './SceneView';
 import { StageCamera } from './StageCamera';
 import { ZoomFrame } from './ZoomFrame';
@@ -45,9 +46,7 @@ type Point = { x: number; y: number };
  * middle of the stretch before it); or what a label points at.
  */
 type Handle =
-  | { hx: -1 | 0 | 1; hy: -1 | 0 | 1 }
-  | { index: number; insert?: boolean }
-  | { point: true };
+  { hx: -1 | 0 | 1; hy: -1 | 0 | 1 } | { index: number; insert?: boolean } | { point: true };
 
 interface Drag {
   /**
@@ -139,23 +138,6 @@ export function Stage() {
   const [editorState, setEditorState] = useState<EditorState | null>(null);
   /** The right-click menu: where it is, and for which element. */
   const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null);
-
-  // The menu closes on any click elsewhere, on Escape, and when the scene changes.
-  useEffect(() => {
-    if (!menu) return;
-    const close = (): void => setMenu(null);
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') close();
-    };
-    window.addEventListener('pointerdown', close);
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('blur', close);
-    return () => {
-      window.removeEventListener('pointerdown', close);
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('blur', close);
-    };
-  }, [menu]);
 
   // Fit the stage to the space available.
   useLayoutEffect(() => {
@@ -719,6 +701,57 @@ export function Stage() {
     setMenu({ x: event.clientX, y: event.clientY, id: hit.id });
   }
 
+  /** What the right-click menu offers for an element: only what can be done with it. */
+  function menuEntries(element: Element): MenuEntry[] {
+    if (!scene) return [];
+    const state = useStore.getState();
+    const chosen = scene.elements.filter((e) => state.selection.includes(e.id));
+    const entries: MenuEntry[] = [
+      {
+        label:
+          element.type === 'deepdive'
+            ? 'Bygg innholdet'
+            : element.more && element.more.blocks.length > 0
+              ? 'Rediger «Lær mer»'
+              : 'Legg til «Lær mer»',
+        run: () => state.openBuilder(element.id),
+      },
+      {
+        label: 'Lag kopi',
+        run: () => {
+          const copies = cloneElements(chosen, 24);
+          state.updateScene((sc) => {
+            sc.elements.push(...copies);
+          });
+          state.select(copies.map((c) => c.id));
+        },
+      },
+    ];
+    if (canGroup(scene, state.selection)) {
+      entries.push({
+        label: 'Grupper',
+        run: () => {
+          let members: string[] = [];
+          state.updateScene((sc) => {
+            members = groupElements(sc, state.selection, () => newId('g'));
+          });
+          if (members.length) state.select(members);
+        },
+      });
+    }
+    if (chosen.some((el) => el.group) && !wholeFigure(scene, state.selection)) {
+      entries.push({
+        label: 'Del opp gruppen',
+        run: () => state.updateScene((sc) => ungroupElements(sc, state.selection)),
+      });
+    }
+    entries.push({
+      label: 'Slett',
+      run: () => state.updateScene((sc) => deleteElements(sc, state.selection)),
+    });
+    return entries;
+  }
+
   function onDoubleClick(event: React.MouseEvent<HTMLDivElement>): void {
     if (!scene) return;
     const state = useStore.getState();
@@ -899,88 +932,14 @@ export function Stage() {
   return (
     <div className="stage-column">
       {menu && menuElement && (
-        <div
-          className="menu context-menu"
-          role="menu"
-          aria-label="Valg for elementet"
-          style={{ left: menu.x, top: menu.y }}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            role="menuitem"
-            autoFocus
-            onClick={() => {
-              setMenu(null);
-              useStore.getState().openBuilder(menuElement.id);
-            }}
-          >
-            {menuElement.type === 'deepdive'
-              ? 'Bygg innholdet'
-              : menuElement.more && menuElement.more.blocks.length > 0
-                ? 'Rediger «Lær mer»'
-                : 'Legg til «Lær mer»'}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setMenu(null);
-              const state = useStore.getState();
-              const copies = cloneElements(
-                scene.elements.filter((e) => state.selection.includes(e.id)),
-                24,
-              );
-              state.updateScene((sc) => {
-                sc.elements.push(...copies);
-              });
-              state.select(copies.map((c) => c.id));
-            }}
-          >
-            Lag kopi
-          </button>
-          {canGroup(scene, selection) && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setMenu(null);
-                const state = useStore.getState();
-                let members: string[] = [];
-                state.updateScene((sc) => {
-                  members = groupElements(sc, state.selection, () => newId('g'));
-                });
-                if (members.length) state.select(members);
-              }}
-            >
-              Grupper
-            </button>
-          )}
-          {selected.some((el) => el.group) && !wholeFigure(scene, selection) && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setMenu(null);
-                const state = useStore.getState();
-                state.updateScene((sc) => ungroupElements(sc, state.selection));
-              }}
-            >
-              Del opp gruppen
-            </button>
-          )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setMenu(null);
-              const state = useStore.getState();
-              state.updateScene((sc) => deleteElements(sc, state.selection));
-            }}
-          >
-            Slett
-          </button>
-        </div>
+        <ContextMenu
+          key={`${menu.id}-${menu.x}-${menu.y}`}
+          label="Valg for elementet"
+          x={menu.x}
+          y={menu.y}
+          entries={menuEntries(menuElement)}
+          onClose={() => setMenu(null)}
+        />
       )}
       <TextToolbar
         editor={editor}
@@ -1133,7 +1092,10 @@ export function Stage() {
                   if (line) {
                     const path = linePath({ ...line, box });
                     const last = path.length - 1;
-                    const fastened = { start: line.startAt !== undefined, end: line.endAt !== undefined };
+                    const fastened = {
+                      start: line.startAt !== undefined,
+                      end: line.endAt !== undefined,
+                    };
                     const handle = (
                       key: string,
                       at: { x: number; y: number },
@@ -1163,7 +1125,8 @@ export function Stage() {
                             {/* A paler handle in the middle of each stretch: dragged, it bends the line there. */}
                             {path.slice(1).map((to, i) => {
                               const from = path[i]!;
-                              if (Math.hypot(to.x - from.x, to.y - from.y) < handleSize * 3) return null;
+                              if (Math.hypot(to.x - from.x, to.y - from.y) < handleSize * 3)
+                                return null;
                               return handle(
                                 `mid:${i}`,
                                 { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 },
@@ -1172,14 +1135,16 @@ export function Stage() {
                                 handleSize * 0.75,
                               );
                             })}
-                            {path.slice(1, last).map((at, i) =>
-                              handle(
-                                `p:${i + 1}`,
-                                at,
-                                'handle handle-point',
-                                'Dra punktet for å flytte det. Dobbeltklikk for å ta det bort.',
-                              ),
-                            )}
+                            {path
+                              .slice(1, last)
+                              .map((at, i) =>
+                                handle(
+                                  `p:${i + 1}`,
+                                  at,
+                                  'handle handle-point',
+                                  'Dra punktet for å flytte det. Dobbeltklikk for å ta det bort.',
+                                ),
+                              )}
                             {(['start', 'end'] as const).map((which) =>
                               handle(
                                 which,

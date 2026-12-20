@@ -43,7 +43,8 @@ export const ROLE_NAMES: Record<TextRole, string> = {
 
 export const KIND_NAMES: Record<SceneKind, string> = {
   title: 'Tittel',
-  section: 'Seksjon',
+  // Not "Seksjon": that is easily taken for a chapter, which this slide only shows the name of.
+  section: 'Kapittelside',
   content: 'Innhold',
   closing: 'Avslutning',
 };
@@ -328,6 +329,8 @@ export function cloneElements(elements: Element[], offset: number): Element[] {
 export function cloneScene(scene: Scene): Scene {
   const copy = structuredClone(scene);
   copy.id = newId('s');
+  // The chapter begins on the slide itself; its copy is the next slide in it.
+  delete copy.chapter;
   const ids = new Map<string, string>();
   for (const el of copy.elements) {
     const id = newId('e');

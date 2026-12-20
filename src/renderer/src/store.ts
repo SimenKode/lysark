@@ -3,6 +3,7 @@ import { produce } from 'immer';
 import { followFigures } from '../../shared/layout/groups';
 import { followTemplates } from '../../shared/layout/templates';
 import { followMarks } from '../../shared/layout/marks';
+import { foldsAfter, sectionOf } from '../../shared/layout/order';
 import { followRepeats } from '../../shared/layout/repeats';
 import { create } from 'zustand';
 import type { ImportReport, LogoStatus, VideoProgress } from '../../shared/api';
@@ -75,6 +76,12 @@ interface State {
   /** The project as it was last saved; used to know if there are changes. */
   saved: Project | null;
   sceneId: string | null;
+  /**
+   * The chapters whose slides are out of sight in the list, by the slide
+   * each begins on. Only how the list is shown: never in the project, and
+   * not something "Angre" brings back.
+   */
+  folded: ReadonlyArray<string>;
   selection: string[];
   editing: Editing | null;
   past: Project[];
@@ -138,7 +145,11 @@ interface State {
   undo(): void;
   redo(): void;
   markSaved(): void;
+  /** Goes to a slide. A folded chapter it is in is opened. */
   setScene(id: string): void;
+  setFolded(chapters: ReadonlyArray<string>): void;
+  /** Opens the chapter a slide is in, if it is folded. */
+  unfoldAround(id: string): void;
   select(ids: string[]): void;
   setEditing(editing: Editing | null): void;
   toggleGrid(): void;
@@ -177,6 +188,7 @@ export const useStore = create<State>((set, get) => ({
   project: null,
   saved: null,
   sceneId: null,
+  folded: [],
   selection: [],
   editing: null,
   past: [],
@@ -211,6 +223,7 @@ export const useStore = create<State>((set, get) => ({
       project,
       saved: project,
       sceneId: project.scenes[0]?.id ?? null,
+      folded: [],
       selection: [],
       editing: null,
       past: [],
@@ -230,6 +243,7 @@ export const useStore = create<State>((set, get) => ({
       project: null,
       saved: null,
       sceneId: null,
+      folded: [],
       selection: [],
       editing: null,
       past: [],
@@ -238,7 +252,7 @@ export const useStore = create<State>((set, get) => ({
   },
 
   update(recipe, coalesce, held) {
-    const { project, past, coalesce: last } = get();
+    const { project, past, coalesce: last, folded, sceneId } = get();
     if (!project) return;
     // A slide that is shown once more shows what its slide shows, whatever was changed.
     const next = followRepeats(
@@ -263,6 +277,7 @@ export const useStore = create<State>((set, get) => ({
       (held === true || now - last.time < COALESCE_WINDOW);
     set({
       project: next,
+      folded: foldsAfter(project.scenes, next.scenes, folded, sceneId),
       past: merge ? past : [...past, project].slice(-HISTORY_LIMIT),
       future: [],
       coalesce: coalesce ? { key: coalesce, time: now } : null,
@@ -282,11 +297,12 @@ export const useStore = create<State>((set, get) => ({
   },
 
   undo() {
-    const { project, past, future } = get();
+    const { project, past, future, folded, sceneId } = get();
     const previous = past[past.length - 1];
     if (!project || !previous) return;
     set({
       project: previous,
+      folded: foldsAfter(project.scenes, previous.scenes, folded, sceneId),
       past: past.slice(0, -1),
       future: [project, ...future],
       coalesce: null,
@@ -296,10 +312,16 @@ export const useStore = create<State>((set, get) => ({
   },
 
   redo() {
-    const { project, past, future } = get();
+    const { project, past, future, folded, sceneId } = get();
     const next = future[0];
     if (!project || !next) return;
-    set({ project: next, past: [...past, project], future: future.slice(1), coalesce: null });
+    set({
+      project: next,
+      folded: foldsAfter(project.scenes, next.scenes, folded, sceneId),
+      past: [...past, project],
+      future: future.slice(1),
+      coalesce: null,
+    });
     get().select(get().selection);
     fixScene(get, set);
   },
@@ -318,6 +340,20 @@ export const useStore = create<State>((set, get) => ({
       coalesce: null,
       builder: null,
     });
+    get().unfoldAround(id);
+  },
+
+  setFolded(chapters) {
+    set({ folded: chapters });
+  },
+
+  unfoldAround(id) {
+    const { project, folded } = get();
+    if (!project || folded.length === 0) return;
+    const chapter = sectionOf(project.scenes, id)?.chapter;
+    if (chapter && folded.includes(chapter)) {
+      set({ folded: folded.filter((one) => one !== chapter) });
+    }
   },
 
   select(ids) {
@@ -432,7 +468,9 @@ export const useStore = create<State>((set, get) => ({
 function fixScene(get: () => State, set: (partial: Partial<State>) => void): void {
   const { project, sceneId } = get();
   if (project && !project.scenes.some((s) => s.id === sceneId)) {
-    set({ sceneId: project.scenes[0]?.id ?? null, selection: [], editing: null });
+    const first = project.scenes[0]?.id ?? null;
+    set({ sceneId: first, selection: [], editing: null });
+    if (first) get().unfoldAround(first);
   }
 }
 
