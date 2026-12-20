@@ -37,7 +37,7 @@ export const FORMAT_NAME = 'lysark';
  *    figure "network", with nodes and connections.
  * 21: the neutral styles, light and dark, beside USN's.
  */
-export const FORMAT_VERSION = 21;
+export const FORMAT_VERSION = 22;
 
 export { stageOf, stageFor, orientationOf, type Stage, type Orientation } from './constants';
 
@@ -1011,8 +1011,11 @@ export const Project = z.object({
    */
   orientation: z.literal('portrait').optional(),
   export: z.object({
-    /** Let students open the manuscript panel in the exported HTML. */
-    showScript: z.boolean(),
+    /**
+     * Keep the manuscript in the HTML file, so that the file can be edited on
+     * another machine too. It is never shown there.
+     */
+    keepScript: z.boolean(),
   }),
   /** Choices for the video export. Defaults apply when absent. */
   video: z
@@ -1045,9 +1048,7 @@ export function parseProject(data: unknown): Project {
     throw new Error('Fila er ikke et Lysark-prosjekt.');
   }
   if (head.data.version > FORMAT_VERSION) {
-    throw new Error(
-      `Prosjektet er laget med en nyere utgave av Lysark (format ${head.data.version}).`,
-    );
+    throw new Error(`Fila er laget med en nyere utgave av Lysark (format ${head.data.version}).`);
   }
   const result = Project.safeParse(migrateProject(data, FORMAT_VERSION));
   if (!result.success) {

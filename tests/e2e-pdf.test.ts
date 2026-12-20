@@ -11,6 +11,7 @@ import { basename, join, resolve } from 'node:path';
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OFFLINE } from './fixtures/offline';
+import { workFolderOf } from './fixtures/workFolder';
 import type { Project } from '../src/shared/format/schema';
 import { buildPdf } from './fixtures/buildPdf';
 
@@ -156,6 +157,10 @@ describe.skipIf(!built)('importing a PDF, end to end', () => {
       },
       { base64: readFileSync(file).toString('base64'), dark, points },
     );
+  /** The work folder Lysark made for an HTML file. */
+  const folderOf = (html: string): string => workFolderOf(join(work, 'userdata'), html);
+  /** The names of all the work folders there are. */
+  const folders = (): string[] => readdirSync(join(work, 'userdata', 'arbeid'));
   const readProject = (dir: string): Project =>
     JSON.parse(readFileSync(join(dir, 'prosjekt.json'), 'utf8')) as Project;
 
@@ -222,8 +227,8 @@ describe.skipIf(!built)('importing a PDF, end to end', () => {
         ],
       }),
     );
-    const dir = join(work, 'Fra PDF');
-    await answerDialogs(pdf, dir);
+    const html = join(work, 'Fra PDF.html');
+    await answerDialogs(pdf, html);
     const before = consoleLines.length;
     await importPdfFile();
     // The first import also loads pdf.js and starts its worker.
@@ -241,6 +246,7 @@ describe.skipIf(!built)('importing a PDF, end to end', () => {
     // The import has saved the project; nothing is waiting to be saved.
     expect(await page.getByRole('button', { name: /^Lagre/ }).textContent()).toBe('Lagret');
 
+    const dir = folderOf(html);
     const project = readProject(dir);
     expect(project.scenes.map((s) => s.title)).toEqual(['A', 'B']);
     const [first, second] = project.scenes;
@@ -449,7 +455,7 @@ describe.skipIf(!built)('importing a PDF, end to end', () => {
   });
 
   it('saves and opens again like any project', async () => {
-    const dir = join(work, 'Fra PDF');
+    const dir = folderOf(join(work, 'Fra PDF.html'));
     await page.locator('.script-panel textarea').fill('Manus B');
     await page.getByRole('button', { name: /^Lagre/ }).click();
     await expect
@@ -459,7 +465,7 @@ describe.skipIf(!built)('importing a PDF, end to end', () => {
 
     await answerDialogs(join(dir, 'prosjekt.json'), join(work, 'ubrukt'));
     await page.locator('.scene-item').first().click();
-    await fileMenu('Åpne prosjekt …');
+    await fileMenu('Åpne prosjektmappe …');
     await expect.poll(async () => (await dialogsAsked()).open).toBe(1);
     await expect.poll(() => page.locator('.scene-item').count()).toBe(2);
     await page.locator('.scene-item').nth(1).click();
@@ -498,10 +504,11 @@ describe.skipIf(!built)('importing a PDF, end to end', () => {
         ],
       }),
     );
-    const dir = join(work, 'Lagt oppå');
-    await answerDialogs(pdf, dir);
+    const html = join(work, 'Lagt oppå.html');
+    await answerDialogs(pdf, html);
     await importPdfFile();
-    await expect.poll(() => existsSync(join(dir, 'prosjekt.json')), LONG).toBe(true);
+    await expect.poll(() => existsSync(html), LONG).toBe(true);
+    const dir = folderOf(html);
     await expect
       .poll(() => page.locator('.notice').textContent(), LONG)
       .toContain('Lysark 1 og 2 har merknader fra importen');
@@ -591,10 +598,11 @@ describe.skipIf(!built)('importing a PDF, end to end', () => {
         ],
       }),
     );
-    const dir = join(work, 'Uten tekst');
-    await answerDialogs(pdf, dir);
+    const html = join(work, 'Uten tekst.html');
+    await answerDialogs(pdf, html);
     await importPdfFile();
-    await expect.poll(() => existsSync(join(dir, 'prosjekt.json')), LONG).toBe(true);
+    await expect.poll(() => existsSync(html), LONG).toBe(true);
+    const dir = folderOf(html);
     await expect
       .poll(() => page.locator('.notice').textContent(), LONG)
       .toContain('Lysark 1 har ingen tekst som kunne hentes ut');
@@ -652,31 +660,34 @@ describe.skipIf(!built)('importing a PDF, end to end', () => {
         pages: Array.from({ length: 120 }, () => ({ width: 720, height: 405, text: 'A' })),
       }),
     );
-    const dir = join(work, 'Avbrutt');
-    await answerDialogs(pdf, dir);
+    const html = join(work, 'Avbrutt.html');
+    const before = folders();
+    await answerDialogs(pdf, html);
     await importPdfFile();
     const dialog = page.locator('dialog.pdf-import[open]');
     await expect.poll(() => dialog.textContent(), LONG).toMatch(/Importerer side \d+ av 120 …/);
-    expect(existsSync(join(dir, 'media'))).toBe(true);
+    const [made] = folders().filter((name) => !before.includes(name));
+    expect(existsSync(join(work, 'userdata', 'arbeid', made!, 'media'))).toBe(true);
     // pdf.js reads the file in its own worker, loaded from the program's files.
     expect(page.workers().map((worker) => worker.url())).toEqual([
       expect.stringMatching(/^file:.*\/out\/renderer\/assets\/pdf\.worker[^/]*\.mjs$/),
     ]);
     await dialog.getByRole('button', { name: 'Avbryt' }).click();
     await expect.poll(() => page.locator('dialog.pdf-import').count(), LONG).toBe(0);
-    await expect.poll(() => existsSync(dir)).toBe(false);
+    await expect.poll(folders).toEqual(before);
+    expect(existsSync(html)).toBe(false);
     // The project that was open is still open, and no error is shown.
     expect(await page.locator('.project-title').inputValue()).toBe('Uten tekst');
     expect(await page.locator('.notice-error').count()).toBe(0);
   });
 
-  it('refuses a PDF with a password and a file that is not a PDF, before asking for a folder', async () => {
+  it('refuses a PDF with a password and a file that is not a PDF, before asking where it is to go', async () => {
     const locked = join(work, 'Passord.pdf');
     writeFileSync(
       locked,
       buildPdf({ encrypted: true, pages: [{ width: 720, height: 405, text: 'A' }] }),
     );
-    const dir = join(work, 'Skal ikke finnes');
+    const dir = join(work, 'Skal ikke finnes.html');
     await answerDialogs(locked, dir);
     await importPdfFile();
     await expect

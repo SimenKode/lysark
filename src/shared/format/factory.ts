@@ -58,7 +58,7 @@ export function newProject(title: string, style: ThemeStyle = DEFAULT_STYLE): Pr
     version: FORMAT_VERSION,
     meta: { title, language: 'nb' },
     theme: { style },
-    export: { showScript: true },
+    export: { keepScript: true },
     assets: {},
     scenes: [],
   };

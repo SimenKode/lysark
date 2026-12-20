@@ -1,7 +1,7 @@
 // The main window: welcome screen, top bar, scene list, stage, side panel
 // and script panel.
-import { useEffect, useState } from 'react';
-import type { MenuCommand } from '../../shared/api';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import type { MenuCommand, RecentFile } from '../../shared/api';
 import { newId } from '../../shared/format/factory';
 import {
   FIGURE_TEMPLATES,
@@ -26,13 +26,13 @@ import { VideoDialog } from './VideoDialog';
 import { SceneList } from './SceneList';
 import { Stage } from './Stage';
 import {
-  exportHtml,
   importPdf,
   tidyProjectFolder,
   importPptx,
   insertImage,
   insertVideoFile,
   insertVideoLink,
+  nameOf,
   newProject,
   openHtmlFile,
   openProject,
@@ -40,7 +40,9 @@ import {
   preview,
   refreshLogo,
   save,
+  saveAs,
   showInFolder,
+  showWorkFolder,
   unpackProject,
 } from './actions';
 import {
@@ -68,57 +70,80 @@ function isTextInput(el: Element | null): boolean {
   );
 }
 
+/** Opens an HTML file, or a project folder from before. */
+function openFile({ path, kind }: RecentFile): Promise<void> {
+  return kind === 'html' ? openHtmlFile(path) : openProject(path);
+}
+
+/**
+ * The first thing the lecturer meets: the HTML file is what is opened and
+ * edited. PowerPoint and PDF are where a lecture can come from, once.
+ */
 function Welcome() {
-  const [recent, setRecent] = useState<string[]>([]);
+  const [recent, setRecent] = useState<RecentFile[]>([]);
   useEffect(() => {
-    void window.lysark.recentProjects().then(setRecent, () => setRecent([]));
+    void window.lysark.recentFiles().then(setRecent, () => setRecent([]));
   }, []);
   return (
     <main className="welcome">
       <div className="welcome-box">
         <h1>Lysark</h1>
         <p>
-          For forelesere: gjør en forelesning i PowerPoint eller PDF om til en interaktiv HTML-fil
-          og en video med stemmen din.
+          Lag og rediger forelesninger som åpnes i nettleseren. Forelesningen er én HTML-fil: du
+          åpner den her, endrer den og lagrer.
         </p>
         <div className="welcome-actions">
-          <button type="button" className="strong big with-icon" onClick={() => void importPptx()}>
-            <Icon name="slides" />
-            Importer PowerPoint
-          </button>
-          <button type="button" className="big with-icon" onClick={() => void importPdf()}>
-            <Icon name="pdf" />
-            Importer PDF
-          </button>
-          <button type="button" className="big with-icon" onClick={() => void openProject()}>
+          <button
+            type="button"
+            className="strong big with-icon"
+            onClick={() => void openHtmlFile()}
+          >
             <Icon name="folder" />
-            Åpne prosjekt
+            Åpne HTML-fil
           </button>
           <button type="button" className="big with-icon" onClick={() => void newProject()}>
             <Icon name="newFile" />
-            Nytt, tomt prosjekt
+            Ny forelesning
           </button>
         </div>
         {recent.length > 0 && (
           <section className="recent">
             <h2>Sist brukt</h2>
             <ul>
-              {recent.map((dir) => (
-                <li key={dir}>
+              {recent.map((item) => (
+                <li key={item.path}>
                   <button
                     type="button"
                     className="link-button"
-                    onClick={() => void openProject(dir)}
-                    title={dir}
+                    onClick={() => void openFile(item)}
+                    title={item.path}
                   >
-                    {dir.split(/[\\/]/).pop()}
+                    {nameOf(item.path)}
                   </button>
-                  <span className="hint">{dir}</span>
+                  <span className="hint">
+                    {item.kind === 'html'
+                      ? item.path.slice(0, -nameOf(item.path).length - 1)
+                      : `Prosjektmappe, ${item.path}`}
+                  </span>
                 </li>
               ))}
             </ul>
           </section>
         )}
+        <section className="welcome-import">
+          <h2>Har du forelesningen i PowerPoint eller PDF?</h2>
+          <p>Gjør den om til HTML én gang. Etterpå er det HTML-fila du redigerer.</p>
+          <div className="welcome-actions">
+            <button type="button" className="with-icon" onClick={() => void importPptx()}>
+              <Icon name="slides" />
+              Importer PowerPoint
+            </button>
+            <button type="button" className="with-icon" onClick={() => void importPdf()}>
+              <Icon name="pdf" />
+              Importer PDF
+            </button>
+          </div>
+        </section>
       </div>
     </main>
   );
@@ -126,7 +151,9 @@ function Welcome() {
 
 function TopBar({ onSettings }: { onSettings: () => void }) {
   const project = useStore((s) => s.project)!;
+  const html = useStore((s) => s.html);
   const dirty = useStore(isDirty);
+  const savingFile = useStore((s) => s.savingFile);
   const canUndo = useStore((s) => s.past.length > 0);
   const canRedo = useStore((s) => s.future.length > 0);
   const update = useStore((s) => s.update);
@@ -147,6 +174,9 @@ function TopBar({ onSettings }: { onSettings: () => void }) {
           }, 'meta-title')
         }
       />
+      <span className="file-name" title={html ?? undefined}>
+        {html ? nameOf(html) : 'Uten HTML-fil'}
+      </span>
       <div className="topbar-actions">
         <button
           type="button"
@@ -170,18 +200,18 @@ function TopBar({ onSettings }: { onSettings: () => void }) {
         </button>
         <span className="gap" />
         <span className="topbar-status" role="status" aria-live="polite">
-          {saving && (
+          {(saving || savingFile) && (
             <>
               <Icon name="save" />
-              Lagrer opptaket
+              {saving ? 'Lagrer opptaket' : 'Lagrer'}
             </>
           )}
         </span>
         <button
           type="button"
-          className="with-icon"
+          className={html ? 'strong with-icon' : 'with-icon'}
           onClick={() => void save()}
-          title="Lagre (Ctrl+S)"
+          title={html ? 'Lagre i HTML-fila (Ctrl+S)' : 'Lagre i prosjektmappa (Ctrl+S)'}
         >
           <Icon name="save" />
           {dirty ? 'Lagre •' : 'Lagret'}
@@ -199,18 +229,20 @@ function TopBar({ onSettings }: { onSettings: () => void }) {
           <Icon name="eye" />
           Forhåndsvis
         </button>
+        {!html && (
+          <button
+            type="button"
+            className="strong with-icon"
+            onClick={() => void saveAs()}
+            {...waits('Lag HTML-fila til denne forelesningen. Etterpå lagrer «Lagre» rett i den.')}
+          >
+            <Icon name="export" />
+            Lag HTML-fil
+          </button>
+        )}
         <button
           type="button"
-          className="strong with-icon"
-          onClick={() => void exportHtml()}
-          {...waits('Eksporter HTML (Ctrl+E)')}
-        >
-          <Icon name="export" />
-          Eksporter HTML
-        </button>
-        <button
-          type="button"
-          className="strong with-icon"
+          className="with-icon"
           onClick={() => useStore.getState().setVideoDialog(true)}
           {...waits('Eksporter video eller GIF (Ctrl+Shift+E)')}
         >
@@ -455,7 +487,7 @@ function ScriptPanel() {
     <section className="script-panel">
       <label>
         <span className="field-label">
-          Manus for lysarket (fra notatene; blir stemmen i videoen, og kan vises for studentene)
+          Manus for lysarket (det du leser når du spiller inn; vises ikke i HTML-visningen)
         </span>
         <textarea
           rows={4}
@@ -509,10 +541,16 @@ export function App() {
   const repeat = useStore((s) => currentScene(s)?.repeat !== undefined);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  // The program is neutral. It has USN's colours while a lecture in USN's style is open.
+  const usn = project !== null && getTheme(project).brand;
+  useLayoutEffect(() => {
+    document.documentElement.dataset.look = usn ? 'usn' : 'neutral';
+  }, [usn]);
+
   useEffect(() => {
     void refreshLogo();
-    void window.lysark.initialProject().then((dir) => {
-      if (dir && !useStore.getState().project) void openProject(dir);
+    void window.lysark.initialFile().then((file) => {
+      if (file && !useStore.getState().project) void openFile(file);
     });
   }, []);
 
@@ -546,9 +584,10 @@ export function App() {
         case 'preview':
           state.setEditing(null);
           return preview();
-        case 'export':
+        case 'save-as':
           state.setEditing(null);
-          return exportHtml();
+          await saveAs();
+          return;
         case 'export-video':
           if (state.project && !state.recorder) state.setVideoDialog(true);
           return;
@@ -605,6 +644,8 @@ export function App() {
           return openHtmlFile();
         case 'import-pdf':
           return importPdf();
+        case 'show-folder':
+          return showWorkFolder();
         case 'tidy':
           state.setEditing(null);
           return tidyProjectFolder();

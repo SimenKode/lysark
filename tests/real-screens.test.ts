@@ -45,7 +45,7 @@ describe.skipIf(!shots || !name || !existsSync(source))('pictures of a real lect
           dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [paths.source] });
           dialog.showSaveDialog = async () => ({ canceled: false, filePath: paths.dir });
         },
-        { source, dir: join(work, 'prosjekt') },
+        { source, dir: join(work, 'prosjekt.html') },
       );
       const page = await app.firstWindow();
       await page.waitForSelector('.welcome');

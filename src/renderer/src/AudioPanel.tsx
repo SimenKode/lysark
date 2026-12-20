@@ -34,6 +34,7 @@ import {
 } from '../../shared/render/clock';
 import { Icon } from './Icon';
 import { SecondsInput } from './SecondsInput';
+import { soundColors } from './soundColors';
 import { SKIPPED } from './SceneList';
 import { importSoundFile } from './actions';
 import { loadSceneSamples, playScene, samplesOf, type Playback } from './audio/engine';
@@ -152,7 +153,7 @@ function Track(props: TrackProps) {
     g.clearRect(0, 0, width, height);
     const read = samplesOf(project);
     const middle = height / 2;
-    g.fillStyle = '#7800f0';
+    g.fillStyle = soundColors(project).voice;
     for (const { clip, start, end } of spans) {
       if (clip.kind !== 'sound') continue;
       const x0 = (start / duration) * width;
@@ -172,7 +173,7 @@ function Track(props: TrackProps) {
     }
     // `spans` is derived from scene.audio, which is what matters here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, scene.audio, duration, props.loaded, project.assets]);
+  }, [width, scene.audio, duration, props.loaded, project.assets, project.theme.style]);
 
   const timeAt = (clientX: number): number => {
     const rect = box.current!.getBoundingClientRect();

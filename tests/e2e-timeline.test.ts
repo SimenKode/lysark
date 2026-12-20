@@ -14,6 +14,7 @@ import { newProject, newScene, richText } from '../src/shared/format/factory';
 import type { Project } from '../src/shared/format/schema';
 import { EXPORT_TEST, EXPORT_WAIT } from './fixtures/limits';
 import { OFFLINE } from './fixtures/offline';
+import { workFolderOf } from './fixtures/workFolder';
 
 const root = resolve(__dirname, '..');
 const built =
@@ -335,7 +336,7 @@ describe.skipIf(!built || !existsSync(ffmpeg))('the timeline, end to end', () =>
   it('lets the music run on over the change of slide in the HTML file', async () => {
     const out = join(work, 'forelesning.html');
     await answerSaveDialog(out);
-    await page.getByRole('button', { name: 'Eksporter HTML' }).click();
+    await page.getByRole('button', { name: 'Lag HTML-fil' }).click();
     await expect
       .poll(() => page.locator('.notice').textContent(), { timeout: 60_000 })
       .toContain('lagret');
@@ -441,23 +442,22 @@ describe.skipIf(!built || !existsSync(ffmpeg))('the timeline, end to end', () =>
     await player.close();
 
     // Opened as a project again, the music is one clip under the whole lecture.
-    const dir = join(work, 'fra-html');
+    // As it comes to another machine: without the mark that leads to the work folder here.
+    const copy = join(work, 'fra en annen maskin.html');
+    writeFileSync(copy, readFileSync(out, 'utf8').replace(/<meta name="lysark-lagring"[^>]*>/, ''));
     await app.evaluate(
       ({ dialog, Menu }, paths) => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [paths.html] });
-        dialog.showSaveDialog = async () => ({ canceled: false, filePath: paths.dir });
         dialog.showMessageBoxSync = () => 1;
         const file = Menu.getApplicationMenu()!.items.find((item) => item.label === 'Fil')!;
         file.submenu!.items.find((item) => item.label === 'Åpne HTML-fil …')!.click();
       },
-      { html: out, dir },
+      { html: copy },
     );
     await expect
       .poll(() => page.locator('.notice').textContent(), { timeout: 60_000 })
-      .toContain('er åpnet som et nytt prosjekt');
-    expect(await page.locator('.notice').textContent()).toContain(
-      'ett klipp under hele forelesningen',
-    );
+      .toContain('ett klipp under hele forelesningen');
+    const dir = workFolderOf(join(work, 'userdata'), copy);
     const reopened = JSON.parse(readFileSync(join(dir, 'prosjekt.json'), 'utf8')) as Project;
     expect(reopened.tracks!.music).toEqual([]);
     expect(reopened.tracks!.sound).toHaveLength(1);

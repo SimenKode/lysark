@@ -366,7 +366,7 @@ function UploadTab(props: { kind: MediaRequest['kind']; onInsert: (added: AddedM
         {image
           ? 'Velg et bilde fra maskinen: PNG, JPG, GIF, SVG, WebP eller BMP.'
           : 'Velg en video fra maskinen: MP4 (H.264) eller WebM.'}{' '}
-        Fila kopieres inn i prosjektmappa.
+        Fila kopieres inn i forelesningen.
       </p>
       <div className="button-row">
         <button
@@ -425,7 +425,7 @@ function ProjectTab(props: { kind: MediaRequest['kind']; onPick: (assetId: strin
     return (
       <div className="media-tab">
         <p className="hint">
-          Prosjektet har ingen {props.kind === 'image' ? 'bilder' : 'videoer'} ennå.
+          Forelesningen har ingen {props.kind === 'image' ? 'bilder' : 'videoer'} ennå.
         </p>
       </div>
     );
@@ -434,7 +434,7 @@ function ProjectTab(props: { kind: MediaRequest['kind']; onPick: (assetId: strin
     <div className="media-tab">
       <div className="media-split">
         <div className="media-results">
-          <ul className="media-grid" aria-label="Medier i prosjektet">
+          <ul className="media-grid" aria-label="Medier i forelesningen">
             {assets.map(([id, asset]) => (
               <li key={id}>
                 <button
@@ -511,7 +511,7 @@ export function MediaDialog({ request }: { request: MediaRequest }) {
         ] as Array<[Tab, string]>)
       : []),
     ['upload', 'Last opp'],
-    ['project', 'I prosjektet'],
+    ['project', 'I forelesningen'],
   ];
 
   return (

@@ -20,6 +20,9 @@ import type {
   OpenedHtml,
   OpenedProject,
   OpenverseResult,
+  RecentFile,
+  SavedAs,
+  SavedProject,
   UnsavedAnswer,
   PictureBytes,
   VideoProgress,
@@ -34,7 +37,7 @@ import { orientationOf, type Orientation } from '../shared/format/constants';
 import { webPictureUrl } from '../shared/api';
 import { FETCHED_PICTURE_LIMIT_BYTES, PDF_LIMIT_BYTES } from '../shared/limits';
 import { extensionForMime, type CommonsHit } from './commons';
-import { SOUND_EXTENSIONS, addRecording, importSound, restoreSound } from './audio';
+import { SOUND_EXTENSIONS, addRecording, importSound } from './audio';
 import { importPptx, pptxSlideSize } from '../importer/pptx';
 import { recommendShape } from '../importer/shape';
 import { pptxSlides, type PptxSlide } from '../importer/pptxSlides';
@@ -46,7 +49,18 @@ import {
   dropCameraFilms,
   endCameraFilm,
 } from './camera';
+import { playerFrame } from '../player/css';
 import { buildPreview, exportHtml } from './exportHtml';
+import {
+  changedElsewhere,
+  copyWorkFolder,
+  leftFolders,
+  newMark,
+  newWorkFolder,
+  openHtmlDocument,
+  readLink,
+  writeLink,
+} from './documents';
 import { adoptClosingAnimation } from './closing';
 import { ffmpegPath, mediaSeconds } from './ffmpeg';
 import { exportVideo, type VideoJob } from './video';
@@ -74,11 +88,9 @@ import {
   mediaPath,
   mimeOf,
   packProject,
-  readHtmlExport,
   readProject,
   saveProject,
   unpackProject,
-  writeHtmlExport,
   type ImportFolder,
   formatBytes,
   unusedMedia,
@@ -91,9 +103,10 @@ import {
   exportFolder,
   logoFile,
   logoStatus,
-  recentProjects,
+  isHtml,
+  recentFiles,
   rememberExportFolder,
-  rememberProject,
+  rememberRecent,
   setClosingAnimation,
   setLogosFromFolder,
 } from './settings';
@@ -149,14 +162,21 @@ function previewSize(shape: Orientation): { width: number; height: number } {
 let currentDir: string | null = null;
 /**
  * The PDF import that is under way: the file the owner picked, and, once he
- * has said where the project goes, its folder. The interface draws the pages
+ * has said where the HTML file goes, its work folder. The interface draws the pages
  * and can only add pictures to this folder.
  */
-let pdfImport: { sourceName: string; folder: ImportFolder | null } | null = null;
+let pdfImport: {
+  sourceName: string;
+  /** Where the file lies that is imported: the HTML file is proposed beside it. */
+  beside: string;
+  folder: ImportFolder | null;
+  /** The HTML file the owner has named. */
+  html?: string;
+} | null = null;
 /** The PowerPoint file the owner has picked for import. */
 let pptxSource: string | null = null;
-/** The folder the owner picked for a new, empty project, until it is made. */
-let newFolder: string | null = null;
+/** The HTML file the owner named for a new, empty lecture, until it is made. */
+let newFile: string | null = null;
 /** What the interface says about the project; `saving` while a recording is being saved. */
 let documentState = { dirty: false, title: '', saving: false };
 /** The video export that is running, if any. One at a time. */
@@ -361,9 +381,9 @@ function showAbout(): void {
     title: `Om ${APP_NAME}`,
     message: `${APP_NAME} ${app.getVersion()}`,
     detail:
-      'Gjør PowerPoint-forelesninger om til interaktiv HTML og video med stemme.\n\n' +
+      'Lag og rediger forelesninger som HTML-filer, og gjør dem om til video med stemme.\n\n' +
       'Lysark er fri programvare under GNU General Public License, versjon 3 eller senere, ' +
-      'og kommer uten noen garanti. Forelesningene du eksporterer, er dine egne.\n\n' +
+      'og kommer uten noen garanti. Forelesningene du lager, er dine egne.\n\n' +
       'Bygd med fri programvare (Electron, React, ProseMirror, Zod, fflate, fast-xml-parser, pdf.js). ' +
       'Skriftene Liberation Sans og Liberation Serif følger med under SIL Open Font License 1.1.\n\n' +
       'Video og lyd lages med FFmpeg, et eget program som ligger ved siden av Lysark (mappa ' +
@@ -374,7 +394,7 @@ function showAbout(): void {
       'Wikimedia Commons eller Openverse, eller henter et forhåndsbilde fra YouTube, og sender da ' +
       'bare søkeordene. Lysark bruker Openverse, men er ikke godkjent eller støttet av Openverse. ' +
       'Mikrofonen brukes bare når du leser inn, og kameraet bare når du har slått det på der; ' +
-      'opptakene lagres i prosjektmappa og sendes ingen steder.',
+      'opptakene lagres på denne maskinen og sendes ingen steder.',
     buttons: ['Lukk'],
   });
 }
@@ -384,15 +404,17 @@ function buildMenu(): void {
     {
       label: 'Fil',
       submenu: [
-        { label: 'Nytt prosjekt …', accelerator: 'CmdOrCtrl+N', click: () => send('new') },
-        { label: 'Åpne prosjekt …', accelerator: 'CmdOrCtrl+O', click: () => send('open') },
-        { label: 'Importer PowerPoint …', accelerator: 'CmdOrCtrl+I', click: () => send('import') },
-        { label: 'Importer PDF …', click: () => send('import-pdf') },
+        { label: 'Åpne HTML-fil …', accelerator: 'CmdOrCtrl+O', click: () => send('open-html') },
+        { label: 'Ny forelesning …', accelerator: 'CmdOrCtrl+N', click: () => send('new') },
         { type: 'separator' },
         { label: 'Lagre', accelerator: 'CmdOrCtrl+S', click: () => send('save') },
+        {
+          label: 'Lagre som …',
+          accelerator: 'CmdOrCtrl+Shift+S',
+          click: () => send('save-as'),
+        },
         { type: 'separator' },
         { label: 'Forhåndsvis', accelerator: 'F5', click: () => send('preview') },
-        { label: 'Eksporter HTML …', accelerator: 'CmdOrCtrl+E', click: () => send('export') },
         {
           label: 'Eksporter video …',
           accelerator: 'CmdOrCtrl+Shift+E',
@@ -401,10 +423,16 @@ function buildMenu(): void {
         { type: 'separator' },
         { label: 'Les inn stemme …', accelerator: 'CmdOrCtrl+R', click: () => send('record') },
         { type: 'separator' },
-        { label: 'Lagre som én fil …', click: () => send('pack') },
-        { label: 'Åpne prosjekt lagret som én fil …', click: () => send('unpack') },
-        { label: 'Åpne HTML-fil …', click: () => send('open-html') },
-        { label: 'Rydd i prosjektmappa …', click: () => send('tidy') },
+        { label: 'Importer PowerPoint …', accelerator: 'CmdOrCtrl+I', click: () => send('import') },
+        { label: 'Importer PDF …', click: () => send('import-pdf') },
+        { type: 'separator' },
+        // The work folder: recordings with their cuts, which the HTML file does not hold.
+        { label: 'Lagre som én fil med opptakene …', click: () => send('pack') },
+        { label: 'Åpne én fil med opptakene …', click: () => send('unpack') },
+        { label: 'Åpne prosjektmappe …', click: () => send('open') },
+        { label: 'Vis arbeidsmappa', click: () => send('show-folder') },
+        { label: 'Rydd i arbeidsmappa …', click: () => send('tidy') },
+        { label: 'Rydd i gamle arbeidsmapper …', click: () => void tidyWorkFolders() },
         { type: 'separator' },
         { label: 'Innstillinger …', click: () => send('settings') },
         { type: 'separator' },
@@ -460,7 +488,7 @@ function createWindow(): void {
     minHeight: 700,
     show: false,
     title: APP_NAME,
-    backgroundColor: '#fff5ee',
+    backgroundColor: '#f7f8fa',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -529,22 +557,131 @@ function handle<A extends unknown[], R>(channel: string, fn: (...args: A) => R |
   });
 }
 
+/** The project in a work folder is the one that is open now. */
 function opened(dir: string, project: Project): OpenedProject {
   currentDir = dir;
-  rememberProject(dir);
-  return { dir, project };
+  const html = readLink(dir)?.file;
+  rememberRecent(html ?? dir, html ? dir : undefined);
+  return { dir, project, ...(html ? { html } : {}) };
 }
 
-async function askForNewFolder(suggestedName: string): Promise<string | null> {
+/** A project has been made in a new work folder, and is to be saved in this HTML file. */
+function begun(dir: string, project: Project, html: string): OpenedProject {
+  // No mark yet: the interface writes the file as soon as the project is open.
+  writeLink(dir, { file: html, mark: '' });
+  return opened(dir, project);
+}
+
+/** A name that can be a file name, made from the title of a lecture. */
+function fileName(title: string): string {
+  return (title || '').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'forelesning';
+}
+
+/**
+ * Asks where an HTML file is to lie and what it is to be called. The system
+ * asks before a file that is there is written over; where the lecturer left
+ * the ending out, Lysark adds it and asks itself.
+ */
+async function askForHtmlFile(
+  title: string,
+  button: string,
+  proposed: string,
+): Promise<string | null> {
   if (!mainWindow) return null;
   const result = await dialog.showSaveDialog(mainWindow, {
-    title: 'Hvor skal prosjektet ligge?',
-    message: 'Lysark lager en mappe med dette navnet.',
-    buttonLabel: 'Opprett',
-    defaultPath: join(app.getPath('documents'), suggestedName),
-    properties: ['createDirectory'],
+    title,
+    buttonLabel: button,
+    defaultPath: proposed,
+    filters: [{ name: 'HTML', extensions: ['html'] }],
+    properties: ['createDirectory', 'showOverwriteConfirmation'],
   });
-  return result.canceled || !result.filePath ? null : result.filePath;
+  if (result.canceled || !result.filePath) return null;
+  if (isHtml(result.filePath)) return resolve(result.filePath);
+  const file = `${resolve(result.filePath)}.html`;
+  if (existsSync(file)) {
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      type: 'question',
+      message: `Det finnes allerede en fil som heter ${basename(file)}.`,
+      detail: 'Vil du erstatte den?',
+      buttons: ['Erstatt', 'Avbryt'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    if (choice !== 0) return null;
+  }
+  return file;
+}
+
+/** Asks for the HTML file of a lecture that is being made, beside the file it is made from. */
+function askForNewFile(name: string, folder?: string): Promise<string | null> {
+  return askForHtmlFile(
+    'Hvor skal HTML-fila ligge?',
+    'Lag HTML-fila',
+    join(folder ?? exportFolder() ?? app.getPath('documents'), `${fileName(name)}.html`),
+  );
+}
+
+/** Writes the HTML file a work folder belongs to, and remembers how the file can be known again. */
+async function writeHtmlFile(dir: string, project: Project, file: string): Promise<ExportSummary> {
+  const mark = newMark();
+  const summary = await exportHtml(dir, project, file, mark);
+  writeLink(dir, { file, mark });
+  rememberExportFolder(file);
+  return summary;
+}
+
+/** Asks whether the work folders no HTML file needs any more are to go to the waste bin. */
+async function tidyWorkFolders(): Promise<{ found: number; trashed: number; failed: number }> {
+  const left = leftFolders(currentDir);
+  const result = { found: left.length, trashed: 0, failed: 0 };
+  if (!mainWindow) return result;
+  if (left.length === 0) {
+    dialog.showMessageBoxSync(mainWindow, {
+      type: 'info',
+      message: 'Det er ingenting å rydde. Alle arbeidsmappene hører til en HTML-fil.',
+      buttons: ['Lukk'],
+      noLink: true,
+    });
+    return result;
+  }
+  const size = formatBytes(left.reduce((sum, folder) => sum + folder.bytes, 0));
+  const choice = dialog.showMessageBoxSync(mainWindow, {
+    type: 'question',
+    message:
+      left.length === 1
+        ? `Én arbeidsmappe hører ikke lenger til en HTML-fil (${size}).`
+        : `${left.length} arbeidsmapper hører ikke lenger til en HTML-fil (${size}).`,
+    detail:
+      'HTML-fila er slettet, eller endret på en annen maskin. Ligger den på en disk som ikke er ' +
+      'koblet til nå, velger du «Avbryt». I mappene ligger opptak og bilder slik de var før de ble ' +
+      'lagt i HTML-fila. Vil du legge dem i papirkurven? Derfra kan du hente dem igjen.',
+    buttons: ['Legg i papirkurven', 'Avbryt'],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  if (choice !== 0) return result;
+  for (const folder of left) {
+    try {
+      await shell.trashItem(folder.dir);
+      result.trashed += 1;
+    } catch {
+      result.failed += 1;
+    }
+  }
+  if (result.failed > 0) {
+    dialog.showMessageBoxSync(mainWindow, {
+      type: 'warning',
+      message:
+        result.failed === 1
+          ? 'Én mappe kunne ikke legges i papirkurven, og ligger der fortsatt.'
+          : `${result.failed} mapper kunne ikke legges i papirkurven, og ligger der fortsatt.`,
+      buttons: ['Lukk'],
+      noLink: true,
+    });
+  }
+  return result;
 }
 
 /** Drops a PDF import that was not finished, and takes away what it wrote. */
@@ -553,17 +690,18 @@ function dropPdfImport(): void {
   pdfImport = null;
 }
 
-/** A project folder (or its prosjekt.json) given on the command line. */
-function initialProjectDir(): string | null {
+/** An HTML file, or a project folder (or its prosjekt.json), given on the command line. */
+function initialFile(): RecentFile | null {
   for (const arg of process.argv.slice(1)) {
     if (arg.startsWith('-')) continue;
     try {
+      if (isHtml(arg) && statSync(arg).isFile()) return { path: resolve(arg), kind: 'html' };
       const dir = statSync(arg).isDirectory()
         ? arg
         : basename(arg) === PROJECT_FILE
           ? dirname(arg)
           : null;
-      if (dir && existsSync(join(dir, PROJECT_FILE))) return resolve(dir);
+      if (dir && existsSync(join(dir, PROJECT_FILE))) return { path: resolve(dir), kind: 'folder' };
     } catch {
       // Not a path; ignore.
     }
@@ -572,21 +710,23 @@ function initialProjectDir(): string | null {
 }
 
 function registerHandlers(): void {
-  handle('lysark:initial', (): string | null => initialProjectDir());
+  handle('lysark:initial', (): RecentFile | null => initialFile());
 
-  // A new, empty project goes in two: the owner says where it is to lie,
-  // and then, in the interface, which style and shape its slides are to have.
+  // A new, empty lecture goes in two: the owner says where its HTML file is
+  // to lie, and then, in the interface, which style and shape its slides are to have.
   handle('lysark:new-pick', async (): Promise<{ name: string } | null> => {
-    newFolder = await askForNewFolder('Ny forelesning');
-    return newFolder ? { name: basename(newFolder) } : null;
+    newFile = await askForNewFile('Ny forelesning');
+    return newFile ? { name: basename(newFile) } : null;
   });
 
   handle('lysark:new', (orientation: Orientation, style: ThemeStyle): OpenedProject | null => {
-    const dir = newFolder;
-    newFolder = null;
-    if (!dir) return null;
+    const file = newFile;
+    newFile = null;
+    if (!file) return null;
     const shape = orientation === 'portrait' ? 'portrait' : 'landscape';
-    return opened(dir, createProject(dir, shape, ThemeStyle.parse(style)));
+    const dir = newWorkFolder(file);
+    const title = basename(file, extname(file));
+    return begun(dir, createProject(dir, shape, ThemeStyle.parse(style), title), file);
   });
 
   handle('lysark:open', async (dir?: string): Promise<OpenedProject | null> => {
@@ -594,7 +734,7 @@ function registerHandlers(): void {
     if (!target) {
       if (!mainWindow) return null;
       const result = await dialog.showOpenDialog(mainWindow, {
-        title: 'Åpne prosjekt',
+        title: 'Åpne prosjektmappe',
         buttonLabel: 'Åpne',
         filters: [{ name: 'Lysark-prosjekt', extensions: ['json'] }],
         properties: ['openFile'],
@@ -643,7 +783,11 @@ function registerHandlers(): void {
       );
     }
     dropPdfImport();
-    pdfImport = { sourceName: `${basename(source).replace(/\.pptx$/i, '')}.pdf`, folder: null };
+    pdfImport = {
+      sourceName: `${basename(source).replace(/\.pptx$/i, '')}.pdf`,
+      beside: dirname(source),
+      folder: null,
+    };
     return {
       name: basename(source),
       data,
@@ -666,8 +810,9 @@ function registerHandlers(): void {
       if (!mainWindow) return null;
       const source = pptxSource;
       if (!source) throw new Error('Ingen PowerPoint-fil er valgt.');
-      const dir = await askForNewFolder(basename(source, '.pptx'));
-      if (!dir) return null;
+      const file = await askForNewFile(basename(source, '.pptx'), dirname(source));
+      if (!file) return null;
+      const dir = newWorkFolder(file);
       const imported = importPptxToFolder(
         source,
         dir,
@@ -686,7 +831,7 @@ function registerHandlers(): void {
         ),
       };
       return {
-        ...opened(dir, project),
+        ...begun(dir, project, file),
         report,
         sourceName: basename(source),
         ...(adopted.slides.length > 0 ? { closingSlides: adopted.slides } : {}),
@@ -694,8 +839,48 @@ function registerHandlers(): void {
     },
   );
 
-  handle('lysark:save', (dir: string, project: Project): void => {
+  // The work folder first, so nothing is lost should the HTML file not be written.
+  handle('lysark:save', async (dir: string, project: Project): Promise<SavedProject> => {
     saveProject(dir, project);
+    const link = readLink(dir);
+    if (!link) return {};
+    if (changedElsewhere(link) && mainWindow) {
+      const choice = dialog.showMessageBoxSync(mainWindow, {
+        type: 'warning',
+        message: `${basename(link.file)} er endret et annet sted siden du åpnet den.`,
+        detail:
+          'Skriver du over den, forsvinner det som er endret der. Du kan i stedet lagre det du har ' +
+          'her, som en ny fil.',
+        buttons: ['Lagre som ny fil', 'Skriv over', 'Avbryt'],
+        defaultId: 0,
+        cancelId: 2,
+        noLink: true,
+      });
+      if (choice !== 1) return { instead: choice === 0 ? 'save-as' : 'nothing' };
+    }
+    return { html: await writeHtmlFile(dir, project, link.file) };
+  });
+
+  handle('lysark:save-as', async (dir: string, project: Project): Promise<SavedAs | null> => {
+    const link = readLink(dir);
+    const name = fileName(project.meta.title);
+    const file = await askForHtmlFile(
+      link ? 'Lagre som' : 'Hvor skal HTML-fila ligge?',
+      link ? 'Lagre' : 'Lag HTML-fila',
+      join(link ? dirname(link.file) : (exportFolder() ?? dirname(dir)), `${name}.html`),
+    );
+    if (!file) return null;
+    // Another file than before: it gets a work folder of its own, and the
+    // file it was saved as until now is left as it was saved last.
+    let target = dir;
+    if (link && resolve(link.file) !== file) {
+      target = newWorkFolder(file);
+      await copyWorkFolder(dir, target);
+    }
+    saveProject(target, project);
+    const html = await writeHtmlFile(target, project, file);
+    opened(target, project);
+    return { dir: target, html };
   });
 
   handle(
@@ -790,21 +975,6 @@ function registerHandlers(): void {
     return addMediaBytes(dir, still.data, '.jpg', { name: `youtube-${still.id}.jpg` });
   });
 
-  handle('lysark:export', async (dir: string, project: Project): Promise<ExportSummary | null> => {
-    if (!mainWindow) return null;
-    const safeName = (project.meta.title || 'forelesning').replace(/[\\/:*?"<>|]+/g, ' ').trim();
-    const result = await dialog.showSaveDialog(mainWindow, {
-      title: 'Eksporter HTML',
-      buttonLabel: 'Eksporter',
-      defaultPath: join(exportFolder() ?? dirname(dir), `${safeName || 'forelesning'}.html`),
-      filters: [{ name: 'HTML', extensions: ['html'] }],
-    });
-    if (result.canceled || !result.filePath) return null;
-    const summary = await exportHtml(dir, project, result.filePath);
-    rememberExportFolder(result.filePath);
-    return summary;
-  });
-
   handle(
     'lysark:export-video',
     async (dir: string, project: Project, asked: VideoRequest): Promise<VideoSummary | null> => {
@@ -818,13 +988,12 @@ function registerHandlers(): void {
       };
       const gif = request.format === 'gif';
       const extension = gif ? 'gif' : 'mp4';
-      const safeName = (project.meta.title || 'forelesning').replace(/[\\/:*?"<>|]+/g, ' ').trim();
       const result = await dialog.showSaveDialog(mainWindow, {
         title: gif ? 'Eksporter GIF' : 'Eksporter video',
         buttonLabel: 'Eksporter',
         defaultPath: join(
-          exportFolder() ?? dirname(dir),
-          `${safeName || 'forelesning'}.${extension}`,
+          exportFolder() ?? dirname(readLink(dir)?.file ?? dir),
+          `${fileName(project.meta.title)}.${extension}`,
         ),
         filters: [
           gif ? { name: 'GIF', extensions: ['gif'] } : { name: 'MP4-video', extensions: ['mp4'] },
@@ -898,10 +1067,14 @@ function registerHandlers(): void {
 
   handle('lysark:pack', async (dir: string): Promise<{ path: string; bytes: number } | null> => {
     if (!mainWindow) return null;
+    const html = readLink(dir)?.file;
     const result = await dialog.showSaveDialog(mainWindow, {
-      title: 'Lagre som én fil',
+      title: 'Lagre som én fil med opptakene',
       buttonLabel: 'Pakk',
-      defaultPath: join(exportFolder() ?? dirname(dir), `${basename(dir)}.lysark.zip`),
+      defaultPath: join(
+        exportFolder() ?? dirname(readLink(dir)?.file ?? dir),
+        `${basename(html ?? dir, html ? extname(html) : '')}.lysark.zip`,
+      ),
       filters: [{ name: 'Lysark-prosjekt i én fil', extensions: ['zip'] }],
     });
     if (result.canceled || !result.filePath) return null;
@@ -923,8 +1096,8 @@ function registerHandlers(): void {
       type: 'question',
       message:
         unused.length === 1
-          ? `Én fil i prosjektmappa er ikke i bruk (${size}).`
-          : `${unused.length} filer i prosjektmappa er ikke i bruk (${size}).`,
+          ? `Én fil i arbeidsmappa er ikke i bruk (${size}).`
+          : `${unused.length} filer i arbeidsmappa er ikke i bruk (${size}).`,
       detail:
         'Ingen lysark, «Lær mer»-boks eller lydspor bruker dem, og de kan ikke komme tilbake med «Angre». ' +
         'Det er for eksempel opptak som er tatt om igjen, og bilder og videoer som er fjernet. ' +
@@ -949,42 +1122,38 @@ function registerHandlers(): void {
   handle('lysark:unpack', async (): Promise<OpenedProject | null> => {
     if (!mainWindow) return null;
     const pick = await dialog.showOpenDialog(mainWindow, {
-      title: 'Åpne prosjekt lagret som én fil',
+      title: 'Åpne én fil med opptakene',
       buttonLabel: 'Åpne',
       filters: [{ name: 'Lysark-prosjekt i én fil', extensions: ['zip'] }],
       properties: ['openFile'],
     });
     const source = pick.filePaths[0];
     if (pick.canceled || !source) return null;
-    const dir = await askForNewFolder(basename(source).replace(/(\.lysark)?\.zip$/i, ''));
-    if (!dir) return null;
-    return opened(dir, unpackProject(source, dir));
+    const name = basename(source).replace(/(\.lysark)?\.zip$/i, '');
+    const file = await askForNewFile(name, dirname(source));
+    if (!file) return null;
+    const dir = newWorkFolder(file);
+    return begun(dir, unpackProject(source, dir), file);
   });
 
-  handle('lysark:open-html', async (): Promise<OpenedHtml | null> => {
-    if (!mainWindow) return null;
-    const pick = await dialog.showOpenDialog(mainWindow, {
-      title: 'Åpne HTML-fil',
-      buttonLabel: 'Åpne',
-      filters: [{ name: 'HTML eksportert fra Lysark', extensions: ['html', 'htm'] }],
-      properties: ['openFile'],
-    });
-    const source = pick.filePaths[0];
-    if (pick.canceled || !source) return null;
-    // Read and check the file first, so that a file Lysark did not make is
-    // refused before the owner is asked where the project is to lie.
-    const read = readHtmlExport(source);
-    const dir = await askForNewFolder(basename(source, extname(source)));
-    if (!dir) return null;
-    // A file with the lecturer's voice carries it as AAC; the project keeps WAV.
-    const restored = await restoreSound(dir, writeHtmlExport(read, dir));
-    if (restored.project !== read.content.project) saveProject(dir, restored.project);
-    return {
-      ...opened(dir, restored.project),
-      sourceName: basename(source),
-      notes: [...read.content.notes, ...restored.notes],
-    };
+  handle('lysark:open-html', async (path?: string): Promise<OpenedHtml | null> => {
+    let file = path ? resolve(path) : undefined;
+    if (!file) {
+      if (!mainWindow) return null;
+      const pick = await dialog.showOpenDialog(mainWindow, {
+        title: 'Åpne HTML-fil',
+        buttonLabel: 'Åpne',
+        filters: [{ name: 'HTML-filer laget i Lysark', extensions: ['html', 'htm'] }],
+        properties: ['openFile'],
+      });
+      if (pick.canceled || !pick.filePaths[0]) return null;
+      file = resolve(pick.filePaths[0]);
+    }
+    const document = await openHtmlDocument(file);
+    return { ...opened(document.dir, document.project), html: file, notes: document.notes };
   });
+
+  handle('lysark:tidy-work-folders', tidyWorkFolders);
 
   // PDF import. The pages are drawn in the interface (pdf.js needs a canvas);
   // the main process picks the file, makes the folder and stores the pictures.
@@ -1005,18 +1174,19 @@ function registerHandlers(): void {
     }
     const data = new Uint8Array(readFileSync(source));
     dropPdfImport();
-    pdfImport = { sourceName: basename(source), folder: null };
+    pdfImport = { sourceName: basename(source), beside: dirname(source), folder: null };
     return { name: pdfImport.sourceName, data };
   });
 
   handle('lysark:pdf-begin', async (): Promise<boolean> => {
     if (!pdfImport || pdfImport.folder) throw new Error('Ingen PDF er valgt.');
-    const dir = await askForNewFolder(pdfImport.sourceName.replace(/\.pdf$/i, ''));
-    if (!dir || !pdfImport) {
+    const file = await askForNewFile(pdfImport.sourceName.replace(/\.pdf$/i, ''), pdfImport.beside);
+    if (!file || !pdfImport) {
       pdfImport = null;
       return false;
     }
-    pdfImport.folder = beginImportFolder(dir);
+    pdfImport.html = file;
+    pdfImport.folder = beginImportFolder(newWorkFolder(file));
     return true;
   });
 
@@ -1030,11 +1200,11 @@ function registerHandlers(): void {
   });
 
   handle('lysark:pdf-finish', (project: Project): OpenedProject => {
-    if (!pdfImport?.folder) throw new Error('Ingen PDF-import er i gang.');
-    const folder = pdfImport.folder;
+    if (!pdfImport?.folder || !pdfImport.html) throw new Error('Ingen PDF-import er i gang.');
+    const { folder, html } = pdfImport;
     const valid = finishImportFolder(folder, project);
     pdfImport = null;
-    return opened(folder.dir, valid);
+    return begun(folder.dir, valid, html);
   });
 
   handle('lysark:pdf-cancel', (): void => {
@@ -1064,7 +1234,7 @@ function registerHandlers(): void {
           show: !HIDDEN,
           title: `Forhåndsvisning – ${APP_NAME}`,
           autoHideMenuBar: true,
-          backgroundColor: '#2f0b63',
+          backgroundColor: playerFrame(project.theme.style),
           webPreferences: {
             contextIsolation: true,
             sandbox: true,
@@ -1100,7 +1270,7 @@ function registerHandlers(): void {
     },
   );
 
-  handle('lysark:recent', (): string[] => recentProjects());
+  handle('lysark:recent', (): RecentFile[] => recentFiles());
   handle('lysark:logo-status', (): LogoStatus => logoStatus());
 
   handle('lysark:choose-logo-folder', async (): Promise<LogoStatus> => {
@@ -1177,7 +1347,7 @@ function registerHandlers(): void {
     if (!mainWindow) return 'cancel';
     const choice = dialog.showMessageBoxSync(mainWindow, {
       type: 'question',
-      message: 'Prosjektet har endringer som ikke er lagret.',
+      message: 'Forelesningen har endringer som ikke er lagret.',
       detail: 'Vil du lagre dem før du går videre?',
       buttons: ['Lagre', 'Ikke lagre', 'Avbryt'],
       defaultId: 0,

@@ -23,9 +23,8 @@ const SAFE_ID = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 
 const NOT_LYSARK =
-  'Fila er ikke en forelesning eksportert fra Lysark. Bare HTML-filer laget med «Eksporter HTML» kan åpnes.';
-const DAMAGED =
-  'HTML-fila er laget av Lysark, men innholdet er skadet: prosjektet i fila kan ikke leses.';
+  'Fila er ikke laget i Lysark. Bare HTML-filer som er lagret fra Lysark, kan åpnes og redigeres her.';
+const DAMAGED = 'HTML-fila er laget av Lysark, men innholdet er skadet og kan ikke leses.';
 
 /** What a large video next to the HTML file turned out to be. */
 export interface SidecarContent {
@@ -284,8 +283,8 @@ export function importHtml(html: string, readSidecar: SidecarReader): HtmlImport
   if (unused > 0) {
     notes.push(
       unused === 1
-        ? 'Én mediefil som lå i prosjektet uten å være brukt i noe lysark, fulgte ikke med i HTML-fila.'
-        : `${unused} mediefiler som lå i prosjektet uten å være brukt i noe lysark, fulgte ikke med i HTML-fila.`,
+        ? 'Én mediefil som lå i forelesningen uten å være brukt i noe lysark, fulgte ikke med i HTML-fila.'
+        : `${unused} mediefiler som lå i forelesningen uten å være brukt i noe lysark, fulgte ikke med i HTML-fila.`,
     );
   }
 

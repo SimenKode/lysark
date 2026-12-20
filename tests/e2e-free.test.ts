@@ -371,7 +371,7 @@ describe.skipIf(!built || !existsSync(ffmpeg))(
     it('lets the student turn the pages slide by slide, while "Spill av" follows the recording', async () => {
       const out = join(work, 'forelesning.html');
       await answerSaveDialog(out);
-      await page.getByRole('button', { name: 'Eksporter HTML' }).click();
+      await page.getByRole('button', { name: 'Lag HTML-fil' }).click();
       await expect
         .poll(() => page.locator('.notice').textContent(), { timeout: 60_000 })
         .toContain('Stemmen din er med');

@@ -182,9 +182,13 @@ describe.skipIf(!built).each([
       'Dra i midten av streken for å bøye den.',
     );
     expect(await page.getByRole('button', { name: 'Rett ut streken' }).count()).toBe(0);
-    await dragHandle(page.locator('.handle-mid[data-handle="mid:0"]'), { x: 500, y: 620 }, {
-      alt: true,
-    });
+    await dragHandle(
+      page.locator('.handle-mid[data-handle="mid:0"]'),
+      { x: 500, y: 620 },
+      {
+        alt: true,
+      },
+    );
     let scene = await save();
     let arrow = shape(scene, 'e_pil');
     let path = linePath(arrow);
@@ -225,9 +229,13 @@ describe.skipIf(!built).each([
   it('fastens an end to a fastening point of a box, showing the four points as it comes near', async () => {
     const a = BOXES.e_a!;
     const top = { x: a.x + a.w / 2, y: a.y };
-    await dragHandle(page.locator('.handle[data-handle="start"]'), { x: top.x + 4, y: top.y - 4 }, {
-      hold: true,
-    });
+    await dragHandle(
+      page.locator('.handle[data-handle="start"]'),
+      { x: top.x + 4, y: top.y - 4 },
+      {
+        hold: true,
+      },
+    );
     // Four small dots on the box; the one it will take is filled.
     await expect.poll(() => page.locator('.fasten-dot').count()).toBe(4);
     expect(await page.locator('.fasten-dot.is-chosen').count()).toBe(1);

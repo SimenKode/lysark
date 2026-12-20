@@ -9,7 +9,15 @@
 // fast the machine is. Where nothing moves (most of a lecture), the same
 // picture is handed over again without being drawn anew.
 import { BrowserWindow } from 'electron';
-import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  mkdtempSync,
+  openSync,
+  readSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { LogoStatus, VideoProgress, VideoRequest, VideoSummary } from '../shared/api';
@@ -45,6 +53,21 @@ const CREDIT_TEXTS = {
   nb: { heading: 'Bildekilder', slide: (n: number[]) => `lysark ${n.join(', ')}` },
   en: { heading: 'Picture credits', slide: (n: number[]) => `slide ${n.join(', ')}` },
 };
+
+/** True when a file of 16 bit samples holds no sound at all. Stops at the first sound it meets. */
+export function isSilent(file: string): boolean {
+  const piece = Buffer.alloc(1 << 20);
+  const handle = openSync(file, 'r');
+  try {
+    for (;;) {
+      const read = readSync(handle, piece, 0, piece.length, null);
+      if (read === 0) return true;
+      for (let i = 0; i < read; i++) if (piece[i] !== 0) return false;
+    }
+  } finally {
+    closeSync(handle);
+  }
+}
 
 /**
  * The slides of the video: the ones asked for, and the credits at the end
@@ -125,7 +148,7 @@ export function exportVideo(options: Options): VideoJob {
   requireFfmpeg();
   const gif = request.format === 'gif';
   const scenes = videoScenes(project, request);
-  if (scenes.length === 0) throw new Error('Prosjektet har ingen lysark å lage video av.');
+  if (scenes.length === 0) throw new Error('Forelesningen har ingen lysark å lage video av.');
   const plan = schedule(scenes);
   if (plan.total <= 0) {
     throw new Error(
@@ -186,6 +209,9 @@ export function exportVideo(options: Options): VideoJob {
         ...(hasTracks(project) ? [trackSound(project, samplesOf, offset)] : []),
       ]);
     }
+    // There is nothing to make even in silence, and in a short piece of it
+    // the filter gives values the sound cannot be written with.
+    const evenOut = evenLoudness && !gif && !isSilent(soundFile);
 
     window = new BrowserWindow({
       show: false,
@@ -276,7 +302,7 @@ export function exportVideo(options: Options): VideoJob {
             'aac',
             '-b:a',
             '128k',
-            ...(evenLoudness
+            ...(evenOut
               ? ['-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-ar', String(SAMPLE_RATE)]
               : []),
             '-movflags',

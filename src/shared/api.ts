@@ -7,9 +7,34 @@ import type { ImportReport } from '../importer/pptx';
 export type { ImportReport };
 
 export interface OpenedProject {
-  /** Absolute path of the project folder. */
+  /** Absolute path of the work folder: the project, with its recordings and media. */
   dir: string;
   project: Project;
+  /** The HTML file it is saved in. Absent for a project folder that has none yet. */
+  html?: string;
+}
+
+/** Something that was opened lately: an HTML file, or a project folder from before. */
+export interface RecentFile {
+  path: string;
+  kind: 'html' | 'folder';
+}
+
+/** What became of «Lagre». */
+export interface SavedProject {
+  /** The HTML file that was written; absent for a project folder that has none. */
+  html?: ExportSummary;
+  /**
+   * The HTML file had been changed somewhere else, and the lecturer would
+   * not write over it: he chose another file, or to wait.
+   */
+  instead?: 'save-as' | 'nothing';
+}
+
+/** The lecture has been saved as another HTML file, and goes on there. */
+export interface SavedAs {
+  dir: string;
+  html: ExportSummary;
 }
 
 export interface ImportedProject extends OpenedProject {
@@ -19,9 +44,9 @@ export interface ImportedProject extends OpenedProject {
   closingSlides?: number[];
 }
 
-/** An HTML file exported by Lysark, opened as a new project. */
+/** An HTML file made by Lysark, opened for editing. */
 export interface OpenedHtml extends OpenedProject {
-  sourceName: string;
+  html: string;
   /** What could not be taken along, in Norwegian bokmål. */
   notes: string[];
 }
@@ -145,8 +170,7 @@ export function hasLogo(status: LogoStatus, language: LogoLanguage, variant: Log
   return status[language][variant] || status.nb[variant];
 }
 
-/** Commands sent from the application menu to the interface. */
-/** What «Rydd i prosjektmappa» found and did. */
+/** What «Rydd i arbeidsmappa» found and did. */
 export interface TidyResult {
   /** Files that nothing uses, and how large they are together. */
   found: number;
@@ -157,6 +181,7 @@ export interface TidyResult {
   failed: number;
 }
 
+/** Commands sent from the application menu to the interface. */
 export type MenuCommand =
   | 'new'
   | 'open'
@@ -164,7 +189,7 @@ export type MenuCommand =
   | 'save'
   | 'save-then-close'
   | 'preview'
-  | 'export'
+  | 'save-as'
   | 'export-video'
   | 'record'
   | 'settings'
@@ -178,18 +203,20 @@ export type MenuCommand =
   | 'open-html'
   | 'import-pdf'
   | 'tidy'
+  | 'show-folder'
   /** The program was asked to close while a recording is being saved: it stays open. */
   | 'close-while-saving';
 
 export interface LysarkApi {
   /**
-   * Lets the owner say where a new, empty project is to lie. The project is
-   * made by `newProject` once the look of its slides is chosen. Null when
-   * the owner breaks off.
+   * Lets the owner say what the HTML file of a new, empty lecture is to be
+   * called and where it is to lie. It is made by `newProject` once the look
+   * of its slides is chosen. Null when the owner breaks off.
    */
   pickNewFolder(): Promise<{ name: string } | null>;
-  /** Makes the new, empty project in the folder just picked, with slides of the shape and the style. */
+  /** Makes the new, empty lecture just named, with slides of the shape and the style. */
   newProject(orientation: Orientation, style: ThemeStyle): Promise<OpenedProject | null>;
+  /** Opens a project folder (lectures from before version 0.7.0). */
   openProject(dir?: string): Promise<OpenedProject | null>;
   /**
    * Lets the owner pick a PowerPoint file for import. What happens to it is
@@ -197,7 +224,7 @@ export interface LysarkApi {
    * `pptxAsPdf` and `pptxSlides` let it keep its look.
    */
   pickPptx(): Promise<{ name: string; shape: Orientation } | null>;
-  /** Imports the picked PowerPoint file into a new project folder, made over into the style, on slides of the shape. */
+  /** Makes the picked PowerPoint file into a new lecture, made over into the style, on slides of the shape. */
   importPptx(orientation: Orientation, style: ThemeStyle): Promise<ImportedProject | null>;
   /**
    * A PDF of the picked PowerPoint file, to be imported like any PDF: made
@@ -207,7 +234,18 @@ export interface LysarkApi {
   pptxAsPdf(): Promise<PptxPdf | null>;
   /** The names, notes and chapters of the slides of the picked PowerPoint file. */
   pptxSlides(): Promise<PptxSlide[]>;
-  saveProject(dir: string, project: Project): Promise<void>;
+  /**
+   * Saves the project in its work folder and writes its HTML file, if it
+   * has one. When the file has been changed somewhere else since, the owner
+   * is asked first.
+   */
+  saveProject(dir: string, project: Project): Promise<SavedProject>;
+  /**
+   * Asks for a name and a place, writes the lecture as a new HTML file, and
+   * goes on in that one. A project folder without an HTML file gets one.
+   * Null when the owner breaks off.
+   */
+  saveAs(dir: string, project: Project): Promise<SavedAs | null>;
   addMedia(dir: string, kind: 'image' | 'video'): Promise<AddedMedia | null>;
   /** Sends the owner's search words to Wikimedia Commons. Contacts the network. */
   searchCommons(query: string, offset: number): Promise<CommonsResult>;
@@ -229,7 +267,6 @@ export interface LysarkApi {
   addOpenversePicture(dir: string, id: string, scaled?: PictureBytes): Promise<AddedMedia>;
   /** Fetches YouTube's still picture of a video into the project. Contacts the network. */
   addYouTubeStill(dir: string, url: string): Promise<AddedMedia>;
-  exportHtml(dir: string, project: Project): Promise<ExportSummary | null>;
   /**
    * Exports the lecture as an MP4 video with captions next to it. Resolves
    * with null when the owner cancels. Progress arrives through onVideoProgress.
@@ -258,18 +295,18 @@ export interface LysarkApi {
   /** Unpacks a packed project into a new folder and opens it. */
   unpackProject(): Promise<OpenedProject | null>;
   /**
-   * «Rydd i prosjektmappa»: counts the files in the project's media folder
+   * «Rydd i arbeidsmappa»: counts the files in the project's media folder
    * that are not in `keep`, asks the owner, and on a yes moves them to the
    * system's waste bin. Never deletes anything outright.
    */
   tidyMedia(dir: string, keep: string[]): Promise<TidyResult>;
-  /** Makes a project in a new folder out of an HTML file exported by Lysark, and opens it. */
-  openHtmlFile(): Promise<OpenedHtml | null>;
+  /** Opens an HTML file made by Lysark for editing; asks which when no path is given. */
+  openHtmlFile(path?: string): Promise<OpenedHtml | null>;
   /** Lets the owner pick a PDF and hands over its bytes. */
   pickPdf(): Promise<PickedPdf | null>;
   /**
-   * Asks where the project made from the picked PDF is to lie, and makes the
-   * folder. False when the owner cancels.
+   * Asks where the HTML file made from the picked PDF is to lie, and makes
+   * its work folder. False when the owner cancels.
    */
   beginPdfImport(): Promise<boolean>;
   /**
@@ -283,9 +320,15 @@ export interface LysarkApi {
   /** Drops the import that is under way and takes away what it has written. */
   cancelPdfImport(): Promise<void>;
   preview(dir: string, project: Project, sceneIndex: number): Promise<void>;
-  recentProjects(): Promise<string[]>;
-  /** A project the program was started with, if any. */
-  initialProject(): Promise<string | null>;
+  recentFiles(): Promise<RecentFile[]>;
+  /** An HTML file or a project folder the program was started with, if any. */
+  initialFile(): Promise<RecentFile | null>;
+  /**
+   * «Rydd i gamle arbeidsmapper»: work folders no HTML file needs any more
+   * are counted, the owner is asked, and on a yes they go to the system's
+   * waste bin. Resolves with how many were found and moved.
+   */
+  tidyWorkFolders(): Promise<{ found: number; trashed: number; failed: number }>;
   logoStatus(): Promise<LogoStatus>;
   /** Lets the owner pick the folder with USN's unpacked logo package. */
   chooseLogoFolder(): Promise<LogoStatus>;
@@ -294,7 +337,6 @@ export interface LysarkApi {
   chooseClosingAnimation(): Promise<LogoStatus>;
   clearClosingAnimation(): Promise<LogoStatus>;
   showInFolder(path: string): Promise<void>;
-  /** Tells the main process whether there are unsaved changes. */
   /** What the main process must know to close the window: `saving` keeps it open. */
   setDocumentState(state: { dirty: boolean; title: string; saving?: boolean }): void;
   /** Closes the window after "save, then close". */

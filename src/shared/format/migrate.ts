@@ -106,5 +106,12 @@ export function migrateProject(data: unknown, currentVersion: number): unknown {
   if (project.version === 19) project.version = 20;
   // 20 -> 21 only added things (the neutral styles).
   if (project.version === 20) project.version = 21;
+  // 21 -> 22: the manuscript is never shown in the HTML file; the choice is
+  // now whether it lies in it. Who did not let the students see it keeps it out.
+  if (project.version === 21) {
+    const choices = project.export as { showScript?: unknown; keepScript?: unknown } | undefined;
+    project.export = { keepScript: choices?.showScript !== false };
+    project.version = 22;
+  }
   return project;
 }

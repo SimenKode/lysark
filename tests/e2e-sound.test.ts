@@ -4,13 +4,14 @@
 // `npm run build` and FFmpeg in vendor/ffmpeg (tools/fetch-ffmpeg.mjs).
 // The window is never shown on screen, and nothing touches the network.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EXPORT_TEST, EXPORT_WAIT } from './fixtures/limits';
 import { OFFLINE } from './fixtures/offline';
+import { workFolderOf } from './fixtures/workFolder';
 import { readWavInfo } from '../src/shared/audio/wav';
 import type { Project } from '../src/shared/format/schema';
 import { writeSampleProject } from './fixtures/sampleProject';
@@ -327,7 +328,7 @@ describe.skipIf(!built || !existsSync(ffmpeg))('sound and video, end to end', ()
   it('exports HTML that carries the voice and plays itself', async () => {
     const out = join(work, 'forelesning.html');
     await answerSaveDialog(out);
-    await page.getByRole('button', { name: 'Eksporter HTML' }).click();
+    await page.getByRole('button', { name: 'Lag HTML-fil' }).click();
     await expect
       .poll(() => page.locator('.notice').textContent(), { timeout: 60_000 })
       .toContain('Stemmen din er med');
@@ -363,21 +364,28 @@ describe.skipIf(!built || !existsSync(ffmpeg))('sound and video, end to end', ()
   }, 120_000);
 
   it('opens the HTML file as a project again, with the voice as sound that can be edited', async () => {
-    const dir = join(work, 'fra-html');
+    // As it comes to another machine: without the mark that leads to the work folder here.
+    const copy = join(work, 'fra en annen maskin.html');
+    writeFileSync(
+      copy,
+      readFileSync(join(work, 'forelesning.html'), 'utf8').replace(
+        /<meta name="lysark-lagring"[^>]*>/,
+        '',
+      ),
+    );
     await app.evaluate(
       ({ dialog, Menu }, paths) => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [paths.html] });
-        dialog.showSaveDialog = async () => ({ canceled: false, filePath: paths.dir });
         dialog.showMessageBoxSync = () => 1;
         const file = Menu.getApplicationMenu()!.items.find((item) => item.label === 'Fil')!;
         file.submenu!.items.find((item) => item.label === 'Åpne HTML-fil …')!.click();
       },
-      { html: join(work, 'forelesning.html'), dir },
+      { html: copy },
     );
     await expect
       .poll(() => page.locator('.notice').textContent(), { timeout: 60_000 })
-      .toContain('er åpnet som et nytt prosjekt');
-    expect(await page.locator('.notice').textContent()).toContain('Stemmen er med');
+      .toContain('Stemmen er med');
+    const dir = workFolderOf(join(work, 'userdata'), copy);
     const opened = JSON.parse(readFileSync(join(dir, 'prosjekt.json'), 'utf8')) as Project;
     const scene = opened.scenes[1]!;
     // One recording for the slide, in the project's own format, and the steps keep their times.

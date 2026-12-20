@@ -246,7 +246,7 @@ describe.skipIf(!built)('the program, end to end', () => {
     await app.evaluate(({ dialog }, filePath) => {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath });
     }, out);
-    await page.getByRole('button', { name: 'Eksporter HTML' }).click();
+    await page.getByRole('button', { name: 'Lag HTML-fil' }).click();
     await page.waitForSelector('.notice');
     expect(existsSync(out)).toBe(true);
     const html = readFileSync(out, 'utf8');
@@ -320,9 +320,10 @@ describe.skipIf(!built)('the program, end to end', () => {
     await player.keyboard.press('Escape');
     await expect.poll(() => player.locator('.lp-panel').isHidden()).toBe(true);
 
+    // The manuscript is for recording, in the program: it is not shown here, by any key or button.
     await player.keyboard.press('m');
-    await player.waitForSelector('.lp-script:not([hidden])');
-    expect(await player.locator('.lp-script-text p').count()).toBe(2);
+    expect(await player.getByRole('button', { name: 'Manus' }).count()).toBe(0);
+    expect(await player.locator('body').innerText()).not.toContain('Manus A.');
     await player.keyboard.press('i');
     await player.waitForSelector('.lp-toc:not([hidden])');
     expect(await player.locator('.lp-toc-item').count()).toBe(3);
@@ -331,7 +332,6 @@ describe.skipIf(!built)('the program, end to end', () => {
     await expect.poll(() => player.locator('.lp-counter').textContent()).toBe('3 / 3');
     await player.keyboard.press('Home');
     await expect.poll(() => player.locator('.lp-counter').textContent()).toBe('1 / 3');
-    await player.keyboard.press('Escape');
     await player.keyboard.press('Escape');
     await shot(player, '08-spiller-tittel');
   });

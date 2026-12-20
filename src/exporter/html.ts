@@ -151,7 +151,11 @@ export function usedFonts(project: Project): FontFace[] {
   return faces;
 }
 
-export function buildHtml(project: Project, sources: ExportSources): ExportResult {
+/**
+ * `mark` is a random word the program puts in the head of the file, to know
+ * the file again (src/main/documents.ts). It says nothing about anyone.
+ */
+export function buildHtml(project: Project, sources: ExportSources, mark?: string): ExportResult {
   const assets: Record<string, PlayerAssetRef> = {};
   const assetScripts: string[] = [];
   const sidecar: ExportResult['sidecar'] = [];
@@ -219,7 +223,7 @@ export function buildHtml(project: Project, sources: ExportSources): ExportResul
   const html = `<!doctype html>
 <html lang="${project.meta.language}">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8">${mark ? `\n<meta name="lysark-lagring" content="${escapeHtml(mark)}">` : ''}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="generator" content="Lysark">

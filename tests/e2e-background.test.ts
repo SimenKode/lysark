@@ -193,7 +193,7 @@ describe.skipIf(!built || !existsSync(ffmpeg))('a recording saved in the backgro
     // wait, and can still be pressed: the test presses them as a lecturer would.)
     await page
       .locator('.topbar-actions')
-      .getByRole('button', { name: 'Eksporter HTML' })
+      .getByRole('button', { name: 'Lag HTML-fil' })
       .click({ force: true });
     await expect.poll(notice).toBe(`${WAIT}Lukk`);
     await page.locator('.notice button', { hasText: 'Lukk' }).click();
@@ -235,7 +235,7 @@ describe.skipIf(!built || !existsSync(ffmpeg))('a recording saved in the backgro
     await letGo();
     await expect
       .poll(notice, { timeout: 60_000 })
-      .toContain('Opptaket er lagt på 2 lysark. Husk å lagre prosjektet.');
+      .toContain('Opptaket er lagt på 2 lysark. Husk å lagre.');
     expect(await status()).toBe('');
     // Nothing was changed under the lecturer's hands: the same slide, the same panel.
     expect(await page.locator('.scene-item').first().getAttribute('aria-current')).toBe('true');

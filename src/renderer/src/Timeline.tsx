@@ -44,6 +44,7 @@ import { Icon } from './Icon';
 import { SKIPPED } from './SceneList';
 import { CreditFields } from './MediaDialog';
 import { useStore } from './store';
+import { soundColors } from './soundColors';
 import './timeline.css';
 
 const LABELS: Record<TrackName, string> = { music: 'Musikk', sound: 'Lyd' };
@@ -128,6 +129,7 @@ async function makePeaks(project: Project, placed: PlacedClip[], done: () => voi
 
 export function Timeline() {
   const project = useStore((s) => s.project)!;
+  const colors = soundColors(project);
   const sceneId = useStore((s) => s.sceneId);
   const update = useStore((s) => s.update);
   const setScene = useStore((s) => s.setScene);
@@ -489,7 +491,7 @@ export function Timeline() {
                     className="tl-voice-clip"
                     style={{ left: x(entry.start), width: x(entry.duration) }}
                   >
-                    <Wave data={PEAKS.get(voiceKey(project, entry.index))} color="#7800f0" />
+                    <Wave data={PEAKS.get(voiceKey(project, entry.index))} color={colors.voice} />
                   </div>
                 );
               })}
@@ -541,10 +543,7 @@ export function Timeline() {
                         onPointerCancel={endDrag}
                         onKeyDown={(e) => clipKeys(e, item)}
                       >
-                        <Wave
-                          data={PEAKS.get(clipKey(project, item))}
-                          color={track === 'music' ? '#2f0b63' : '#a34000'}
-                        />
+                        <Wave data={PEAKS.get(clipKey(project, item))} color={colors[track]} />
                         {(item.clip.fadeIn ?? 0) > 0 && (
                           <span
                             className="tl-fade tl-fade-in"

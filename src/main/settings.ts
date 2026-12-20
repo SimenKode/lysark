@@ -1,4 +1,4 @@
-// Settings kept between runs: USN's logo files, recently used projects and
+// Settings kept between runs: USN's logo files, recently used files and
 // the folder last exported to.
 // Stored in the user's own data folder.
 import { app } from 'electron';
@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, extname, join } from 'node:path';
-import type { LogoLanguage, LogoStatus, LogoVariant } from '../shared/api';
+import type { LogoLanguage, LogoStatus, LogoVariant, RecentFile } from '../shared/api';
 
 interface LogoFile {
   file: string;
@@ -26,7 +26,10 @@ type LogoKey = `${LogoLanguage}-${LogoVariant}`;
 interface Settings {
   logo: Partial<Record<LogoKey, LogoFile>>;
   logoVersion: number;
+  /** HTML files, and project folders that have no HTML file yet; the latest first. */
   recent: string[];
+  /** Project folders the lecturer made himself (before version 0.7.0) that have an HTML file. */
+  folders: string[];
   /** USN's closing animation, as the owner supplied it; `seconds` is its length. */
   closing?: LogoFile & { seconds: number; sha256: string };
   /** The folder the owner last exported to (HTML, video, GIF, one file). */
@@ -68,6 +71,7 @@ function load(): Settings {
     logo: loaded.logo ?? {},
     logoVersion: loaded.logoVersion ?? 0,
     recent: Array.isArray(loaded.recent) ? loaded.recent : [],
+    folders: Array.isArray(loaded.folders) ? loaded.folders : [],
     closing: loaded.closing,
     ...(typeof loaded.exportFolder === 'string' ? { exportFolder: loaded.exportFolder } : {}),
   };
@@ -206,13 +210,34 @@ export function clearLogos(): void {
   save();
 }
 
-export function recentProjects(): string[] {
-  return load().recent.filter((dir) => existsSync(join(dir, 'prosjekt.json')));
+export function isHtml(path: string): boolean {
+  return /\.html?$/i.test(path);
 }
 
-export function rememberProject(dir: string): void {
+/** What was opened lately and is still there: HTML files, and project folders from before. */
+export function recentFiles(): RecentFile[] {
+  return load().recent.flatMap((path): RecentFile[] => {
+    if (isHtml(path)) return existsSync(path) ? [{ path, kind: 'html' }] : [];
+    return existsSync(join(path, 'prosjekt.json')) ? [{ path, kind: 'folder' }] : [];
+  });
+}
+
+/** Remembers an HTML file, or a project folder. `instead`: what it is the new form of. */
+export function rememberRecent(path: string, instead?: string): void {
   const s = load();
-  s.recent = [dir, ...s.recent.filter((d) => d !== dir)].slice(0, 8);
+  s.recent = [path, ...s.recent.filter((p) => p !== path && p !== instead)].slice(0, 8);
+  save();
+}
+
+/** Project folders outside Lysark's own place that belong to an HTML file. */
+export function knownFolders(): string[] {
+  return load().folders.filter((dir) => existsSync(dir));
+}
+
+export function rememberFolder(dir: string): void {
+  const s = load();
+  if (s.folders.includes(dir)) return;
+  s.folders = [dir, ...s.folders];
   save();
 }
 

@@ -1,6 +1,7 @@
 // The HTML player: shows one scene at a time, steps through its timeline,
-// and offers contents, script, "Lær mer" panels, help, full screen and
-// print. It has no dependencies beyond the shared render code.
+// and offers a time line to drag in, contents, "Lær mer" panels, help, full
+// screen and print. The manuscript is never shown: it is what the lecturer
+// reads while recording, in the program (the owner, 20.12.2026). It has no dependencies beyond the shared render code.
 import type { Element as SceneElement, Project, Scene } from '../shared/format/schema';
 import { getTheme, sceneSurface, setThemeVars } from '../shared/theme/theme';
 import {
@@ -119,7 +120,6 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
   const theme = getTheme(project);
   const assetUrl = createAssetStore(data);
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  const hasScript = project.export.showScript && scenes.some((s) => s.script.trim() !== '');
   /** The lecture carries the lecturer's voice and can play itself. */
   const hasVoice = scenes.some((scene) => hasSound(scene) && isPlayed(scene)) || !!data.under;
 
@@ -168,6 +168,11 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
     return -1;
   };
 
+  /** Where on the time line the slide with this number stands, from 0 to 1. */
+  function placeOf(number: number): number {
+    return slides < 2 ? 0 : (number - 1) / (slides - 1);
+  }
+
   // ---------- State ----------
   let index = 0;
   let stepsShown = 0;
@@ -181,6 +186,8 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
   let dismissedBox: number | null = null;
   /** The slide that is on screen, to know which way a change goes. */
   let shownIndex = 0;
+  /** The slide on screen was only passed over while the time line was dragged. */
+  let passedOver = false;
   const rendered = new Map<string, HTMLElement>();
   /** "Spill av": the voice plays, and steps and slides follow it. */
   let playing = false;
@@ -237,14 +244,6 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
   };
   const prevButton = navButton('prev', t.previous);
   const nextButton = navButton('next', t.next);
-
-  const scriptText = h('div', { class: 'lp-script-text' });
-  const scriptPanel = h(
-    'section',
-    { class: 'lp-script', hidden: true, tabindex: '-1', 'aria-label': t.script },
-    h('h2', {}, t.script),
-    scriptText,
-  );
 
   const tocList = h('ol');
   const toc = h(
@@ -329,30 +328,43 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
     t.play,
   );
   const counter = h('span', { class: 'lp-counter' });
-  const progressFill = h('div');
-  const progress = h(
+  // The time line: where one is in the lecture, and what is dragged (or
+  // clicked) to go somewhere else. The line is broken where a chapter begins.
+  const seekTrack = h('div', { class: 'lp-seek-track' }, h('div', { class: 'lp-seek-fill' }));
+  const seekTip = h('div', { class: 'lp-seek-tip', hidden: true, 'aria-hidden': 'true' });
+  const seek = h(
     'div',
     {
-      class: 'lp-progress',
-      role: 'progressbar',
+      class: 'lp-seek',
+      role: 'slider',
+      tabindex: '0',
       'aria-label': t.progress,
-      'aria-valuemin': '0',
-      'aria-valuemax': '100',
+      'aria-valuemin': '1',
+      'aria-valuemax': String(Math.max(1, slides)),
+      hidden: slides < 2,
     },
-    progressFill,
+    seekTrack,
+    h('div', { class: 'lp-seek-knob' }),
+    seekTip,
   );
-  const scriptButton = h(
-    'button',
-    { class: 'lp-btn', type: 'button', 'aria-pressed': 'false', hidden: !hasScript },
-    t.script,
-  );
+  for (const part of tocParts.slice(1)) {
+    const mark = h('div', { class: 'lp-seek-chapter' });
+    mark.style.left = `${placeOf(numbers[part.first] ?? 1) * 100}%`;
+    seekTrack.appendChild(mark);
+  }
   const credits = collectCredits(project);
   const creditsButton = h(
     'button',
     { class: 'lp-btn', type: 'button', hidden: credits.length === 0 },
     t.credits,
   );
-  const helpButton = h('button', { class: 'lp-btn', type: 'button' }, t.help);
+  // The help is a sign only: it takes little room, and has its name for the
+  // pointer and for screen readers.
+  const helpButton = h(
+    'button',
+    { class: 'lp-btn lp-btn-round', type: 'button', 'aria-label': t.help, title: t.help },
+    '?',
+  );
   const fullscreenButton = h(
     'button',
     { class: 'lp-btn', type: 'button', hidden: !document.fullscreenEnabled },
@@ -364,8 +376,7 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
     tocButton,
     playButton,
     counter,
-    progress,
-    scriptButton,
+    h('span', { class: 'lp-gap' }),
     creditsButton,
     helpButton,
     fullscreenButton,
@@ -381,6 +392,7 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
     { class: 'lp-help', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lp-help-title' },
     h('h2', { id: 'lp-help-title', tabindex: '-1' }, t.helpTitle),
     helpList,
+    h('p', {}, t.dragNote),
     h('p', {}, t.printNote),
     helpClose,
   );
@@ -437,12 +449,12 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
         'div',
         { class: 'lp-center' },
         h('div', { class: 'lp-stagerow' }, prevButton, viewport, nextButton),
-        scriptPanel,
       ),
       panel,
       help,
       creditsBack,
     ),
+    seek,
     bar,
     live,
     printArea,
@@ -495,7 +507,7 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
     if (panel.hidden || !moreOpener || panel.classList.contains('lp-panel-wide')) return;
     const body = panel.parentElement!.getBoundingClientRect();
     // The box keeps to the slide's own area, so the round arrows stay free.
-    const area = viewport.getBoundingClientRect();
+    let area = viewport.getBoundingClientRect();
     const owner = moreOpener.closest<HTMLElement>('[data-el]') ?? moreOpener;
     // Where the element is seen: its drawn place, inside the part of the slide that shows.
     const drawn = owner.getBoundingClientRect();
@@ -508,6 +520,11 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
       top: clampY(drawn.top),
       bottom: clampY(drawn.bottom),
     };
+    // With no room beside the element the box lies over the slide, and then it stays inside it.
+    const beside = Math.max(anchor.left - area.left, area.right - anchor.right) - 32;
+    if (beside < panelWish.least && slide.width - 32 >= panelWish.least) {
+      area = new DOMRect(slide.left, area.top, slide.width, area.height);
+    }
     const mark = moreOpener.getBoundingClientRect();
     const width = popoverWidth(
       { left: anchor.left - area.left, right: anchor.right - area.left },
@@ -554,19 +571,26 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
     frame = requestAnimationFrame(tick);
   }
 
-  function show(newIndex: number, newSteps: number, animate: boolean): void {
+  /**
+   * Shows a slide, with so many of its steps. `passing`: the time line is
+   * being dragged over it. It is then only seen: nothing on it starts by
+   * itself or is fetched from the web, and it does not glide in. Where the
+   * lecturer lets go, the slide is shown again, for good.
+   */
+  function show(newIndex: number, newSteps: number, animate: boolean, passing = false): void {
     if (scenes.length === 0) return;
     const previous = scenes[index];
     index = Math.max(0, Math.min(scenes.length - 1, newIndex));
     const scene = scenes[index]!;
     stepsShown = Math.max(0, Math.min(scene.timeline.length, newSteps));
     const el = sceneElement(scene);
-    const changed = stage.firstElementChild !== el;
+    const changed = stage.firstElementChild !== el || passedOver;
+    passedOver = passing;
 
     if (changed) {
       // The new slide glides in from the side one is going towards.
       el.classList.remove('lp-enter-next', 'lp-enter-prev');
-      if (stage.firstElementChild) {
+      if (stage.firstElementChild && stage.firstElementChild !== el && !passing) {
         el.classList.add(index >= shownIndex ? 'lp-enter-next' : 'lp-enter-prev');
       }
       shownIndex = index;
@@ -579,14 +603,14 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
       closeMore(false);
       dismissedBox = null;
       voiceVideos.clear();
-      stage.replaceChildren(el);
+      if (stage.firstElementChild !== el) stage.replaceChildren(el);
       // A YouTube video the owner has put on the slide is fetched now, when
       // the slide is shown, and never before.
-      activateWebFrames(el);
+      if (!passing) activateWebFrames(el);
       // The closing animation starts by itself, from its beginning, once.
       // It has no sound, so the browser lets it. For those who have asked
       // for less motion, its last picture stands instead.
-      const film = el.querySelector<HTMLVideoElement>('video.ls-closing');
+      const film = passing ? null : el.querySelector<HTMLVideoElement>('video.ls-closing');
       if (film) {
         if (reducedMotion) {
           const toEnd = (): void => {
@@ -605,21 +629,19 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
         'aria-label',
         t.announce(numbers[index]!, slides, sceneTitle(scene, index)),
       );
-      live.textContent = t.announce(numbers[index]!, slides, sceneTitle(scene, index));
-      scriptText.replaceChildren();
-      const lines = scene.script.split(/\n+/).filter((line) => line.trim() !== '');
-      if (lines.length === 0) scriptText.append(h('p', {}, t.noScript));
-      for (const line of lines) scriptText.append(h('p', {}, line));
-      scriptPanel.scrollTop = 0;
+      if (!passing)
+        live.textContent = t.announce(numbers[index]!, slides, sceneTitle(scene, index));
       const own = ownIndex(scenes, index);
       tocButtons.forEach((button, i) => {
         if (i === own) button?.setAttribute('aria-current', 'true');
         else button?.removeAttribute('aria-current');
       });
-      try {
-        history.replaceState(null, '', `#${numbers[index]}`);
-      } catch {
-        // Some embedding frames do not allow changing the address.
+      if (!passing) {
+        try {
+          history.replaceState(null, '', `#${numbers[index]}`);
+        } catch {
+          // Some embedding frames do not allow changing the address.
+        }
       }
     }
 
@@ -641,11 +663,11 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
   function updateChrome(): void {
     const scene = scenes[index]!;
     counter.textContent = t.sceneOf(numbers[index]!, slides);
+    const number = numbers[index]!;
     const within = scene.timeline.length ? stepsShown / (scene.timeline.length + 1) : 0;
-    const percent = Math.round(((index + within) / Math.max(1, scenes.length - 1)) * 100);
-    const clamped = Math.max(0, Math.min(100, scenes.length === 1 ? 100 : percent));
-    progressFill.style.width = `${clamped}%`;
-    progress.setAttribute('aria-valuenow', String(clamped));
+    seek.style.setProperty('--lp-at', String(Math.min(1, placeOf(number + within))));
+    seek.setAttribute('aria-valuenow', String(number));
+    seek.setAttribute('aria-valuetext', t.announce(number, slides, sceneTitle(scene, index)));
     prevButton.disabled = neighbour(index, -1) < 0 && stepsShown === 0;
     nextButton.disabled = neighbour(index, 1) < 0 && stepsShown === scene.timeline.length;
   }
@@ -858,14 +880,6 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
     fit();
   }
 
-  function toggleScript(open?: boolean): void {
-    if (!hasScript) return;
-    const willOpen = open ?? scriptPanel.hidden;
-    scriptPanel.hidden = !willOpen;
-    scriptButton.setAttribute('aria-pressed', String(willOpen));
-    fit();
-  }
-
   function toggleHelp(open?: boolean): void {
     const willOpen = open ?? help.hidden;
     help.hidden = !willOpen;
@@ -976,7 +990,6 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
   playButton.addEventListener('click', () => setPlaying(!playing));
   prevButton.addEventListener('click', previous);
   nextButton.addEventListener('click', next);
-  scriptButton.addEventListener('click', () => toggleScript());
   helpButton.addEventListener('click', () => toggleHelp());
   helpClose.addEventListener('click', () => toggleHelp(false));
   help.addEventListener('click', (event) => {
@@ -1022,7 +1035,7 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
       else if (!toc.hidden) {
         toggleToc(false);
         tocButton.focus();
-      } else if (!scriptPanel.hidden) toggleScript(false);
+      }
       return;
     }
     if (!help.hidden || !creditsBack.hidden) return;
@@ -1038,9 +1051,9 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
     const onControl = tag === 'BUTTON' || tag === 'A';
     // The keys that scroll (up, down, Page Up, Page Down, Home, End) scroll a
     // panel when the focus is in one; elsewhere they navigate.
-    const inScroller = target.closest('.lp-panel, .lp-toc, .lp-script') !== null;
+    const inScroller = target.closest('.lp-panel, .lp-toc') !== null;
     // In the contents list Home and End still mean the first and the last slide.
-    const inReader = target.closest('.lp-panel, .lp-script') !== null;
+    const inReader = target.closest('.lp-panel') !== null;
     switch (event.key) {
       case 'ArrowDown':
         if (inScroller) return;
@@ -1081,10 +1094,6 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
       case 'I':
         toggleToc();
         break;
-      case 'm':
-      case 'M':
-        toggleScript();
-        break;
       case 'p':
       case 'P':
         if (!hasVoice) return;
@@ -1101,6 +1110,83 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
         return;
     }
     event.preventDefault();
+  });
+
+  // ---------- The time line ----------
+  /** The slide (its number) under a place on the time line. */
+  const numberAt = (clientX: number): number => {
+    const box = seekTrack.getBoundingClientRect();
+    const part = box.width > 0 ? (clientX - box.left) / box.width : 0;
+    return Math.round(Math.max(0, Math.min(1, part)) * (slides - 1)) + 1;
+  };
+  const indexOf = (number: number): number => slideSpan(scenes, number, number)?.[0] ?? 0;
+  /** Says which slide is under the pointer: its number, its name and its chapter. */
+  const tellSlide = (number: number): void => {
+    const at = indexOf(number);
+    const part = tocParts.find((p) => at >= p.first && at <= p.last);
+    const name = part?.name.trim();
+    seekTip.replaceChildren(
+      ...(name ? [h('span', { class: 'lp-seek-part' }, name)] : []),
+      h('span', {}, `${number}. ${sceneTitle(scenes[at]!, at)}`),
+    );
+    seekTip.hidden = false;
+    // The box stays inside the window at both ends.
+    const track = seekTrack.getBoundingClientRect();
+    const row = seek.getBoundingClientRect();
+    const middle = track.left - row.left + placeOf(number) * track.width;
+    const half = seekTip.offsetWidth / 2;
+    seekTip.style.left = `${Math.max(half + 8, Math.min(row.width - half - 8, middle))}px`;
+  };
+  /** While the time line is dragged: the pointer, and whether the voice was on. */
+  let drag: { pointer: number; playing: boolean } | null = null;
+  const seekTo = (number: number, passing: boolean): void => {
+    const at = indexOf(number);
+    if (passing && at === index) return;
+    show(at, 0, false, passing);
+  };
+  const endDrag = (): void => {
+    if (!drag) return;
+    const { playing: goOn } = drag;
+    drag = null;
+    seek.classList.remove('lp-seeking');
+    seekTip.hidden = true;
+    // The slide one let go on is shown for good, as if one had gone to it.
+    if (passedOver) show(index, 0, false);
+    if (goOn) setPlaying(true);
+  };
+  seek.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    // The keys go on working on the slide: a drag does not give the line the focus.
+    event.preventDefault();
+    viewport.focus({ preventScroll: true });
+    drag = { pointer: event.pointerId, playing };
+    setPlaying(false);
+    seek.setPointerCapture?.(event.pointerId);
+    seek.classList.add('lp-seeking');
+    const number = numberAt(event.clientX);
+    tellSlide(number);
+    seekTo(number, true);
+  });
+  seek.addEventListener('pointermove', (event) => {
+    if (drag && event.pointerId !== drag.pointer) return;
+    const number = numberAt(event.clientX);
+    tellSlide(number);
+    if (drag) seekTo(number, true);
+  });
+  seek.addEventListener('pointerup', endDrag);
+  seek.addEventListener('pointercancel', endDrag);
+  seek.addEventListener('lostpointercapture', endDrag);
+  seek.addEventListener('pointerleave', () => {
+    if (!drag) seekTip.hidden = true;
+  });
+  // With the keyboard on the time line, the arrows go from slide to slide.
+  seek.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const forward = event.key === 'ArrowRight' || event.key === 'ArrowUp';
+    if (!forward && event.key !== 'ArrowLeft' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    const to = neighbour(index, forward ? 1 : -1);
+    if (to >= 0) show(to, 0, false);
   });
 
   // Swipe on touch screens.
@@ -1137,15 +1223,9 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
       // On paper each slide is there once.
       if (scene.repeat) return;
       const el = renderScene(ctx, scene);
-      const page = h('div', { class: 'lp-print-page' }, h('div', { class: 'lp-print-scene' }, el));
-      if (project.export.showScript && scene.script.trim()) {
-        const script = h('div', { class: 'lp-print-script' });
-        for (const line of scene.script.split(/\n+/)) {
-          if (line.trim()) script.append(h('p', {}, line));
-        }
-        page.append(script);
-      }
-      printArea.append(page);
+      printArea.append(
+        h('div', { class: 'lp-print-page' }, h('div', { class: 'lp-print-scene' }, el)),
+      );
     });
   });
 

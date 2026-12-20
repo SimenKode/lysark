@@ -8,6 +8,7 @@ import { _electron as electron, type ElectronApplication, type Page } from 'play
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Project } from '../src/shared/format/schema';
 import { OFFLINE } from './fixtures/offline';
+import { workFolderOf } from './fixtures/workFolder';
 import {
   LAYOUT_CONTENT,
   LAYOUT_TITLE,
@@ -74,13 +75,11 @@ describe.skipIf(!built)('importing a PowerPoint file, end to end', () => {
   let work: string;
   let app: ElectronApplication;
   let page: Page;
-  let projectDir: string;
 
   beforeAll(async () => {
     work = mkdtempSync(join(tmpdir(), 'lysark-import-'));
     const pptx = join(work, 'Testimport.pptx');
     writeFileSync(pptx, testDeck());
-    projectDir = join(work, 'Importert');
     const args = [OFFLINE, `--user-data-dir=${join(work, 'userdata')}`];
     app = await electron.launch({
       ...(packaged ? { executablePath: packaged, args } : { args: [root, ...args] }),
@@ -89,9 +88,9 @@ describe.skipIf(!built)('importing a PowerPoint file, end to end', () => {
     await app.evaluate(
       ({ dialog }, paths) => {
         dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [paths.pptx] });
-        dialog.showSaveDialog = async () => ({ canceled: false, filePath: paths.dir });
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath: paths.html });
       },
-      { pptx, dir: projectDir },
+      { pptx, html: join(work, 'Importert.html') },
     );
     page = await app.firstWindow();
     await page.waitForSelector('.welcome');
@@ -102,7 +101,7 @@ describe.skipIf(!built)('importing a PowerPoint file, end to end', () => {
     if (work) rmSync(work, { recursive: true, force: true });
   });
 
-  it('imports, creates the project folder and shows the report', async () => {
+  it('imports, makes the HTML file and shows the report', async () => {
     await page.getByRole('button', { name: 'Importer PowerPoint' }).click();
     // The lecturer is asked how the slides are to look, and chooses freely.
     const look = page.locator('dialog.look-dialog');
@@ -123,6 +122,14 @@ describe.skipIf(!built)('importing a PowerPoint file, end to end', () => {
     expect(report).toContain('2 lysark');
     expect(report).toContain('Lysark 2');
     expect(report).toMatch(/diagram/i);
+    // The HTML file is there at once, and is what is edited from now on.
+    const html = join(work, 'Importert.html');
+    expect(readFileSync(html, 'utf8')).toContain('<meta name="generator" content="Lysark">');
+    expect(await page.locator('dialog.dialog[open]').textContent()).toContain(
+      'Forelesningen er lagret som Importert.html.',
+    );
+    expect(await page.locator('.file-name').textContent()).toBe('Importert.html');
+    const projectDir = workFolderOf(join(work, 'userdata'), html);
     expect(existsSync(join(projectDir, 'prosjekt.json'))).toBe(true);
     expect(
       (JSON.parse(readFileSync(join(projectDir, 'prosjekt.json'), 'utf8')) as Project).theme.style,

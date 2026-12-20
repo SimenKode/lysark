@@ -44,7 +44,7 @@ describe.skipIf(!built)('unsaved changes, end to end', () => {
   const newFromMenu = (): Promise<void> =>
     app.evaluate(({ Menu }) => {
       const file = Menu.getApplicationMenu()!.items.find((item) => item.label === 'Fil')!;
-      file.submenu!.items.find((item) => item.label === 'Nytt prosjekt …')!.click();
+      file.submenu!.items.find((item) => item.label === 'Ny forelesning …')!.click();
     });
   const saveButton = (): Promise<string | null> =>
     page
@@ -95,7 +95,7 @@ describe.skipIf(!built)('unsaved changes, end to end', () => {
     await expect.poll(async () => (await asked()).length).toBe(1);
     const question = (await asked())[0]!;
     expect(question.buttons).toEqual(['Lagre', 'Ikke lagre', 'Avbryt']);
-    expect(question.message).toBe('Prosjektet har endringer som ikke er lagret.');
+    expect(question.message).toBe('Forelesningen har endringer som ikke er lagret.');
     expect(question.detail).toBe('Vil du lagre dem før du går videre?');
     await page.waitForTimeout(500);
     expect(await asked()).toHaveLength(1);

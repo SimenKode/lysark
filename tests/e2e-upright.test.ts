@@ -18,6 +18,7 @@ import type { Project } from '../src/shared/format/schema';
 import { buildPdf } from './fixtures/buildPdf';
 import { EXPORT_TEST, EXPORT_WAIT } from './fixtures/limits';
 import { OFFLINE } from './fixtures/offline';
+import { workFolderOf } from './fixtures/workFolder';
 
 const root = resolve(__dirname, '..');
 const built =
@@ -67,9 +68,11 @@ describe.skipIf(!built)('upright slides, end to end', () => {
   let work: string;
   let app: ElectronApplication;
   let page: Page;
-  const projectDir = (): string => join(work, 'Stående');
-  const saved = (dir: string): Project =>
-    JSON.parse(readFileSync(join(dir, 'prosjekt.json'), 'utf8')) as Project;
+  const html = (name: string): string => join(work, `${name}.html`);
+  const saved = (name: string): Project =>
+    JSON.parse(
+      readFileSync(join(workFolderOf(join(work, 'userdata'), html(name)), 'prosjekt.json'), 'utf8'),
+    ) as Project;
 
   /** Makes the next file dialogs answer with these paths. */
   const answerDialogs = (open: string, save: string): Promise<void> =>
@@ -111,7 +114,7 @@ describe.skipIf(!built)('upright slides, end to end', () => {
   });
 
   it('recommends «Liggende (16:9)» for a lying PDF', async () => {
-    await answerDialogs(join(work, 'liggende.pdf'), join(work, 'Liggende'));
+    await answerDialogs(join(work, 'liggende.pdf'), html('Liggende'));
     await fileMenu('Importer PDF …');
     const dialog = page.locator('dialog.look-dialog');
     await dialog.waitFor();
@@ -131,7 +134,7 @@ describe.skipIf(!built)('upright slides, end to end', () => {
   }, 60_000);
 
   it('recommends and chooses «Stående (9:16)» for an upright PDF, and makes upright slides', async () => {
-    await answerDialogs(join(work, 'staende.pdf'), projectDir());
+    await answerDialogs(join(work, 'staende.pdf'), html('Stående'));
     await fileMenu('Importer PDF …');
     const dialog = page.locator('dialog.look-dialog');
     await dialog.waitFor();
@@ -156,7 +159,7 @@ describe.skipIf(!built)('upright slides, end to end', () => {
     await dialog.getByRole('button', { name: 'Importer' }).click();
     await page.waitForSelector('.scene-item', { timeout: 60_000 });
 
-    const project = saved(projectDir());
+    const project = saved('Stående');
     expect(project.orientation).toBe('portrait');
     // The A4 page fills the width of the slide and gets air above and below.
     const picture = project.scenes[0]!.elements.find((el) => el.type === 'image');
@@ -198,15 +201,11 @@ describe.skipIf(!built)('upright slides, end to end', () => {
   }, 60_000);
 
   it('exports an HTML file that shows the slide upright, as tall as the window allows', async () => {
-    const out = join(work, 'staende.html');
-    await answerDialogs('', out);
-    await page.locator('.topbar-actions').getByRole('button', { name: 'Eksporter HTML' }).click();
-    await expect
-      .poll(() => page.locator('.notice').textContent(), { timeout: 60_000 })
-      .toContain('HTML-fila er lagret');
-    const html = readFileSync(out, 'utf8');
+    // The import made the file, where the lecturer said it was to be.
+    const out = html('Stående');
+    const text = readFileSync(out, 'utf8');
     const data = /<script type="application\/json" id="lysark-data">([\s\S]*?)<\/script>/.exec(
-      html,
+      text,
     );
     expect((JSON.parse(data![1]!) as { project: Project }).project.orientation).toBe('portrait');
     // The file opened in a browser window, never shown, as a student would open it.
@@ -256,9 +255,8 @@ describe.skipIf(!built)('upright slides, end to end', () => {
   );
 
   it('makes a new, empty project upright when the lecturer chooses it', async () => {
-    const dir = join(work, 'Tomt');
-    await answerDialogs('', dir);
-    await fileMenu('Nytt prosjekt …');
+    await answerDialogs('', html('Tomt'));
+    await fileMenu('Ny forelesning …');
     const dialog = page.locator('dialog.look-dialog');
     await dialog.waitFor();
     expect(await dialog.locator('h2').textContent()).toBe('Hvordan skal lysarkene se ut?');
@@ -269,10 +267,10 @@ describe.skipIf(!built)('upright slides, end to end', () => {
     expect(await dialog.getByRole('radio', { name: /^Liggende \(16:9\)/ }).isChecked()).toBe(true);
     expect(await dialog.locator('.look-recommended').count()).toBe(0);
     await dialog.getByRole('radio', { name: /^Stående \(9:16\)/ }).check();
-    await dialog.getByRole('button', { name: 'Lag prosjektet' }).click();
-    await expect.poll(() => existsSync(join(dir, 'prosjekt.json'))).toBe(true);
-    expect(saved(dir).orientation).toBe('portrait');
-    expect(saved(dir).theme.style).toBe('mork');
+    await dialog.getByRole('button', { name: 'Lag forelesningen' }).click();
+    await expect.poll(() => existsSync(html('Tomt'))).toBe(true);
+    expect(saved('Tomt').orientation).toBe('portrait');
+    expect(saved('Tomt').theme.style).toBe('mork');
     // A new slide in it is upright.
     await page.getByRole('button', { name: 'Nytt lysark' }).click();
     await page.getByRole('menuitem', { name: 'Innhold' }).click();
@@ -390,6 +388,10 @@ describe.skipIf(!built)('the theme and "Lær mer" on an upright slide, end to en
         timeout: 15_000,
       })
       .toBe('1');
+    // The box springs a little past its size on its way in: it is measured when it is at rest.
+    await player
+      .locator('.lp-panel')
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
     const layout = await player.evaluate(() => {
       const rect = (selector: string) =>
         document.querySelector(selector)!.getBoundingClientRect().toJSON() as DOMRect;

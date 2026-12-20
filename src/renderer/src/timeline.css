@@ -290,8 +290,8 @@
   border-left: 2px solid var(--indigo);
   background: repeating-linear-gradient(
     135deg,
-    rgba(47, 11, 99, 0.16) 0 6px,
-    rgba(47, 11, 99, 0.05) 6px 12px
+    color-mix(in srgb, var(--indigo) 16%, transparent) 0 6px,
+    color-mix(in srgb, var(--indigo) 5%, transparent) 6px 12px
   );
   pointer-events: none;
   overflow: hidden;

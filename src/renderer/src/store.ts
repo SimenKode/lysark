@@ -67,7 +67,10 @@ export interface LookRequest {
 export const WAIT_FOR_SAVING = 'Opptaket lagres. Vent til det er ferdig.';
 
 interface State {
+  /** The work folder of the lecture that is open. */
   dir: string | null;
+  /** The HTML file the lecture is saved in; null for a project folder that has none yet. */
+  html: string | null;
   project: Project | null;
   /** The project as it was last saved; used to know if there are changes. */
   saved: Project | null;
@@ -109,6 +112,8 @@ interface State {
    * an export, another project and closing the program wait for it.
    */
   savingRecording: boolean;
+  /** The lecture is being saved: its sound is put together and its HTML file written. */
+  savingFile: boolean;
   /** The dialog for exporting video is open. */
   videoDialog: boolean;
   /** How far a running video export has come. */
@@ -117,7 +122,7 @@ interface State {
   pdfProgress: PdfProgress | null;
   lookRequest: LookRequest | null;
 
-  load(dir: string, project: Project): void;
+  load(dir: string, project: Project, html?: string): void;
   close(): void;
   /**
    * Changes the project. Changes with the same `coalesce` key made shortly
@@ -150,13 +155,14 @@ interface State {
   /** Opens or closes the recording window. Not opened while a recording is being saved. */
   openRecorder(recorder: State['recorder']): void;
   setSavingRecording(saving: boolean): void;
+  setSavingFile(saving: boolean): void;
   setVideoDialog(open: boolean): void;
   setVideoProgress(progress: VideoProgress | null): void;
   setPdfProgress(progress: PdfProgress | null): void;
   setLookRequest(request: LookRequest | null): void;
   /**
    * Takes the assets whose files are gone from the project folder (moved to
-   * the waste bin by «Rydd i prosjektmappa») out of the project, and out of
+   * the waste bin by «Rydd i arbeidsmappa») out of the project, and out of
    * every state "Angre" and "Gjør om" can bring back. Nothing used them.
    */
   forgetMedia(files: readonly string[]): void;
@@ -167,6 +173,7 @@ const COALESCE_WINDOW = 1200;
 
 export const useStore = create<State>((set, get) => ({
   dir: null,
+  html: null,
   project: null,
   saved: null,
   sceneId: null,
@@ -188,17 +195,19 @@ export const useStore = create<State>((set, get) => ({
   bottomTab: 'script',
   recorder: null,
   savingRecording: false,
+  savingFile: false,
   videoDialog: false,
   videoProgress: null,
   pdfProgress: null,
   lookRequest: null,
 
-  load(dir, project) {
+  load(dir, project, html) {
     set({
       builder: null,
       recorder: null,
       videoDialog: false,
       dir,
+      html: html ?? null,
       project,
       saved: project,
       sceneId: project.scenes[0]?.id ?? null,
@@ -217,6 +226,7 @@ export const useStore = create<State>((set, get) => ({
       recorder: null,
       videoDialog: false,
       dir: null,
+      html: null,
       project: null,
       saved: null,
       sceneId: null,
@@ -377,6 +387,10 @@ export const useStore = create<State>((set, get) => ({
 
   setSavingRecording(saving) {
     set({ savingRecording: saving });
+  },
+
+  setSavingFile(saving) {
+    set({ savingFile: saving });
   },
 
   setVideoDialog(open) {

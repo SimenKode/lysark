@@ -148,10 +148,10 @@ describe.skipIf(!built)('"Lær mer", end to end', () => {
       'Søk i Wikimedia Commons',
       'Søk i Openverse',
       'Last opp',
-      'I prosjektet',
+      'I forelesningen',
     ]);
     await shot(page, 'm03-mediedialog');
-    await page.locator('.media-dialog').getByRole('tab', { name: 'I prosjektet' }).click();
+    await page.locator('.media-dialog').getByRole('tab', { name: 'I forelesningen' }).click();
     await page.locator('.media-tile').first().click();
     // The licence of this picture demands its credit; it is shown and cannot be edited.
     expect(await page.locator('.media-detail .credit-fixed').textContent()).toContain(

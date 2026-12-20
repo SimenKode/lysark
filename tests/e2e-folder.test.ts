@@ -1,6 +1,6 @@
 // Runs the built program end to end for two things about folders: the save
 // dialogs of the exports and «Lagre som én fil» propose the folder last
-// exported to, while it still exists; and «Rydd i prosjektmappa» moves the
+// exported to, while it still exists; and «Rydd i arbeidsmappa» moves the
 // files in the media folder that nothing uses to the waste bin, after asking.
 // Needs `npm run build`. The window is never shown; the test answers every
 // dialog itself, and answers for the waste bin too, so nothing of the test
@@ -21,6 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { newProject, newScene, richText } from '../src/shared/format/factory';
 import type { Project } from '../src/shared/format/schema';
 import { OFFLINE } from './fixtures/offline';
+import { workFolderOf } from './fixtures/workFolder';
 import { testPng } from './fixtures/sampleProject';
 
 const root = resolve(__dirname, '..');
@@ -84,7 +85,7 @@ describe.skipIf(!built)('folders: where exports go, and tidying the project fold
     return all[all.length - 1] ?? '';
   };
 
-  /** Answers the question of «Rydd i prosjektmappa», and notes what went to the waste bin. */
+  /** Answers the question of «Rydd i arbeidsmappa», and notes what went to the waste bin. */
   const answerTidy = (choice: number): Promise<void> =>
     app.evaluate(({ dialog, shell }, pick) => {
       const g = globalThis as unknown as { asked: unknown[]; trashed: string[] };
@@ -174,22 +175,27 @@ describe.skipIf(!built)('folders: where exports go, and tidying the project fold
     const other = join(work, 'annet');
     mkdirSync(out);
     mkdirSync(other);
-    const exportHtml = async (file: string): Promise<void> => {
+    const exportHtml = async (file: string, again: boolean): Promise<void> => {
       await answerSave(file);
-      await page.locator('.topbar-actions').getByRole('button', { name: 'Eksporter HTML' }).click();
+      if (again) await fileMenu('Lagre som …');
+      else {
+        await page.locator('.topbar-actions').getByRole('button', { name: 'Lag HTML-fil' }).click();
+      }
       await expect.poll(notice, { timeout: 60_000 }).toContain('lagret');
       await closeNotice();
     };
     // The first time: beside the project, as before.
-    await exportHtml(join(out, 'a.html'));
+    await exportHtml(join(out, 'a.html'), false);
     expect(dirname(await lastProposed())).toBe(work);
-    // Then where the last export went.
-    await exportHtml(join(out, 'b.html'));
+    expect(await page.locator('.file-name').textContent()).toBe('a.html');
+    // «Lagre som»: where the file it is saved in lies.
+    await exportHtml(join(out, 'b.html'), true);
     expect(dirname(await lastProposed())).toBe(out);
     expect(await lastProposed()).toBe(join(out, 'Testforelesning.html'));
-    // «Lagre som én fil» too, and it is remembered in turn.
+    expect(await page.locator('.file-name').textContent()).toBe('b.html');
+    // «Lagre som én fil» where the last one went, and it is remembered in turn.
     await answerSave(join(other, 'prosjekt.lysark.zip'));
-    await fileMenu('Lagre som én fil …');
+    await fileMenu('Lagre som én fil med opptakene …');
     await expect.poll(notice, { timeout: 30_000 }).toContain('lagret som én fil');
     await closeNotice();
     expect(dirname(await lastProposed())).toBe(out);
@@ -211,10 +217,14 @@ describe.skipIf(!built)('folders: where exports go, and tidying the project fold
       readFileSync(join(work, 'userdata', 'innstillinger.json'), 'utf8'),
     ) as { exportFolder?: string };
     expect(settings.exportFolder).toBe(other);
-    // A folder that is gone is not proposed: beside the project again.
+    // A folder that is gone is not proposed: beside the HTML file again.
     rmSync(other, { recursive: true, force: true });
-    await exportHtml(join(out, 'c.html'));
-    expect(dirname(await lastProposed())).toBe(work);
+    await answerSave(null);
+    await fileMenu('Lagre som én fil med opptakene …');
+    await expect.poll(lastProposed).toBe(join(out, 'b.lysark.zip'));
+    // «Lagre som» gave the new file a work folder of its own; the one before is left as it was.
+    projectDir = workFolderOf(join(work, 'userdata'), join(out, 'b.html'));
+    expect(existsSync(join(projectDir, 'prosjekt.json'))).toBe(true);
   }, 120_000);
 
   it('moves the files nothing uses to the waste bin, after asking, and keeps what «Angre» can bring back', async () => {
@@ -231,10 +241,10 @@ describe.skipIf(!built)('folders: where exports go, and tidying the project fold
 
     // "Avbryt": asked, and nothing goes.
     await answerTidy(1);
-    await fileMenu('Rydd i prosjektmappa …');
+    await fileMenu('Rydd i arbeidsmappa …');
     await expect.poll(async () => (await tidyAsked()).length).toBe(1);
     const question = (await tidyAsked())[0]!;
-    expect(question.message).toMatch(/^2 filer i prosjektmappa er ikke i bruk \(\d+ kB\)\.$/);
+    expect(question.message).toMatch(/^2 filer i arbeidsmappa er ikke i bruk \(\d+ kB\)\.$/);
     expect(question.detail).toContain('Vil du legge dem i papirkurven?');
     expect(question.buttons).toEqual(['Legg i papirkurven', 'Avbryt']);
     await page.waitForTimeout(300);
@@ -242,7 +252,7 @@ describe.skipIf(!built)('folders: where exports go, and tidying the project fold
 
     // A yes: the two go to the waste bin, never deleted outright.
     await answerTidy(0);
-    await fileMenu('Rydd i prosjektmappa …');
+    await fileMenu('Rydd i arbeidsmappa …');
     await expect.poll(notice).toContain('2 filer er lagt i papirkurven.');
     await closeNotice();
     expect((await trashed()).map((path) => path.split(/[\\/]/).pop()).sort()).toEqual([
@@ -257,8 +267,8 @@ describe.skipIf(!built)('folders: where exports go, and tidying the project fold
 
     // Nothing more to tidy: it says so, and asks nothing.
     await answerTidy(0);
-    await fileMenu('Rydd i prosjektmappa …');
-    await expect.poll(notice).toContain('Prosjektmappa er ryddig. Alle filene i den er i bruk.');
+    await fileMenu('Rydd i arbeidsmappa …');
+    await expect.poll(notice).toContain('Arbeidsmappa er ryddig. Alle filene i den er i bruk.');
     await closeNotice();
     expect(await tidyAsked()).toEqual([]);
 

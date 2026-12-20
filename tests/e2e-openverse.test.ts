@@ -136,7 +136,7 @@ describe.skipIf(!built)('pictures from Openverse, end to end', () => {
       'Søk i Wikimedia Commons',
       'Søk i Openverse',
       'Last opp',
-      'I prosjektet',
+      'I forelesningen',
     ]);
     await page.locator('.media-dialog').getByRole('tab', { name: 'Søk i Openverse' }).click();
     const hint = await page.locator('.media-tab .hint').first().textContent();

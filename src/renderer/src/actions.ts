@@ -6,7 +6,9 @@ import {
   type AddedSound,
   type CommonsPicture,
   type CommonsResult,
+  type ExportSummary,
   type LysarkApi,
+  type OpenedProject,
   type OpenverseResult,
   type PickedPdf,
   type PptxPdf,
@@ -87,20 +89,35 @@ async function leaveCurrent(): Promise<boolean> {
 export async function newProject(): Promise<void> {
   if (waitsForSaving()) return;
   if (!(await leaveCurrent())) return;
-  const folder = await guard(() => api().pickNewFolder());
-  if (!folder) return;
+  const file = await guard(() => api().pickNewFolder());
+  if (!file) return;
   // Neutral light and lying are chosen until the lecturer says otherwise.
-  const choice = await askLook('new', folder.name);
+  const choice = await askLook('new', file.name);
   if (!choice) return;
   const opened = await guard(() => api().newProject(choice.orientation, choice.style));
-  if (opened) useStore.getState().load(opened.dir, opened.project);
+  if (opened) await openMade(opened);
 }
+
+/** Opens a lecture that has just been made, and writes its HTML file for the first time. */
+async function openMade(opened: OpenedProject): Promise<boolean> {
+  useStore.getState().load(opened.dir, opened.project, opened.html);
+  // Not saved until the file is there.
+  useStore.setState({ saved: null });
+  return save();
+}
+
+/** The name of a file, without where it lies. */
+export function nameOf(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path;
+}
+
+/** Opens a project folder (lectures from before version 0.7.0). */
 
 export async function openProject(dir?: string): Promise<void> {
   if (waitsForSaving()) return;
   if (!(await leaveCurrent())) return;
   const opened = await guard(() => api().openProject(dir));
-  if (opened) useStore.getState().load(opened.dir, opened.project);
+  if (opened) useStore.getState().load(opened.dir, opened.project, opened.html);
 }
 
 /**
@@ -140,25 +157,61 @@ export async function importPptx(): Promise<void> {
   if (!imported) return;
   // The import may have taken USN's closing animation into the settings.
   await refreshLogo();
-  const state = useStore.getState();
-  state.load(imported.dir, imported.project);
-  state.setReport({
+  await openMade(imported);
+  useStore.getState().setReport({
     report: imported.report,
     sourceName: imported.sourceName,
     closingSlides: imported.closingSlides,
   });
 }
 
-export async function save(): Promise<boolean> {
-  const { dir, project } = useStore.getState();
-  if (!dir || !project) return false;
-  const ok = await guard(async () => {
-    await api().saveProject(dir, project);
+/** The saving that is under way, if any: one at a time. */
+let saving: Promise<boolean> | null = null;
+
+async function oneAtATime(work: () => Promise<boolean>): Promise<boolean> {
+  while (saving) await saving;
+  const { setSavingFile } = useStore.getState();
+  setSavingFile(true);
+  saving = work().finally(() => {
+    saving = null;
+    setSavingFile(false);
+  });
+  return saving;
+}
+
+/**
+ * «Lagre»: the HTML file is written, and the work folder behind it. Only a
+ * project folder from before that has no HTML file yet is saved by itself.
+ */
+export function save(): Promise<boolean> {
+  return oneAtATime(async () => {
+    const { dir, project } = useStore.getState();
+    if (!dir || !project) return false;
+    const result = await guard(() => api().saveProject(dir, project));
+    if (!result || result.instead === 'nothing') return false;
+    if (result.instead === 'save-as') return writeAs();
+    // What was written is what counts as saved, even if editing went on meanwhile.
+    if (useStore.getState().dir === dir) useStore.setState({ saved: project });
     return true;
   });
-  // What was written is what counts as saved, even if editing went on meanwhile.
-  if (ok) useStore.setState({ saved: project });
-  return ok === true;
+}
+
+/** «Lagre som», and «Lag HTML-fil» for a project folder that has none: the lecture goes on in the new file. */
+export async function saveAs(): Promise<boolean> {
+  if (waitsForSaving()) return false;
+  return oneAtATime(writeAs);
+}
+
+async function writeAs(): Promise<boolean> {
+  const { dir, project, html } = useStore.getState();
+  if (!dir || !project) return false;
+  const result = await guard(() => api().saveAs(dir, project));
+  if (!result) return false;
+  useStore.setState({ dir: result.dir, html: result.html.path, saved: project });
+  const parts = writtenNotes(result.html);
+  if (!html) parts.push('Fra nå av lagrer «Lagre» rett i den.');
+  useStore.getState().setNotice({ kind: 'info', text: parts.join(' '), path: result.html.path });
+  return true;
 }
 
 export async function preview(): Promise<void> {
@@ -175,17 +228,9 @@ function megabytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toLocaleString('nb-NO', { maximumFractionDigits: 1 })} MB`;
 }
 
-export async function exportHtml(): Promise<void> {
-  if (waitsForSaving()) return;
-  const state = useStore.getState();
-  if (!state.dir || !state.project) return;
-  if (state.project.scenes.length === 0) {
-    state.setNotice({ kind: 'error', text: 'Prosjektet har ingen lysark å eksportere.' });
-    return;
-  }
-  const summary = await guard(() => api().exportHtml(state.dir!, state.project!));
-  if (!summary) return;
-  const parts = [`HTML-fila er lagret (${megabytes(summary.bytes)}).`];
+/** What the lecturer should know about an HTML file that has been written for the first time. */
+function writtenNotes(summary: ExportSummary): string[] {
+  const parts = [`${nameOf(summary.path)} er lagret (${megabytes(summary.bytes)}).`];
   if (summary.sidecarFiles > 0) {
     parts.push(
       `${summary.sidecarFiles} stor${summary.sidecarFiles === 1 ? '' : 'e'} video${summary.sidecarFiles === 1 ? '' : 'er'} ligger i mappa ved siden av og må følge med fila.`,
@@ -193,7 +238,7 @@ export async function exportHtml(): Promise<void> {
   }
   if (summary.hasSound) parts.push('Stemmen din er med: studentene kan trykke «Spill av».');
   if (summary.logoMissing) parts.push('Logoen er ikke med, fordi USNs logofiler ikke er valgt.');
-  state.setNotice({ kind: 'info', text: parts.join(' '), path: summary.path });
+  return parts;
 }
 
 /**
@@ -208,7 +253,7 @@ export async function exportVideo(
   const state = useStore.getState();
   if (!state.dir || !state.project) return;
   if (state.project.scenes.length === 0) {
-    state.setNotice({ kind: 'error', text: 'Prosjektet har ingen lysark å lage video av.' });
+    state.setNotice({ kind: 'error', text: 'Forelesningen har ingen lysark å lage video av.' });
     return;
   }
   // The choices are part of the project, so the next export starts from them.
@@ -430,7 +475,7 @@ function recordingNotice(saved: SavedRecording, filmLost: boolean): void {
   if (filmLost && placed) {
     parts.push('Kameraopptaket kunne ikke lagres, så lysarkene har lyd uten kamerasirkel.');
   }
-  if (placed) parts.push('Husk å lagre prosjektet.');
+  if (placed) parts.push('Husk å lagre.');
   if (parts.length === 0) return;
   const failed = saved.lost > 0 || (filmLost && placed) || !placed;
   useStore.getState().setNotice({ kind: failed ? 'error' : 'info', text: parts.join(' ') });
@@ -481,7 +526,7 @@ export function saveRecordingLater(takes: RecordedTake[], camera: FilmParts | nu
       const reason = error instanceof Error ? ` (${error.message})` : '';
       useStore.getState().setNotice({
         kind: 'error',
-        text: `Opptaket kunne ikke lagres helt${reason}. Det som ble lagret, ligger i prosjektmappa.`,
+        text: `Opptaket kunne ikke lagres helt${reason}. Det som ble lagret, ligger i arbeidsmappa.`,
       });
     } finally {
       useStore.getState().setSavingRecording(false);
@@ -541,14 +586,14 @@ export async function packProject(): Promise<void> {
   if (packed) {
     state.setNotice({
       kind: 'info',
-      text: `Prosjektet er lagret som én fil (${megabytes(packed.bytes)}).`,
+      text: `Forelesningen er lagret som én fil med opptakene (${megabytes(packed.bytes)}).`,
       path: packed.path,
     });
   }
 }
 
 /**
- * «Rydd i prosjektmappa»: the files in the media folder that nothing uses
+ * «Rydd i arbeidsmappa»: the files in the media folder that nothing uses
  * (no slide, no "Lær mer" box, no track, and nothing "Angre" or "Gjør om"
  * can bring back) are counted, the owner is asked, and on a yes they go to
  * the system's waste bin. They are then taken out of the project's list of
@@ -570,7 +615,7 @@ export async function tidyProjectFolder(): Promise<void> {
   if (result.found === 0) {
     useStore.getState().setNotice({
       kind: 'info',
-      text: 'Prosjektmappa er ryddig. Alle filene i den er i bruk.',
+      text: 'Arbeidsmappa er ryddig. Alle filene i den er i bruk.',
     });
     return;
   }
@@ -587,11 +632,11 @@ export async function tidyProjectFolder(): Promise<void> {
   if (result.failed > 0) {
     parts.push(
       result.failed === 1
-        ? 'Én fil kunne ikke legges i papirkurven, og ligger fortsatt i prosjektmappa.'
-        : `${result.failed} filer kunne ikke legges i papirkurven, og ligger fortsatt i prosjektmappa.`,
+        ? 'Én fil kunne ikke legges i papirkurven, og ligger fortsatt i arbeidsmappa.'
+        : `${result.failed} filer kunne ikke legges i papirkurven, og ligger fortsatt i arbeidsmappa.`,
     );
   }
-  if (result.trashed.length > 0) parts.push('Husk å lagre prosjektet.');
+  if (result.trashed.length > 0) parts.push('Husk å lagre.');
   useStore.getState().setNotice({
     kind: result.failed > 0 ? 'error' : 'info',
     text: parts.join(' '),
@@ -602,21 +647,25 @@ export async function unpackProject(): Promise<void> {
   if (waitsForSaving()) return;
   if (!(await leaveCurrent())) return;
   const opened = await guard(() => api().unpackProject());
-  if (opened) useStore.getState().load(opened.dir, opened.project);
+  if (opened) await openMade(opened);
 }
 
-/** Opens an HTML file exported by Lysark as a new project. */
-export async function openHtmlFile(): Promise<void> {
+/** Opens an HTML file made by Lysark for editing; asks which when no path is given. */
+export async function openHtmlFile(path?: string): Promise<void> {
   if (waitsForSaving()) return;
   if (!(await leaveCurrent())) return;
-  const opened = await guard(() => api().openHtmlFile());
+  const opened = await guard(() => api().openHtmlFile(path));
   if (!opened) return;
   const state = useStore.getState();
-  state.load(opened.dir, opened.project);
-  state.setNotice({
-    kind: 'info',
-    text: [`${opened.sourceName} er åpnet som et nytt prosjekt.`, ...opened.notes].join(' '),
-  });
+  state.load(opened.dir, opened.project, opened.html);
+  // What could not be taken along, or came in another form; most often nothing.
+  state.setNotice(opened.notes.length > 0 ? { kind: 'info', text: opened.notes.join(' ') } : null);
+}
+
+/** Shows the work folder: the recordings and pictures behind the HTML file. */
+export function showWorkFolder(): void {
+  const { dir } = useStore.getState();
+  if (dir) showInFolder(dir);
 }
 
 /** The PDF import that is under way, so that it can be stopped. */
@@ -743,8 +792,8 @@ async function importPickedPdf(
     const fitted = options.slides ? applyPptxSlides(project, options.slides) : undefined;
     const opened = await api().finishPdfImport(project);
     finished = true;
+    const written = await openMade(opened);
     const state = useStore.getState();
-    state.load(opened.dir, opened.project);
     const scenes = opened.project.scenes;
     const numbers = (wanted: (scene: Scene) => boolean): number[] =>
       scenes.flatMap((scene, index) => (wanted(scene) ? [index + 1] : []));
@@ -797,7 +846,11 @@ async function importPickedPdf(
           : `${noted.length} lysark har merknader fra importen; de er merket i lista.`,
       );
     }
-    state.setNotice({ kind: 'info', text: parts.join(' ') });
+    // A file that could not be written has been told about already.
+    if (written) {
+      if (opened.html) parts.push(`Den er lagret som ${nameOf(opened.html)}.`);
+      state.setNotice({ kind: 'info', text: parts.join(' ') });
+    }
   } catch (error) {
     if (!(error instanceof Error && error.name === 'ImportCancelled')) fail(error);
   } finally {
@@ -992,7 +1045,7 @@ export function commonsPreview(title: string): Promise<CommonsPicture> {
 /** Downloads a picture from Commons into the project folder, with its credit. */
 export async function downloadCommonsPicture(title: string): Promise<AddedMedia> {
   const { dir } = useStore.getState();
-  if (!dir) throw new Error('Ingen prosjekt er åpent.');
+  if (!dir) throw new Error('Ingen forelesning er åpen.');
   return api().addCommonsPicture(dir, title);
 }
 
@@ -1038,7 +1091,7 @@ async function scaledDown(picture: PictureBytes): Promise<PictureBytes | undefin
 /** Fetches a picture from Openverse into the project folder, with its credit. */
 export async function downloadOpenversePicture(id: string): Promise<AddedMedia> {
   const { dir } = useStore.getState();
-  if (!dir) throw new Error('Ingen prosjekt er åpent.');
+  if (!dir) throw new Error('Ingen forelesning er åpen.');
   const fetched = await api().fetchOpenversePicture(id);
   return api().addOpenversePicture(dir, id, await scaledDown(fetched));
 }

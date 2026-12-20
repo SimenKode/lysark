@@ -105,7 +105,8 @@ describe.skipIf(!built)('the styles, end to end', () => {
     const front = newScene('title', 'A');
     front.elements.push(text('e_front', 'title', 'A', [120, 220, 900, 360]));
     const content = newScene('content', 'B');
-    content.seconds = 4;
+    // As short as a slide can stand, and without sound: such a video could once not be made.
+    content.seconds = 1;
     content.elements.push(
       text('e_title', 'title', 'B', [120, 96, 1200, 110]),
       text('e_body', 'body', 'A B', [120, 260, 700, 120]),
@@ -265,10 +266,10 @@ describe.skipIf(!built)('the styles, end to end', () => {
     expect(saved().scenes[0]).toMatchObject({ showLogo: true, decoration: true });
     const out = join(work, 'mork.html');
     await answerSave(out);
-    await page.locator('.topbar-actions').getByRole('button', { name: 'Eksporter HTML' }).click();
+    await page.locator('.topbar-actions').getByRole('button', { name: 'Lag HTML-fil' }).click();
     await expect
       .poll(() => page.locator('.notice').textContent(), { timeout: 60_000 })
-      .toContain('HTML-fila er lagret');
+      .toContain('.html er lagret');
     const html = readFileSync(out, 'utf8');
     expect(html).toContain('"theme":{"style":"mork"}');
     expect(html).not.toContain("font-family:'Liberation Serif'");

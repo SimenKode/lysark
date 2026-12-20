@@ -15,7 +15,7 @@ interface PlayerColors {
   onFrame: string;
   /** A button there that is on, with the pointer over it. */
   onFrameHover: string;
-  /** Contents, "Lær mer", manuscript and help. */
+  /** Contents, "Lær mer" and help. */
   panel: string;
   text: string;
   /** Headings, edges and links in the panels, and what is filled to be noticed. */
@@ -68,6 +68,11 @@ const COLORS: Record<ThemeStyle, PlayerColors> = {
     shade: '3, 6, 10',
   },
 };
+
+/** The colour round the slide: a window that opens on the player has it from the start. */
+export function playerFrame(style: ThemeStyle): string {
+  return COLORS[style].frame;
+}
 
 export function playerCss(theme: Theme): string {
   const C = COLORS[theme.id];
@@ -124,7 +129,7 @@ body { background: ${C.frame}; }
   padding: 18px 22px 24px; border: 4px solid ${C.accent}; border-radius: 24px;
   box-shadow: 0 18px 48px rgba(${C.shade}, 0.38);
 }
-.lp-toc h2, .lp-panel h2, .lp-script h2, .lp-help h2 {
+.lp-toc h2, .lp-panel h2, .lp-help h2 {
   margin: 0 0 12px; font-family: ${theme.fonts.title};
   font-weight: ${title.weight}; font-size: ${heading(1.7)}; line-height: 1.15; color: ${C.accent};
 }
@@ -141,7 +146,7 @@ body { background: ${C.frame}; }
 .lp-toc-num { flex: none; min-width: 1.8em; font-variant-numeric: tabular-nums; }
 
 .lp-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.lp-panel-head h2, .lp-panel, .lp-script { outline: none; }
+.lp-panel-head h2, .lp-panel { outline: none; }
 .lp-panel-tools { display: flex; gap: 8px; flex: none; }
 /* Rich content (tables, video, embedded pages) can take the whole width. */
 .lp-panel.lp-panel-wide { left: 16px; top: 16px; right: 16px; bottom: 16px; width: auto; max-height: none; transform-origin: 50% 50%; }
@@ -151,21 +156,16 @@ body { background: ${C.frame}; }
 .lp-panel.lp-panel-wide .lm-drawing { --lm-grow: 1; --lm-tall: 70vh; }
 .lp-panel-body { margin-top: 8px; }
 
-.lp-script {
-  flex: none; max-height: 34vh; overflow: auto; padding: 14px 24px 18px;
-  background: ${C.panel}; color: ${C.text}; border-top: 4px solid ${C.accent};
-}
-.lp-script h2 { font-size: ${heading(1.3)}; margin-bottom: 6px; }
-.lp-script p { margin: 0 0 0.6em; font-size: 1.05rem; line-height: 1.5; max-width: 75ch; }
-
 .lp-bar {
   flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  padding: 8px 12px; background: ${C.frame}; color: ${C.onFrame};
+  padding: 2px 12px 8px; background: ${C.frame}; color: ${C.onFrame};
 }
+.lp-gap { flex: 1; }
 .lp-btn {
   min-height: 40px; min-width: 44px; padding: 0 16px; border: 2px solid ${C.onFrame}; border-radius: 999px;
   background: transparent; color: ${C.onFrame}; font: inherit; cursor: pointer; white-space: nowrap;
 }
+.lp-btn-round { flex: none; width: 40px; min-width: 40px; padding: 0; font-weight: 700; font-size: 1.15rem; line-height: 1; }
 .lp-btn:hover { background: ${C.fill}; }
 .lp-btn[aria-pressed='true'], .lp-btn[aria-expanded='true'], .lp-btn-strong {
   background: ${C.onFrame}; color: ${C.frame};
@@ -176,14 +176,38 @@ body { background: ${C.frame}; }
 .lp-btn-light:hover { background: ${C.hover}; }
 .lp-app :focus-visible { outline: 3px solid ${C.focus}; outline-offset: 2px; }
 /* The slide area and the panels take the focus so that keys reach them; they need no ring. */
-.lp-app .lp-viewport:focus-visible, .lp-app .lp-panel:focus-visible, .lp-app .lp-script:focus-visible { outline: none; }
+.lp-app .lp-viewport:focus-visible, .lp-app .lp-panel:focus-visible { outline: none; }
 .lp-app .lp-panel-head h2:focus-visible { outline: none; }
-.lp-toc :focus-visible, .lp-panel :focus-visible, .lp-script :focus-visible, .lp-help :focus-visible {
+.lp-toc :focus-visible, .lp-panel :focus-visible, .lp-help :focus-visible {
   outline-color: ${C.accent};
 }
 .lp-counter { min-width: 5em; text-align: center; font-variant-numeric: tabular-nums; }
-.lp-progress { flex: 1; min-width: 80px; height: 8px; border-radius: 999px; overflow: hidden; background: ${C.rest}; }
-.lp-progress > div { height: 100%; width: 0; background: ${C.done}; }
+
+/* The time line runs the whole width of the window, over the buttons. What
+   can be caught is much taller than the line that is seen. */
+.lp-seek {
+  position: relative; flex: none; height: 30px; padding: 0 22px; display: flex; align-items: center;
+  background: ${C.frame}; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.lp-app .lp-seek:focus-visible { outline-offset: -3px; }
+.lp-seek-track { position: relative; flex: 1; height: 8px; border-radius: 999px; background: ${C.rest}; overflow: hidden; }
+/* How far one has come, from 0 to 1, is set on the line as --lp-at. */
+.lp-seek-fill { height: 100%; width: calc(var(--lp-at, 0) * 100%); background: ${C.done}; }
+/* A gap in the line where a chapter begins. */
+.lp-seek-chapter { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: ${C.frame}; }
+/* The knob is placed along the line itself, which begins 22 pixels in. */
+.lp-seek-knob {
+  position: absolute; top: 50%; left: calc(22px + (100% - 44px) * var(--lp-at, 0));
+  width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
+  background: ${C.onFrame}; border: 4px solid ${C.done}; pointer-events: none;
+}
+.lp-seek-tip {
+  position: absolute; z-index: 35; bottom: calc(100% + 4px); transform: translateX(-50%); pointer-events: none;
+  width: max-content; max-width: min(460px, calc(100vw - 16px)); padding: 8px 14px; border-radius: 14px;
+  display: flex; flex-direction: column; background: ${C.panel}; color: ${C.text};
+  border: 2px solid ${C.accent}; box-shadow: 0 8px 24px rgba(${C.shade}, 0.4);
+}
+.lp-seek-part { font-size: 0.85rem; font-weight: 700; color: ${C.chapter}; }
 
 .lp-help-back {
   position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
@@ -233,7 +257,9 @@ ${roundScrollCss(['.lp-panel', '.lp-help'], C.accent)}.lp-help dl { display: gri
 /* Life in how the player answers, calm in the content. Everything here is
    left out for those who have asked their system for less motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .lp-progress > div { transition: width 0.2s ease-out; }
+  .lp-seek:not(.lp-seeking) .lp-seek-fill { transition: width 0.2s ease-out; }
+  .lp-seek:not(.lp-seeking) .lp-seek-knob { transition: left 0.2s ease-out, transform 0.14s ease-out; }
+  .lp-seek:hover .lp-seek-knob, .lp-seeking .lp-seek-knob { transform: scale(1.2); }
   .lp-btn { transition: background-color 0.15s ease-out, color 0.15s ease-out, transform 0.12s ease-out; }
   .lp-btn:active:not(:disabled) { transform: scale(0.96); }
   .lp-nav { transition: background-color 0.15s ease-out, color 0.15s ease-out, transform 0.14s ease-out; }
@@ -245,7 +271,6 @@ ${roundScrollCss(['.lp-panel', '.lp-help'], C.accent)}.lp-help dl { display: gri
   @keyframes lp-pop { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
   .lp-help { animation: lp-rise 0.2s ease-out both; }
   .lp-toc:not([hidden]) { animation: lp-from-left 0.2s ease-out both; }
-  .lp-script:not([hidden]) { animation: lp-rise 0.2s ease-out both; }
   @keyframes lp-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
   @keyframes lp-from-left { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
 
@@ -276,7 +301,7 @@ ${roundScrollCss(['.lp-panel', '.lp-help'], C.accent)}.lp-help dl { display: gri
 
 @media print {
   @page { size: A4 landscape; margin: 12mm; }
-  /* Paper is white, whatever the style: what is read beside the slides is black. */
+  /* Paper is white, whatever the style. */
   html, body { height: auto; background: #ffffff; }
   .lp-app { position: static; display: block; color: #000000; background: #ffffff; }
   .lp-app > :not(.lp-print) { display: none !important; }
@@ -287,15 +312,12 @@ ${roundScrollCss(['.lp-panel', '.lp-help'], C.accent)}.lp-help dl { display: gri
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   .lp-print-scene > .ls-scene { transform: scale(0.5); transform-origin: 0 0; }
-  /* An upright slide on upright paper, with room for the manuscript under it. */
+  /* An upright slide on upright paper. */
   .lp-upright .lp-print-scene { width: 486px; height: 864px; }
   .lp-upright .lp-print-scene > .ls-scene { transform: scale(0.45); }
-  .lp-upright .lp-print-script { max-width: 486px; }
   /* Paper cannot open a panel. */
   .lp-print .ls-more-badge { display: none; }
   .lp-print .ls-more-ring > .ls-image { outline: none; }
-  .lp-print-script { margin-top: 10px; font-size: 11pt; line-height: 1.4; max-width: 960px; }
-  .lp-print-script p { margin: 0 0 0.5em; }
 }
 `;
 }

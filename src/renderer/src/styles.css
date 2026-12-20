@@ -1,6 +1,34 @@
-/* The program's own interface. Colours are USN's; buttons are rounded and
-   surfaces are flat, as the brand manual asks. */
+/* The program's own interface. It is neutral, in the colours of the neutral
+   light style (src/shared/theme/colors.ts). USN's colours and typeface are
+   there when the lecture that is open has USN's style (the owner,
+   20.12.2026); App.tsx says which on the root element. The names are those
+   the slides use for their colours. */
 :root {
+  --lilla: #1f5f8b;
+  --medium-lilla: #5489b4;
+  --lys-lilla: #c9dceb;
+  --indigo: #14263a;
+  --lys-indigo: #e4ebf1;
+  --oransje: #c8700f;
+  --beige: #fbe3b5;
+  --medium-beige: #fdf3de;
+  --lys-beige: #f7f8fa;
+  --syregronn: #8cc7a2;
+  --medium-syregronn: #fbe3b5;
+  --line: #d3dce4;
+  --danger: #a3123a;
+  /* Words that explain, beside what they explain. */
+  --dim: #445463;
+  /* Behind the start page. */
+  --welcome: #14263a;
+  /* Round the slide that is edited. */
+  --table: #dfe6ec;
+  --title-font: 'Liberation Sans', Arial, Helvetica, sans-serif;
+  --title-weight: 700;
+  /* This typeface is wider than USN's: titles are drawn smaller, to take the same room. */
+  --title-fit: 0.83;
+}
+:root[data-look='usn'] {
   --lilla: #7800f0;
   --medium-lilla: #9359ef;
   --lys-lilla: #cdb9fc;
@@ -13,7 +41,12 @@
   --syregronn: #cfff1f;
   --medium-syregronn: #e4ff7d;
   --line: #d9cfe8;
-  --danger: #a3123a;
+  --dim: #3d3350;
+  --welcome: #7800f0;
+  --table: #e9e2f3;
+  --title-font: 'Liberation Serif', 'Times New Roman', serif;
+  --title-weight: 400;
+  --title-fit: 1;
 }
 
 * {
@@ -36,13 +69,13 @@ body {
 h1,
 h2,
 h3 {
-  font-family: 'Liberation Serif', 'Times New Roman', serif;
-  font-weight: 400;
+  font-family: var(--title-font);
+  font-weight: var(--title-weight);
   color: var(--lilla);
   margin: 0;
 }
 h3 {
-  font-size: 1.25rem;
+  font-size: calc(1.25rem * var(--title-fit));
   margin-bottom: 8px;
   overflow-wrap: anywhere;
 }
@@ -171,7 +204,7 @@ textarea {
 }
 
 .hint {
-  color: #3d3350;
+  color: var(--dim);
   font-size: 0.92em;
 }
 .warning {
@@ -191,16 +224,18 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--lilla);
+  background: var(--welcome);
 }
 .welcome-box {
-  width: min(720px, 92vw);
-  padding: 48px 56px;
+  width: min(760px, 92vw);
+  max-height: 96vh;
+  overflow: auto;
+  padding: 40px 56px;
   background: var(--lys-beige);
   border-radius: 36px;
 }
 .welcome h1 {
-  font-size: 5rem;
+  font-size: calc(5rem * var(--title-fit));
   line-height: 1;
   margin-bottom: 12px;
 }
@@ -212,13 +247,30 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin: 28px 0 8px;
+  margin: 24px 0 8px;
+}
+/* Where a lecture can come from, once: quieter than the HTML file itself. */
+.welcome-import {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 2px solid var(--lys-lilla);
+}
+.welcome-import h2 {
+  font-size: calc(1.3rem * var(--title-fit));
+  margin-bottom: 4px;
+}
+.welcome-import p {
+  font-size: 1rem;
+  margin: 0;
+}
+.welcome-import .welcome-actions {
+  margin: 12px 0 0;
 }
 .recent {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 .recent h2 {
-  font-size: 1.6rem;
+  font-size: calc(1.6rem * var(--title-fit));
   margin-bottom: 8px;
 }
 .recent ul {
@@ -254,8 +306,9 @@ textarea {
   color: #fff;
 }
 .brand {
-  font-family: 'Liberation Serif', 'Times New Roman', serif;
-  font-size: 1.7rem;
+  font-family: var(--title-font);
+  font-weight: var(--title-weight);
+  font-size: calc(1.7rem * var(--title-fit));
   line-height: 1;
 }
 .project-title {
@@ -266,6 +319,15 @@ textarea {
   color: #fff !important;
   border-color: var(--medium-lilla) !important;
   font-size: 1.05rem;
+}
+/* Which HTML file «Lagre» writes. */
+.file-name {
+  flex: 0 1 auto;
+  min-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
 }
 .topbar-actions {
   display: flex;
@@ -517,7 +579,7 @@ textarea {
   background: var(--medium-beige);
 }
 .text-toolbar.is-idle {
-  color: #3d3350;
+  color: var(--dim);
 }
 .tool {
   padding: 4px 12px;
@@ -598,7 +660,7 @@ textarea {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #e9e2f3;
+  background: var(--table);
   outline-offset: -3px;
 }
 .stage-empty {
@@ -652,7 +714,7 @@ textarea {
 }
 .grid-column {
   position: absolute;
-  background: rgba(120, 0, 240, 0.09);
+  background: color-mix(in srgb, var(--lilla) 9%, transparent);
 }
 .step-badge {
   position: absolute;
@@ -838,7 +900,8 @@ textarea {
   align-items: center;
   gap: 6px;
 }
-.audio-number {
+/* A field for a number is as wide as a number, beside its unit. */
+input[type='text'].audio-number {
   width: 4.2em;
   text-align: right;
 }
@@ -880,7 +943,7 @@ textarea {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-right: 1px solid rgba(47, 11, 99, 0.35);
+  border-right: 1px solid color-mix(in srgb, var(--indigo) 35%, transparent);
   pointer-events: none;
 }
 .track-pause {
@@ -916,7 +979,7 @@ textarea {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: rgba(255, 98, 2, 0.28);
+  background: color-mix(in srgb, var(--oransje) 28%, transparent);
   border-left: 2px solid var(--oransje);
   border-right: 2px solid var(--oransje);
   pointer-events: none;
@@ -1023,7 +1086,7 @@ textarea {
 }
 .recorder-head h2 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: calc(1.5rem * var(--title-fit));
   color: #fff;
 }
 .recorder-where {
@@ -1189,9 +1252,10 @@ textarea {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(47, 11, 99, 0.72);
+  background: color-mix(in srgb, var(--indigo) 72%, transparent);
   color: #fff;
-  font-family: 'Liberation Serif', 'Times New Roman', serif;
+  font-family: var(--title-font);
+  font-weight: var(--title-weight);
   font-size: 12rem;
   line-height: 1;
 }
@@ -1370,7 +1434,7 @@ textarea {
 .field-hint {
   display: block;
   font-size: 0.9em;
-  color: #3d3350;
+  color: var(--dim);
   margin-top: 3px;
 }
 .grid-2 {
@@ -1636,10 +1700,10 @@ legend {
   background: transparent;
 }
 .dialog::backdrop {
-  background: rgba(47, 11, 99, 0.7);
+  background: color-mix(in srgb, var(--indigo) 70%, transparent);
 }
 .dialog h2 {
-  font-size: 2rem;
+  font-size: calc(2rem * var(--title-fit));
   margin-bottom: 14px;
 }
 .dialog h3 {
@@ -1708,7 +1772,7 @@ legend {
   position: absolute;
   z-index: 5;
   outline: 3px dashed var(--oransje);
-  background: rgba(255, 98, 0, 0.06);
+  background: color-mix(in srgb, var(--oransje) 6%, transparent);
   cursor: move;
   pointer-events: auto;
   touch-action: none;
@@ -1764,7 +1828,7 @@ legend {
 }
 .builder-head h2 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: calc(1.5rem * var(--title-fit));
   color: #fff;
   overflow: hidden;
   text-overflow: ellipsis;

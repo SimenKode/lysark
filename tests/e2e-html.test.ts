@@ -1,7 +1,6 @@
-// Runs the built program end to end for "Åpne HTML-fil …": export the
-// sample project to HTML with the program, then open that file as a new
-// project through the menu and check that the slides, the picture and the
-// "Lær mer" content are there. Needs `npm run build` first. The window is
+// Runs the built program end to end for an HTML file that comes from another
+// machine: make one of the sample project, then open it through the menu and
+// check that the slides, the picture and the "Lær mer" content are there. Needs `npm run build` first. The window is
 // never shown on screen.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { OFFLINE } from './fixtures/offline';
+import { workFolderOf, workFolders } from './fixtures/workFolder';
 import type { Project } from '../src/shared/format/schema';
 import { testPng, writeSampleProject } from './fixtures/sampleProject';
 
@@ -19,7 +19,7 @@ const built =
 /** Set LYSARK_APP to a packaged executable to test that instead of the build in out/. */
 const packaged = process.env.LYSARK_APP;
 
-describe.skipIf(!built)('opening an exported HTML file as a project, end to end', () => {
+describe.skipIf(!built)('opening an HTML file from another machine, end to end', () => {
   let work: string;
   let sourceDir: string;
   let source: Project;
@@ -79,24 +79,34 @@ describe.skipIf(!built)('opening an exported HTML file as a project, end to end'
 
   it('exports the sample project to one HTML file', async () => {
     await answerDialogs(join(work, 'ubrukt'), exported);
-    await page.getByRole('button', { name: 'Eksporter HTML' }).click();
-    await expect.poll(() => page.locator('.notice').textContent()).toContain('HTML-fila er lagret');
+    await page.getByRole('button', { name: 'Lag HTML-fil' }).click();
+    await expect
+      .poll(() => page.locator('.notice').textContent())
+      .toContain('Eksportert.html er lagret');
     expect(readFileSync(exported, 'utf8')).toContain('<meta name="generator" content="Lysark">');
     await page.locator('.notice button', { hasText: 'Lukk' }).click();
   });
 
-  it('opens the HTML file as a new project with the same slides and media', async () => {
-    const dir = join(work, 'Fra HTML');
-    await answerDialogs(exported, dir);
+  it('opens the HTML file with the same slides and media', async () => {
+    // As it comes to another machine: nothing here knows its mark.
+    const moved = join(work, 'Fra HTML.html');
+    writeFileSync(
+      moved,
+      readFileSync(exported, 'utf8').replace(
+        /(name="lysark-lagring" content=")[^"]*/,
+        '$1abcdef0123456789',
+      ),
+    );
+    await answerDialogs(moved, join(work, 'ubrukt'));
     await fileMenu('Åpne HTML-fil …');
-    await expect
-      .poll(() => page.locator('.notice').textContent())
-      .toContain('Eksportert.html er åpnet som et nytt prosjekt.');
-    expect(await dialogsAsked()).toEqual({ open: 1, save: 1 });
-    expect(await page.locator('.notice-error').count()).toBe(0);
+    await expect.poll(() => page.locator('.file-name').textContent()).toBe('Fra HTML.html');
+    // Which file is all that is asked, and there is nothing to tell.
+    expect(await dialogsAsked()).toEqual({ open: 1, save: 0 });
+    expect(await page.locator('.notice').count()).toBe(0);
+    const dir = workFolderOf(join(work, 'userdata'), moved);
     await expect.poll(() => page.locator('.scene-item').count()).toBe(3);
     expect(await page.locator('.project-title').inputValue()).toBe('Testforelesning');
-    // The new project is saved in its own folder; nothing is waiting to be saved.
+    // Nothing is waiting to be saved.
     expect(await page.getByRole('button', { name: /^Lagre/ }).textContent()).toBe('Lagret');
     await expect
       .poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.getTitle()))
@@ -142,17 +152,17 @@ describe.skipIf(!built)('opening an exported HTML file as a project, end to end'
     expect(await page.getByRole('button', { name: /^Lagre/ }).textContent()).toBe('Lagret');
   });
 
-  it('refuses an HTML file Lysark did not make, before asking for a folder', async () => {
+  it('refuses an HTML file Lysark did not make', async () => {
     const other = join(work, 'Annet.html');
     writeFileSync(other, '<!doctype html><html><head><title>A</title></head><body>B</body></html>');
-    const dir = join(work, 'Skal ikke finnes');
-    await answerDialogs(other, dir);
+    const before = workFolders(join(work, 'userdata')).length;
+    await answerDialogs(other, join(work, 'ubrukt'));
     await fileMenu('Åpne HTML-fil …');
     await expect
       .poll(() => page.locator('.notice-error').textContent())
-      .toContain('Fila er ikke en forelesning eksportert fra Lysark.');
+      .toContain('Fila er ikke laget i Lysark.');
     expect(await dialogsAsked()).toEqual({ open: 1, save: 0 });
-    expect(existsSync(dir)).toBe(false);
+    expect(workFolders(join(work, 'userdata'))).toHaveLength(before);
     // The project that was open is still open.
     expect(await page.locator('.project-title').inputValue()).toBe('Testforelesning');
   });

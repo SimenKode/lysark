@@ -206,7 +206,9 @@ describe.skipIf(!built).each([
     const c = node(scene, 'C');
     const from = { x: c.box.x + 20, y: c.box.y + 20 };
     await choosePart(from, 'Avrundet rektangel: C');
-    expect(await page.locator('.panel-body').textContent()).toContain('Dette er en node i et nettverk.');
+    expect(await page.locator('.panel-body').textContent()).toContain(
+      'Dette er en node i et nettverk.',
+    );
     const to = { x: from.x, y: Math.min(stage.height - 200, from.y + 220) };
     await dragOnSlide(from, to);
     scene = await save();
@@ -227,13 +229,21 @@ describe.skipIf(!built).each([
     let scene = await save();
     let arrow = link(scene, 0);
     let path = linePath(arrow);
-    const grip = { x: path[0]!.x + (path[1]!.x - path[0]!.x) * 0.3, y: path[0]!.y + (path[1]!.y - path[0]!.y) * 0.3 };
+    const grip = {
+      x: path[0]!.x + (path[1]!.x - path[0]!.x) * 0.3,
+      y: path[0]!.y + (path[1]!.y - path[0]!.y) * 0.3,
+    };
     await choosePart(grip, 'Pil');
-    expect(await page.locator('.panel-body').textContent()).toContain('Dette er en kobling i et nettverk.');
+    expect(await page.locator('.panel-body').textContent()).toContain(
+      'Dette er en kobling i et nettverk.',
+    );
     // Bent by dragging the middle of it, away from the nodes.
     straightMiddle = { x: (path[0]!.x + path[1]!.x) / 2, y: (path[0]!.y + path[1]!.y) / 2 };
     const length = Math.hypot(path[1]!.x - path[0]!.x, path[1]!.y - path[0]!.y);
-    const normal = { x: -(path[1]!.y - path[0]!.y) / length, y: (path[1]!.x - path[0]!.x) / length };
+    const normal = {
+      x: -(path[1]!.y - path[0]!.y) / length,
+      y: (path[1]!.x - path[0]!.x) / length,
+    };
     const target = {
       // Far enough that both stretches are long, and inside the slide.
       x: Math.round(Math.min(stage.width - 60, Math.max(60, straightMiddle.x + normal.x * 260))),
@@ -302,7 +312,9 @@ describe.skipIf(!built).each([
     await page.getByRole('button', { name: 'Forhåndsvis' }).click();
     const player = await opened;
     await player.waitForSelector('.lp-stage .ls-scene');
-    expect(await player.locator(`.lp-stage [data-el="${arrow.id}"] svg > polyline`).count()).toBe(1);
+    expect(await player.locator(`.lp-stage [data-el="${arrow.id}"] svg > polyline`).count()).toBe(
+      1,
+    );
     expect(await player.locator('.lp-stage .ls-figure-table li').allTextContents()).toEqual([
       'A til B',
       'B og C',
@@ -321,10 +333,10 @@ describe.skipIf(!built).each([
     const arrow = link(scene, 0);
     const out = join(work, 'nettverk.html');
     await answerSaveDialog(out);
-    await page.locator('.topbar-actions').getByRole('button', { name: 'Eksporter HTML' }).click();
+    await page.locator('.topbar-actions').getByRole('button', { name: 'Lag HTML-fil' }).click();
     await expect
       .poll(() => page.locator('.notice').textContent(), { timeout: 60_000 })
-      .toContain('HTML-fila er lagret');
+      .toContain('.html er lagret');
     await page.locator('.notice button', { hasText: 'Lukk' }).click();
     const opened = app.waitForEvent('window');
     await app.evaluate(async ({ BrowserWindow }, file) => {

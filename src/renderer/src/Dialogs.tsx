@@ -7,6 +7,7 @@ import {
   chooseLogoFolder,
   clearClosingAnimation,
   clearLogos,
+  nameOf,
 } from './actions';
 import type { Orientation } from '../../shared/format/constants';
 import { DEFAULT_STYLE, THEME_STYLES, type ThemeStyle } from '../../shared/format/schema';
@@ -57,6 +58,7 @@ export function ImportReportDialog(props: {
   const { report } = props;
   const setScene = useStore((s) => s.setScene);
   const project = useStore((s) => s.project);
+  const html = useStore((s) => s.html);
   const bySlide = new Map<number, string[]>();
   for (const w of report.warnings) {
     bySlide.set(w.slide, [...(bySlide.get(w.slide) ?? []), w.message]);
@@ -75,6 +77,12 @@ export function ImportReportDialog(props: {
         {count(report.shapes, 'form', 'former')} og {count(report.videos, 'video', 'videoer')}.
         Notatene ble manus på {count(report.notes, 'lysark', 'lysark')}.
       </p>
+      {html && (
+        <p>
+          Forelesningen er lagret som <strong>{nameOf(html)}</strong>. Det er den fila du redigerer
+          fra nå av.
+        </p>
+      )}
       <p>
         Plasseringen er beholdt fra PowerPoint. Skrift og farger følger stilen du valgte. Se gjennom
         lysarkene, og bruk «Rydd opp lysarket» der noe står skjevt.
@@ -309,8 +317,8 @@ export function LookDialog({ request }: { request: LookRequest }) {
       {styles}
       {shapes}
       <p className="hint">
-        Stilen kan du bytte når som helst, under «Innstillinger». Formen gjelder hele prosjektet og
-        kan ikke endres etterpå.
+        Stilen kan du bytte når som helst, under «Innstillinger». Formen gjelder hele forelesningen
+        og kan ikke endres etterpå.
       </p>
       <div className="dialog-actions">
         <button type="button" onClick={() => answer(undefined)}>
@@ -321,7 +329,7 @@ export function LookDialog({ request }: { request: LookRequest }) {
           className="strong"
           onClick={() => answer({ look, style, orientation: shape })}
         >
-          {kind === 'new' ? 'Lag prosjektet' : 'Importer'}
+          {kind === 'new' ? 'Lag forelesningen' : 'Importer'}
         </button>
       </div>
     </dialog>
@@ -472,15 +480,20 @@ export function SettingsDialog(props: { onClose: () => void }) {
           <label className="check">
             <input
               type="checkbox"
-              checked={project.export.showScript}
+              checked={project.export.keepScript}
               onChange={(e) =>
                 update((d) => {
-                  d.export.showScript = e.target.checked;
+                  d.export.keepScript = e.target.checked;
                 })
               }
             />
-            La studentene åpne manuset i HTML-fila
+            Ta med manuset i HTML-fila
           </label>
+          <p className="hint">
+            Manuset vises aldri når fila åpnes i nettleseren. Det ligger i fila for at du skal kunne
+            redigere den på en annen maskin også, og den som leter i koden til fila, kan finne det.
+            Uten haken blir manuset bare på denne maskinen.
+          </p>
         </section>
       )}
       {usesUsn && (

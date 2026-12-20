@@ -392,7 +392,7 @@ describe.skipIf(!built || !existsSync(ffmpeg))('"Lær mer" and video while readi
   it('does the same in "Spill av" in the HTML file', async () => {
     const out = join(work, 'forelesning.html');
     await answerSaveDialog(out);
-    await page.getByRole('button', { name: 'Eksporter HTML' }).click();
+    await page.getByRole('button', { name: 'Lag HTML-fil' }).click();
     await expect
       .poll(() => page.locator('.notice').textContent(), { timeout: 60_000 })
       .toContain('Stemmen din er med');

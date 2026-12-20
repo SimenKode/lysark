@@ -16,6 +16,7 @@ import type { Project } from '../src/shared/format/schema';
 import { buildPdf } from './fixtures/buildPdf';
 import { buildPptx, para, sp, txBody } from './fixtures/buildPptx';
 import { OFFLINE } from './fixtures/offline';
+import { workFolderOf } from './fixtures/workFolder';
 
 const root = resolve(__dirname, '..');
 const built =
@@ -90,7 +91,7 @@ describe.skipIf(!built)('the look of an imported file', () => {
         };
         dialog.showSaveDialog = async () => ({ canceled: false, filePath: given.dir });
       },
-      { paths, dir: join(work, 'Prosjekt') },
+      { paths, dir: join(work, 'Prosjekt.html') },
     );
     const page = await app.firstWindow();
     await page.waitForSelector('.welcome');
@@ -108,7 +109,12 @@ describe.skipIf(!built)('the look of an imported file', () => {
     await dialog.getByRole('button', { name: 'Importer' }).click();
   };
   const saved = (): Project =>
-    JSON.parse(readFileSync(join(work, 'Prosjekt', 'prosjekt.json'), 'utf8')) as Project;
+    JSON.parse(
+      readFileSync(
+        join(workFolderOf(join(work, 'userdata'), join(work, 'Prosjekt.html')), 'prosjekt.json'),
+        'utf8',
+      ),
+    ) as Project;
   const texts = (project: Project, scene: number): string[] =>
     project.scenes[scene]!.elements.flatMap((el) =>
       el.type === 'text' ? [plainText(el.content)] : [],

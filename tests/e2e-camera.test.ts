@@ -371,11 +371,11 @@ describe.skipIf(!built || !existsSync(ffmpeg))('the camera circle, end to end', 
   it('leaves the circle out of the HTML file', async () => {
     const out = join(work, 'forelesning.html');
     await answerSaveDialog(out);
-    await page.locator('.topbar-actions').getByRole('button', { name: 'Eksporter HTML' }).click();
+    await page.locator('.topbar-actions').getByRole('button', { name: 'Lag HTML-fil' }).click();
     await expect.poll(() => existsSync(out), { timeout: 60_000 }).toBe(true);
     await expect
       .poll(() => page.locator('.notice').textContent(), { timeout: 60_000 })
-      .toContain('HTML-fila er lagret');
+      .toContain('.html er lagret');
     const html = readFileSync(out, 'utf8');
     // What the file carries of the lecture: no film, no place for the circle, no moves.
     const data = /<script type="application\/json" id="lysark-data">([\s\S]*?)<\/script>/.exec(

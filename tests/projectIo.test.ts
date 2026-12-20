@@ -46,7 +46,7 @@ describe('project folders', () => {
     try {
       expect(() =>
         saveProject(dir, { ...project, meta: { ...project.meta, title: 'Igjen' } }),
-      ).toThrow(/Prosjektet ble ikke lagret: Lysark får ikke skrive i prosjektmappa/);
+      ).toThrow(/Forelesningen ble ikke lagret: Lysark får ikke skrive i arbeidsmappa/);
       expect(readProject(dir).meta.title).toBe('Endret');
     } finally {
       chmodSync(dir, 0o755);

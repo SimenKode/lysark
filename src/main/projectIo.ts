@@ -101,9 +101,10 @@ function writeProjectFile(dir: string, project: Project): void {
       // Nothing was written, or it cannot be taken away: the project file itself is untouched.
     }
     throw new Error(
-      'Prosjektet ble ikke lagret: Lysark får ikke skrive i prosjektmappa. Fila prosjekt.json ' +
+      'Forelesningen ble ikke lagret: Lysark får ikke skrive i arbeidsmappa. Fila prosjekt.json ' +
         'kan være skrivebeskyttet eller åpen i et annet program, eller mappa ligger et sted du ' +
-        'ikke kan skrive. Kopier prosjektmappa til for eksempel Dokumenter, og åpne den derfra.',
+        'ikke kan skrive. Er det en prosjektmappe du har laget selv, kopierer du den til for ' +
+        'eksempel Dokumenter og åpner den derfra.',
     );
   }
 }
@@ -123,9 +124,10 @@ export function createProject(
   dir: string,
   orientation: Orientation = 'landscape',
   style?: ThemeStyle,
+  title: string = basename(dir),
 ): Project {
   prepareFolder(dir);
-  const project = newProject(basename(dir), style);
+  const project = newProject(title, style);
   if (orientation === 'portrait') project.orientation = 'portrait';
   writeProjectFile(dir, project);
   return project;

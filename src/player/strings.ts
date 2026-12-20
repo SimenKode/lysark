@@ -6,15 +6,16 @@ export interface PlayerStrings {
   contents: string;
   previous: string;
   next: string;
-  script: string;
-  noScript: string;
   help: string;
   fullscreen: string;
   exitFullscreen: string;
   close: string;
   sceneOf: (n: number, total: number) => string;
   announce: (n: number, total: number, title: string) => string;
+  /** The line one drags in to go to another slide. */
   progress: string;
+  /** In the help: how the time line is used. */
+  dragNote: string;
   stage: string;
   untitled: (n: number) => string;
   needsInternet: string;
@@ -38,15 +39,13 @@ export const PLAYER_STRINGS: Record<Project['meta']['language'], PlayerStrings> 
     contents: 'Innhold',
     previous: 'Forrige',
     next: 'Neste',
-    script: 'Manus',
-    noScript: 'Dette lysarket har ikke manus.',
     help: 'Hjelp',
     fullscreen: 'Fullskjerm',
     exitFullscreen: 'Avslutt fullskjerm',
     close: 'Lukk',
     sceneOf: (n, total) => `${n} / ${total}`,
     announce: (n, total, title) => `Lysark ${n} av ${total}: ${title}`,
-    progress: 'Framdrift',
+    progress: 'Tidslinje',
     stage: 'Lysark',
     untitled: (n) => `Lysark ${n}`,
     needsInternet: 'krever nett',
@@ -60,7 +59,6 @@ export const PLAYER_STRINGS: Record<Project['meta']['language'], PlayerStrings> 
       ['←  ↑  Page Up', 'Forrige steg eller lysark'],
       ['Home / End', 'Første / siste lysark'],
       ['I', 'Innhold'],
-      ['M', 'Manus'],
       ['F', 'Fullskjerm'],
       ['Tab, så Enter', 'Gå til et «+»-merke og åpne «Lær mer»'],
       ['Esc', 'Lukk boksen eller panelet som er åpent'],
@@ -69,21 +67,21 @@ export const PLAYER_STRINGS: Record<Project['meta']['language'], PlayerStrings> 
     playKey: ['P', 'Spill av eller stopp stemmen'],
     play: 'Spill av',
     pause: 'Pause',
+    dragNote:
+      'Dra i tidslinjen nederst, eller klikk på den, for å gå rett til et annet lysark. Hold pekeren over den for å se hva lysarket heter.',
     printNote: 'Skriv ut fra nettleseren for å få alle lysarkene på papir eller som PDF.',
   },
   en: {
     contents: 'Contents',
     previous: 'Previous',
     next: 'Next',
-    script: 'Script',
-    noScript: 'This slide has no script.',
     help: 'Help',
     fullscreen: 'Full screen',
     exitFullscreen: 'Exit full screen',
     close: 'Close',
     sceneOf: (n, total) => `${n} / ${total}`,
     announce: (n, total, title) => `Slide ${n} of ${total}: ${title}`,
-    progress: 'Progress',
+    progress: 'Time line',
     stage: 'Slide',
     untitled: (n) => `Slide ${n}`,
     needsInternet: 'needs internet',
@@ -97,7 +95,6 @@ export const PLAYER_STRINGS: Record<Project['meta']['language'], PlayerStrings> 
       ['←  ↑  Page Up', 'Previous step or slide'],
       ['Home / End', 'First / last slide'],
       ['I', 'Contents'],
-      ['M', 'Script'],
       ['F', 'Full screen'],
       ['Tab, then Enter', 'Go to a "+" mark and open "Learn more"'],
       ['Esc', 'Close the box or panel that is open'],
@@ -106,6 +103,8 @@ export const PLAYER_STRINGS: Record<Project['meta']['language'], PlayerStrings> 
     playKey: ['P', 'Play or stop the voice'],
     play: 'Play',
     pause: 'Pause',
+    dragNote:
+      'Drag the line at the bottom, or click on it, to go straight to another slide. Hold the pointer over it to see what the slide is called.',
     printNote: 'Print from the browser to get all slides on paper or as PDF.',
   },
 };

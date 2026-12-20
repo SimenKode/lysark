@@ -131,7 +131,7 @@ describe('an exported HTML file as a project again', () => {
     );
     expect(Object.keys(result.project.assets)).not.toContain(unused);
     expect(result.notes).toEqual([
-      'Én mediefil som lå i prosjektet uten å være brukt i noe lysark, fulgte ikke med i HTML-fila.',
+      'Én mediefil som lå i forelesningen uten å være brukt i noe lysark, fulgte ikke med i HTML-fila.',
     ]);
   });
 
@@ -192,9 +192,7 @@ describe('files that are not an export from Lysark', () => {
       good.replace('<meta name="generator" content="Lysark">', ''),
       `<html><head></head><body><meta name="generator" content="Lysark">${good.slice(good.indexOf('<div id="lysark-app">'))}`,
     ]) {
-      expect(() => importHtml(html, noSidecar)).toThrow(
-        'Fila er ikke en forelesning eksportert fra Lysark.',
-      );
+      expect(() => importHtml(html, noSidecar)).toThrow('Fila er ikke laget i Lysark.');
     }
   });
 
@@ -378,9 +376,7 @@ describe('an exported HTML file on disk', () => {
   it('refuses a file that is not from Lysark', () => {
     const source = join(work, 'annet.html');
     writeFileSync(source, '<!doctype html><title>A</title><p>B</p>');
-    expect(() => readHtmlExport(source)).toThrow(
-      'Fila er ikke en forelesning eksportert fra Lysark.',
-    );
+    expect(() => readHtmlExport(source)).toThrow('Fila er ikke laget i Lysark.');
     expect(() => readHtmlExport(join(work, 'finnes-ikke.html'))).toThrow(
       'HTML-fila kan ikke leses.',
     );

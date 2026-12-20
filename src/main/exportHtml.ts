@@ -2,13 +2,35 @@
 // an export would contain.
 import { app } from 'electron';
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import { buildHtml, type ExportSources, type FontFace } from '../exporter/html';
 import type { Project } from '../shared/format/schema';
 import type { ExportSummary, LogoVariant } from '../shared/api';
 import { hasSound, schedule } from '../shared/render/clock';
-import { encodeLectureTracks, encodeSceneSound, hasTracks, sampleReader } from './audio';
+import {
+  encodeLectureTracks,
+  encodeSceneSound,
+  encodedSeconds,
+  hasTracks,
+  keepEncoded,
+  lectureTracksSeconds,
+  pruneEncoded,
+  readEncoded,
+  sampleReader,
+  sceneSoundKey,
+  tracksKey,
+} from './audio';
 import { requireFfmpeg } from './ffmpeg';
 import { mediaPath } from './projectIo';
 import { closingAnimation, logoFile } from './settings';
@@ -22,10 +44,6 @@ const FONT_FILES: Record<FontFace, string> = {
   'serif-italic': 'LiberationSerif-Italic.ttf',
 };
 
-/** Sound that has been encoded for export, by slide sound: previews need not encode it again. */
-const encoded = new Map<string, { data: Uint8Array; seconds: number }>();
-const ENCODED_LIMIT = 400;
-
 /** The id of the lecture's tracks in an exported file, put together as one sound file. */
 const UNDER_ASSET = 'a_tracks';
 /** The clip that holds it, on the track for other sound, so the file can be opened again. */
@@ -38,45 +56,65 @@ const UNDER_CLIP = 'k_tracks';
  * left out. The lecture's own tracks (music, other sound) become one file
  * of their own for the whole lecture (`under`), so that "Spill av" can let
  * the music run on over the change of slide. Returns the bytes of the new
- * files by their media path.
+ * files by their media path, and the names of the sound it used, so that
+ * sound that has not been changed is not encoded again (src/main/audio.ts).
  */
 async function withEncodedSound(
   dir: string,
   project: Project,
-): Promise<{ project: Project; generated: Map<string, Uint8Array>; under?: string }> {
+): Promise<{
+  project: Project;
+  generated: Map<string, Uint8Array>;
+  keys: Set<string>;
+  under?: string;
+}> {
   const generated = new Map<string, Uint8Array>();
+  const keys = new Set<string>();
   const tracks = hasTracks(project);
-  if (!tracks && !project.scenes.some(hasSound)) return { project, generated };
-  requireFfmpeg();
+  if (!tracks && !project.scenes.some(hasSound)) {
+    // No sound, and so nothing but the choice of manuscript to see to.
+    return { project: withoutScript(project), generated, keys };
+  }
+  /** The sound with this name, as it was encoded last, or encoded now. */
+  const encodedOnce = async (
+    key: string,
+    encode: () => Promise<Uint8Array | undefined>,
+  ): Promise<Uint8Array | undefined> => {
+    keys.add(key);
+    const kept = readEncoded(dir, key);
+    if (kept) return kept;
+    requireFfmpeg();
+    const data = await encode();
+    if (data) keepEncoded(dir, key, data);
+    return data;
+  };
   const samplesOf = sampleReader(dir, project);
-  const out = structuredClone(project);
+  const out = structuredClone(withoutScript(project));
   for (const scene of out.scenes) {
     if (!hasSound(scene)) continue;
-    const key = createHash('sha256')
-      .update(JSON.stringify(scene.audio ?? null))
-      .digest('hex');
-    let sound = encoded.get(key);
-    if (!sound) {
-      sound = await encodeSceneSound(scene, samplesOf);
-      if (encoded.size >= ENCODED_LIMIT) encoded.delete(encoded.keys().next().value!);
-      encoded.set(key, sound);
-    }
+    const key = sceneSoundKey(project, scene);
+    const seconds = encodedSeconds(scene);
+    const sound = (await encodedOnce(key, () => encodeSceneSound(scene, samplesOf)))!;
     const id = `a_voice_${scene.id}`;
     const file = `media/stemme-${key.slice(0, 16)}.m4a`;
-    out.assets[id] = { kind: 'audio', file, mime: 'audio/mp4', bytes: sound.data.byteLength };
-    generated.set(file, sound.data);
+    out.assets[id] = { kind: 'audio', file, mime: 'audio/mp4', bytes: sound.byteLength };
+    generated.set(file, sound);
     // The loudness change is in the encoded sound; the slide carries one clip.
     scene.audio = {
-      clips: [{ id: `c_voice_${scene.id}`, kind: 'sound', asset: id, from: 0, to: sound.seconds }],
+      clips: [{ id: `c_voice_${scene.id}`, kind: 'sound', asset: id, from: 0, to: seconds }],
     };
   }
   // Music and other sound on the lecture's own tracks: one file from the
   // start of the lecture. (The sound of a film is not: the film plays itself
   // in the page.)
-  const lecture =
-    tracks && out.scenes.length > 0
-      ? await encodeLectureTracks(project, schedule(project.scenes), samplesOf)
-      : undefined;
+  let lecture: { data: Uint8Array; seconds: number } | undefined;
+  if (tracks && out.scenes.length > 0) {
+    const plan = schedule(project.scenes);
+    const data = await encodedOnce(tracksKey(project, plan), () =>
+      encodeLectureTracks(project, plan, samplesOf),
+    );
+    if (data) lecture = { data, seconds: lectureTracksSeconds(project, plan) };
+  }
   // The recordings themselves are not part of an exported file, and the
   // tracks are in that one file now. What is left of the clips themselves is
   // only who is to be credited: clips whose sound file carries a credit stay
@@ -127,7 +165,17 @@ async function withEncodedSound(
     }
   }
   withoutCamera(out);
-  return { project: out, generated, ...(under ? { under } : {}) };
+  return { project: out, generated, keys, ...(under ? { under } : {}) };
+}
+
+/**
+ * The manuscript is never shown in the HTML file. It lies in it, so that the
+ * file can be edited on another machine too, unless the lecturer has said
+ * that it is to stay in Lysark.
+ */
+function withoutScript(project: Project): Project {
+  if (project.export.keepScript) return project;
+  return { ...project, scenes: project.scenes.map((scene) => ({ ...scene, script: '' })) };
 }
 
 /**
@@ -172,12 +220,54 @@ function sources(
   };
 }
 
+/** Why a file could not be written, in the lecturer's words. */
+function refused(error: unknown): Error {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  if (code === 'ENOENT') {
+    return new Error(
+      'HTML-fila ble ikke lagret: mappa den lå i, finnes ikke lenger. Det du har gjort, er tatt ' +
+        'vare på i Lysark. Koble til disken igjen, eller velg «Lagre som» i Fil-menyen.',
+    );
+  }
+  if (code === 'EPERM' || code === 'EACCES' || code === 'EBUSY' || code === 'EROFS') {
+    return new Error(
+      'HTML-fila ble ikke lagret: Lysark får ikke skrive der. Fila kan være skrivebeskyttet eller ' +
+        'åpen i et annet program. Det du har gjort, er tatt vare på i Lysark. Prøv igjen, eller ' +
+        'velg «Lagre som» i Fil-menyen.',
+    );
+  }
+  if (code === 'ENOSPC') return new Error('HTML-fila ble ikke lagret: disken er full.');
+  return error instanceof Error ? error : new Error(String(error));
+}
+
+/** Writes a file beside the old one and puts it in its place in one step, so it is never half written. */
+function replaceFile(file: string, text: string): void {
+  // A link to a file stays a link; what it leads to is replaced.
+  const target = existsSync(file) ? realpathSync(file) : file;
+  const temp = `${target}.ny`;
+  try {
+    writeFileSync(temp, text, 'utf8');
+    renameSync(temp, target);
+  } catch (error) {
+    rmSync(temp, { force: true });
+    throw refused(error);
+  }
+}
+
+/** Copies a large video, unless it is there already (its name is made from its content). */
+function copyOnce(source: string, target: string): void {
+  if (existsSync(target) && statSync(target).size === statSync(source).size) return;
+  copyFileSync(source, target);
+}
+
+/** Writes the HTML file. `mark` goes into its head (see src/main/documents.ts). */
 export async function exportHtml(
   dir: string,
   source: Project,
   outFile: string,
+  mark?: string,
 ): Promise<ExportSummary> {
-  const { project, generated, under } = await withEncodedSound(dir, source);
+  const { project, generated, keys, under } = await withEncodedSound(dir, source);
   const stem = basename(outFile, extname(outFile));
   const sidecarName = `${stem}_filer`;
   const result = buildHtml(
@@ -189,16 +279,23 @@ export async function exportHtml(
       generated,
       under,
     ),
+    mark,
   );
-  writeFileSync(outFile, result.html, 'utf8');
+  // The large videos first: a file that is in place always has what it needs.
   let sidecarDir: string | undefined;
   if (result.sidecar.length > 0) {
     sidecarDir = join(dirname(outFile), sidecarName);
-    mkdirSync(sidecarDir, { recursive: true });
-    for (const item of result.sidecar) {
-      copyFileSync(mediaPath(dir, item.file), join(sidecarDir, basename(item.file)));
+    try {
+      mkdirSync(sidecarDir, { recursive: true });
+      for (const item of result.sidecar) {
+        copyOnce(mediaPath(dir, item.file), join(sidecarDir, basename(item.file)));
+      }
+    } catch (error) {
+      throw refused(error);
     }
   }
+  replaceFile(outFile, result.html);
+  pruneEncoded(dir, keys);
   return {
     path: outFile,
     bytes: Buffer.byteLength(result.html, 'utf8'),

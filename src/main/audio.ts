@@ -9,6 +9,8 @@ import {
   mkdtempSync,
   openSync,
   readFileSync,
+  readdirSync,
+  renameSync,
   rmSync,
   writeFileSync,
   writeSync,
@@ -258,11 +260,82 @@ export async function writeLectureSound(
 export async function encodeSceneSound(
   scene: Scene,
   samplesOf: (assetId: string) => Int16Array | undefined,
-): Promise<{ data: Uint8Array; seconds: number }> {
+): Promise<Uint8Array> {
   const want = secondsToSamples(sceneDuration(scene));
   const samples = await slideSound(scene, 0, want, samplesOf, []);
-  const data = await encodeAac(async (write) => write(samples));
-  return { data, seconds: want / SAMPLE_RATE };
+  return encodeAac(async (write) => write(samples));
+}
+
+/** How long the encoded sound of a slide is, in seconds. */
+export function encodedSeconds(scene: Scene): number {
+  return secondsToSamples(sceneDuration(scene)) / SAMPLE_RATE;
+}
+
+// ---------- Encoded sound that is kept ----------
+// The HTML file is written every time the lecturer saves. Sound that has not
+// been changed since is not encoded again: it lies in a folder beside the
+// media. What lies there can always be made anew.
+
+const ENCODED_FOLDER = 'lyd-til-html';
+
+/** What the sound files of a slide or a track are made from, as the name of the encoded file. */
+function keyOf(project: Pick<Project, 'assets'>, what: unknown, assets: string[]): string {
+  const files = assets.map((id) => project.assets[id]?.file ?? '');
+  return createHash('sha256')
+    .update(JSON.stringify([what, files]))
+    .digest('hex');
+}
+
+export function sceneSoundKey(project: Pick<Project, 'assets'>, scene: Scene): string {
+  const clips = scene.audio?.clips ?? [];
+  const assets = clips.flatMap((clip) => (clip.kind === 'sound' ? [clip.asset] : []));
+  return keyOf(project, scene.audio ?? null, assets);
+}
+
+/** The lecture's own tracks: they depend on when every slide stands, and on the voice they step back for. */
+export function tracksKey(project: Project, plan: Schedule): string {
+  const { music, sound } = project.tracks ?? { music: [], sound: [] };
+  const duck = videoOptions(project).duckMusic !== false;
+  const voices = project.scenes.map((scene) => sceneSoundKey(project, scene));
+  return keyOf(
+    project,
+    [project.tracks ?? null, plan, duck, voices],
+    [...music, ...sound].map((clip) => clip.asset),
+  );
+}
+
+function encodedFile(dir: string, key: string): string {
+  return join(dir, ENCODED_FOLDER, `${key.slice(0, 32)}.m4a`);
+}
+
+export function readEncoded(dir: string, key: string): Uint8Array | undefined {
+  try {
+    const data = new Uint8Array(readFileSync(encodedFile(dir, key)));
+    return data.byteLength > 0 ? data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function keepEncoded(dir: string, key: string, data: Uint8Array): void {
+  try {
+    mkdirSync(join(dir, ENCODED_FOLDER), { recursive: true });
+    const target = encodedFile(dir, key);
+    writeFileSync(`${target}.ny`, data);
+    renameSync(`${target}.ny`, target); // in one step, so a file that is there is whole
+  } catch {
+    // Only a saving of time: without it the sound is encoded again next time.
+  }
+}
+
+/** Takes away encoded sound the lecture does not use any more. */
+export function pruneEncoded(dir: string, keys: Iterable<string>): void {
+  const wanted = new Set([...keys].map((key) => basename(encodedFile(dir, key))));
+  const folder = join(dir, ENCODED_FOLDER);
+  if (!existsSync(folder)) return;
+  for (const name of readdirSync(folder)) {
+    if (name.endsWith('.m4a') && !wanted.has(name)) rmSync(join(folder, name), { force: true });
+  }
 }
 
 /**
@@ -277,13 +350,12 @@ export async function encodeLectureTracks(
   project: Project,
   plan: Schedule,
   samplesOf: (assetId: string) => Int16Array | undefined,
-): Promise<{ data: Uint8Array; seconds: number } | undefined> {
+): Promise<Uint8Array | undefined> {
   const placed = placeTracks(project, plan);
-  const end = Math.min(plan.total, Math.max(0, ...placed.map((p) => p.end)));
-  if (placed.length === 0 || end <= 0) return undefined;
+  const total = secondsToSamples(lectureTracksSeconds(project, plan));
+  if (total <= 0) return undefined;
   const duck = videoOptions(project).duckMusic === false ? null : newDuckState();
-  const total = secondsToSamples(end);
-  const data = await encodeAac(async (write) => {
+  return encodeAac(async (write) => {
     let written = 0;
     for (const entry of plan.entries) {
       if (written >= total) break;
@@ -302,7 +374,13 @@ export async function encodeLectureTracks(
       written += want;
     }
   });
-  return { data, seconds: total / SAMPLE_RATE };
+}
+
+/** How long that file is, in seconds: to where the last clip ends; 0 when nothing is heard. */
+export function lectureTracksSeconds(project: Project, plan: Schedule): number {
+  const ends = placeTracks(project, plan).map((clip) => clip.end);
+  const end = Math.min(plan.total, Math.max(0, ...ends));
+  return secondsToSamples(end) / SAMPLE_RATE;
 }
 
 /** Encodes raw samples, handed over by `fill` a piece at a time, as one AAC file (M4A). */
@@ -389,12 +467,16 @@ export async function restoreSound(
   }
   if (compressed.length === 0) return { project, notes };
   const lost = new Set<string>();
+  /** The sound as it lay in the file, by asset. */
+  const original = new Map<string, Uint8Array>();
   for (const [id, asset] of compressed) {
     const file = mediaPath(dir, asset.file);
     try {
       if (!ffmpegPath()) throw new Error('FFmpeg mangler');
-      const wav = await decodeToWav(new Uint8Array(readFileSync(file)), extname(asset.file));
+      const data = new Uint8Array(readFileSync(file));
+      const wav = await decodeToWav(data, extname(asset.file));
       const stored = storeWav(dir, wav, asset.name ?? 'Stemme');
+      if (extname(asset.file) === '.m4a') original.set(id, data);
       project.assets[id] = stored.asset;
       for (const scene of project.scenes) {
         for (const clip of scene.audio?.clips ?? []) {
@@ -417,6 +499,14 @@ export async function restoreSound(
       }
     }
     rmSync(file, { force: true });
+  }
+  // A voice nobody has changed goes back into the file as it was: however
+  // often a lecture is opened and saved, it loses nothing on the way.
+  for (const scene of project.scenes) {
+    const clips = scene.audio?.clips ?? [];
+    const only = clips.length === 1 ? clips[0]! : undefined;
+    const data = only?.kind === 'sound' && only.from === 0 ? original.get(only.asset) : undefined;
+    if (data) keepEncoded(dir, sceneSoundKey(project, scene), data);
   }
   if (lost.size > 0) {
     let slides = 0;
