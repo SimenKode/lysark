@@ -139,7 +139,7 @@ En forelesning lagret i 0.7.0 kan ikke åpnes i eldre utgaver.
 | Automatiske tester (743) | Ja, alle besto 20.12 på koden som er gitt ut | – |
 | **Den pakkede utgaven 0.7.0** | Ja: 180 tester mot det pakkede programmet. AppImage-fila er også startet, og et foredrag på 60 lysark er åpnet, rettet og lagret i den | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0 og 0.7.0 er startet der |
 | **HTML-fila som dokument** (nytt i 0.7.0) | Ja: åpne, lagre, åpne igjen, flyttet fil, kopi, endret et annet sted, «Lagre som» og rydding | **Nei** |
-| **Tidslinja i visningen** (nytt i 0.7.0) | Ja, med mus og tastatur i Chromium. Ikke med finger, ikke i Firefox eller Safari | **Nei** |
+| **Tidslinja i visningen** (nytt i 0.7.0) | Ja, med mus og tastatur i Chromium og i Firefox 162. Ikke med finger, ikke i Safari | **Nei** |
 | Import, redigering, HTML, «Lær mer» | Ja | Ja, for hånd (0.4.0) |
 | Innlesing | Med prøvemikrofon | Med stille inndata (0.4.0) |
 | Video (MP4), GIF, «Spill av» i HTML | Ja | Ja (0.4.0) |
@@ -264,6 +264,7 @@ Hele lista står i [docs/historikk.md](docs/historikk.md), del 5.
 | Loggen: alt som er gjort, prøvd og sagt | [docs/historikk.md](docs/historikk.md) |
 | Planen | [docs/plan.md](docs/plan.md) |
 | Reglene for den som bygger | [AGENTS.md](AGENTS.md) |
+| Installert på PC-en din 20.12.2026 | «Lysark (0.7.0)» i menyen; fila ligger i `~/Applications/` |
 | I Windows-VM-en | Lysark 0.5.0 er installert (kan avinstalleres fra Innstillinger), og `C:\Users\simen\lysark-test\` ligger der fra før, nå også med mappene `diagram`, `diagram-usn` og `nytt` |
 | Prøvefila med diagrammer fra PowerPoint | `eksempler/fra-powerpoint/diagram.pptx` (ikke i git) |
 

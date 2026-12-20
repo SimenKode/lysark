@@ -3850,8 +3850,8 @@ består (743 tester, 3 hoppes over). Nye er `tests/e2e-document.test.ts`
 kapitler, og at manuset ikke vises noe sted). Bildene til forsiden tas nå
 av `tests/front-page.test.ts`.
 
-**Ikke prøvd:** Windows, tidslinja med finger og i Firefox og Safari,
-projektor, ekte mikrofon og kamera.
+**Ikke prøvd:** Windows, tidslinja med finger og i Safari, projektor,
+ekte mikrofon og kamera.
 
 ### 6.61 Versjon 0.7.0 er gitt ut (20.12.2026)
 
@@ -3872,6 +3872,10 @@ Eieren ba om utgivelsen i samme melding som endringene (6.60):
   Linux-programmet (1 hoppes over). Selve AppImage-fila er startet for
   første gang i en prøve: en forelesning på 60 lysark ble åpnet, rettet
   og lagret i den, uten feil.
+- Installert på eierens PC (Linux Mint) samme dag, på hans ønske, og
+  startet derfra med samme forelesning. Den er også vist i Firefox 162,
+  uten vindu: tidslinja følger musa, piltastene går videre fra der man
+  slapp, og manuset står ikke noe sted.
 - **Ikke prøvd i den utgitte utgaven:** Windows. Verken installasjonsfila
   eller zip-fila er startet der.
 
