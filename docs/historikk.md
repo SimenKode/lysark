@@ -3676,6 +3676,96 @@ skulle jeg ha sett det.
 På spørsmålet om 0.6.0 skulle prøves i Windows-VM-en, svarte han «Ikke
 nå».
 
+### 6.59 Nøytral stil, lys og mørk, og USN-stil som et valg (20.12.2026)
+
+Eieren skrev, ordrett:
+
+> Lag både nøytralt mørkt og lyst tema.
+
+og senere samme døgn:
+
+> Vi skal også rigge lysark slik at USN tema er valgfritt, men lys/mørk
+> er default.
+
+På spørsmålet om hvilken av de to som skal være forvalgt, kom det ikke
+noe svar. Nøytral lys er valgt, og det står i HANDOFF.md som mitt valg.
+Denne gangen er både designet og byggingen gjort i selve økta, på Opus,
+ikke av egne agenter.
+
+**Stilene**
+
+- Prosjektformatet er 21: `theme.style` er `lys`, `mork` eller `ren`
+  (USN-stil). Alt annet i prosjektet er som før. Prosjekter fra før
+  beholder `ren`.
+- Innholdet bruker fortsatt fargenavnene fra før. Hver stil sier hvordan
+  et navn ser ut, for en flate, en strek og en tekst hver for seg
+  (`src/shared/theme/colors.ts`). I den mørke stilen er alle flater mørke
+  og all tekst lys, så teksten kan leses også når en tekstboks ligger
+  oppå en form.
+- Nøytral stil har én skrift, Liberation Sans. Titler og store tall er
+  halvfete og tegnes i 83 prosent av størrelsen. Det er målt: halvfet
+  Liberation Sans er opptil en femdel bredere enn Liberation Serif, og
+  med 83 prosent tar titlene like stor plass og brytes på samme sted.
+- USNs logo og profilformer tegnes ikke i nøytral stil, og HTML-fila har
+  dem ikke med. Valgene på lysarket er urørt, så alt er tilbake i
+  USN-stil.
+- Bilder endrer seg ikke. I mørk stil har det som står på et bilde,
+  fargene fra den lyse stilen. Et bilde som kan være gjennomsiktig, får
+  den lyse bunnen det var laget for. Håndskrift fra PowerPoint snus, så
+  svart blekk blir hvitt.
+- Spilleren rundt lysarket, «Lær mer»-boksen og merkene på bilder følger
+  stilen. På papir er bakgrunnen hvit i alle stiler.
+
+**Valget**
+
+- Dialogen ved import og for et nytt prosjekt spør om stilen, med
+  «Nøytral lys» valgt. «Gjør om til USN-stil» heter nå «Gjør om til ny
+  stil», siden stilen velges for seg.
+- Lysark som beholder utseendet fra en fil, har også en stil, for teksten
+  og for nye lysark. Teksten får den fargen i stilen som ligner mest på
+  fargen i fila. Derfor passer USN-stil best for en fil laget i USNs mal,
+  og dialogen sier det. Mørk stil kan ikke velges der, fordi sidene er
+  lyse.
+- Under «Innstillinger» kan stilen byttes når som helst, og «Angre»
+  virker. Delene om USNs logo og avslutningsanimasjon vises bare når
+  stilen er USN-stil, eller når et lysark spiller animasjonen. I menyen
+  «Fil» heter «Logo fra USN …» nå «Innstillinger …».
+- En avslutningsanimasjon som alt er slått på, spilles også i nøytral
+  stil, fordi foreleseren har bedt om den. Innstillingene sier hvilke
+  lysark det gjelder.
+- Rapporten etter import nevner ikke logoen når stilen ikke har noen.
+
+**Prøvd på Linux Mint**
+
+- Typekontrollen er ren, og hele testsamlingen består: 727 tester, 2
+  hoppes over. 33 av dem er nye (`tests/styles.test.ts` og
+  `tests/e2e-styles.test.ts`). De regner ut kontrasten for hvert par av
+  farger som kan møtes, og prøver stilene i programmet, i «Forhåndsvis»,
+  i HTML-fila og i en videofil (mørk).
+- **USN-stilen er ikke endret.** 70 lysark ble tegnet før og etter, og
+  bildene er like piksel for piksel.
+- Forelesningen Stål ble gjort om til alle tre stilene, og ti av de 26
+  lysarkene er sett på side om side. Titlene brytes på samme sted.
+- Dialogene er sett på. Den ved import ble først så høy at knappen
+  «Importer» lå under kanten. Den er gjort bredere, og knappene er nå
+  synlige også i et lavt vindu.
+- Testene som måler USN-stilens farger, logo eller skrifter, ber nå om
+  USN-stil. De andre prøver det et nytt prosjekt får.
+
+**Det jeg så, og lot være:** i mørk stil kan en pil som ligger delvis på
+et bilde og delvis utenfor, bli mørk på mørk bunn utenfor bildet (Stål,
+lysarket om montasje). Det som ligger mest på bildet, følger bildet.
+
+**Ikke prøvd:** Windows, projektor og utskrift på papir.
+
+**Funnet underveis, ikke rettet:** en video på ett sekund uten lyd kan
+ikke eksporteres når «Jevn lydstyrke» er på. FFmpegs filter `loudnorm`
+gir da ugyldige lydverdier, lydkodingen stopper, og Lysark sier «FFmpeg
+tar ikke imot mer». Med fem sekunder går det bra, og uten «Jevn
+lydstyrke» går det også bra. Feilen ble funnet fordi den nye testen brukte
+et lysark på ett sekund, og den er gjenskapt med FFmpeg alene. Den er
+eldre enn stilene.
+
 ## 7. Hvordan importen sammenlignes med PDF-ene
 
 Slik sammenlignes importen med PDF-ene: `tests/real-screens.test.ts`

@@ -4,15 +4,15 @@ Ett format leses av redigeringsprogrammet, HTML-spilleren og
 videoeksporten. Den bindende beskrivelsen er koden i
 `src/shared/format/schema.ts`, som også kontrollerer hver prosjektfil når
 den åpnes og lagres. Denne fila forklarer tankegangen. Formatet har
-versjonsnummer (nå 20), og eldre prosjekter løftes automatisk når de
+versjonsnummer (nå 21), og eldre prosjekter løftes automatisk når de
 åpnes (`src/shared/format/migrate.ts`).
 
 ## Tre prinsipper
 
 1. **Innhold og stil er adskilt.** Et element sier «jeg er en tittel» og
    «jeg bruker serie 1», ikke «36 pt Times, #7800f0». Temaet oversetter
-   roller til skrift, farge og strek. Bytte fra ren til håndlaget stil
-   endrer derfor ingenting i innholdet.
+   roller til skrift, farge og strek. Å bytte stil endrer derfor
+   ingenting i innholdet.
 2. **Tidslinja består av steg.** Et steg er «nå kommer dette inn». I HTML
    går man til neste steg med tastetrykk. I video har hvert steg et
    tidspunkt, satt med tastetrykket under innspilling. Samme steg, to
@@ -51,6 +51,43 @@ En video som er en lenke til en videoside, tegnes som et kort med
 stillbildet sitt (`poster`) når det finnes.
 Figurer med skjema kom i format 11; diagrammer er ikke i formatet ennå.
 Lyd kom i format 4.
+
+## Format 21: nøytrale stiler
+
+```ts
+interface Project {
+  // ... som før
+  theme: { style: 'lys' | 'mork' | 'ren' };   // nøytral lys, nøytral mørk, USN-stil
+}
+```
+
+- Stilen gjelder hele prosjektet. Den velges ved import og for et nytt
+  prosjekt, og kan byttes når som helst under «Innstillinger». Ingenting
+  annet i prosjektfila endres av det, og ingenting på lysarkene flyttes.
+- Nøytral lys er valgt til foreleseren velger noe annet (`DEFAULT_STYLE` i
+  `src/shared/format/schema.ts`). Eldre prosjekter har USN-stil, som før.
+- Også lysark som beholder utseendet fra en fil, har en stil: den gir
+  teksten farger og skrift. Teksten får den fargen i stilen som ligner mest
+  på fargen i fila (`paletteTextColor` i `src/importer/pdf.ts`). Mørk stil
+  kan ikke velges for dem ved import, fordi sidene deres er lyse.
+- Fargene i formatet er fortsatt navn («lilla», «hvit»). Stilen sier hvordan
+  hvert navn ser ut, for en flate, en strek og en tekst
+  (`src/shared/theme/colors.ts`). I USN-stilen er de tre like. I den mørke
+  stilen er alle flater mørke og all tekst lys, uansett hvilke navn
+  innholdet bruker. I programmet heter fargene det de ser ut som.
+- De nøytrale stilene viser ikke USNs logo og profilformer, og HTML-fila
+  har dem ikke med. Valgene på lysarket (`showLogo`, `decoration`) blir
+  stående, så de er der igjen i USN-stil. Avslutningsanimasjonen er et valg
+  på ett lysark, og spilles i alle stilene til foreleseren slår den av;
+  innstillingene sier fra om det.
+- Titler og store tall er i halvfet Liberation Sans, tegnet i 83 prosent av
+  størrelsen som er oppgitt. Skriften er bredere enn USN-stilens, og slik
+  tar en tittel like stor plass.
+- Bilder er de samme i alle stiler. Tekst og former som står på et bilde,
+  har derfor fargene fra den lyse stilen også i den mørke
+  (`src/shared/layout/pictures.ts`). Et bilde som kan være gjennomsiktig
+  (ikke JPEG), får den lyse bunnen det var laget for, og håndskrift som
+  mørkner et lyst lysark (`blend`), lysner et mørkt.
 
 ## Format 20: streker som bøyes og festes, og figuren «Nettverk»
 

@@ -8,8 +8,9 @@ owner's decisions; do not relax them without asking him.
 A standalone desktop program for lecturers at USN (University of
 South-Eastern Norway). It turns a lecture they already have, as PPTX or
 PDF, into (1) an interactive single-file HTML presentation and (2) a
-video (MP4, or a GIF for short clips) with recorded voice-over, both in
-USN's visual identity. Targets: Windows 11 and Linux Mint / Ubuntu.
+video (MP4, or a GIF for short clips) with recorded voice-over. The slides
+have a neutral style, light or dark, or USN's visual identity when the
+lecturer chooses it. Targets: Windows 11 and Linux Mint / Ubuntu.
 
 **The users are lecturers, not developers** (the owner, 22.11.2026). The
 owner is one of them and speaks for them. Everything a lecturer meets
@@ -99,10 +100,12 @@ templates start empty and are filled in by the owner through a form. Test
 fixtures use obviously neutral content ("A", "B", 1, 2, 3), never
 plausible-looking engineering data.
 
-## The look follows USN's profile
+## USN's style follows USN's profile
 
-The program has chosen the same colours, shapes and kinds of typeface as
-USN's visual profile, so that what it makes fits in at USN. USN's own
+A new project is neutral; USN's style (`'ren'`) is a choice (the owner,
+20.12.2026, see "Style is a theme" below). In USN's style the program has
+the same colours, shapes and kinds of typeface as USN's visual profile, so
+that what it makes fits in at USN. The program's own windows have them too. USN's own
 manual is at <https://brandpad.io/usn/>; read it there when a design
 decision needs it. **No copy, summary or digest of that manual is kept
 in this repository** (the owner, 23.11.2026: a summary was removed).
@@ -128,6 +131,34 @@ instead of choosing silently.
   centred, never cut.
 - Style is a theme. Switching theme never changes the content of a
   project; content refers to theme roles, not to raw colours or fonts.
+- A project has one of three styles (`Project.theme.style`): neutral light
+  (`lys`), neutral dark (`mork`) and USN's (`ren`). The owner asked for the
+  neutral ones on 20.12.2026 ("Lag både nøytralt mørkt og lyst tema"), and
+  that they are what one gets: "USN tema er valgfritt, men lys/mørk er
+  default". A new project and an import are neutral and light until the
+  lecturer says otherwise (`DEFAULT_STYLE`); projects from before format 21
+  keep USN's. What is USN's is shown in the interface only where the style
+  is USN's. The neutral styles are USN's style without what is USN's: their
+  own colours
+  (`src/shared/theme/colors.ts`), one typeface, and no logo and no brand
+  shapes. A slide keeps what it asks for (`showLogo`, `decoration`), so
+  USN's style can be taken back. The style is chosen at import, for a new
+  project and in «Innstillinger», and can be changed at any time; nothing on
+  a slide is moved by it.
+  - Colours are looked up in `theme.colors`, never in `PALETTE`, and by
+    what they are used for: `area`, `line` or `text`. On the dark style
+    every area is dark and all text is light, whatever names the content
+    uses. `tests/styles.test.ts` checks every pair that can meet; a colour
+    that is changed must pass it.
+  - Pictures do not change with the style. On the dark style what stands on
+    a picture is drawn in the light style's colours
+    (`src/shared/layout/pictures.ts`), and a picture that can be seen
+    through gets the light ground it was made for.
+  - Style sheets hold the values of USN's style, and another style gives
+    its own through `themeVars` (`src/shared/theme/theme.ts`).
+  - Sizes of titles are given for USN's title font. The neutral title font
+    is wider and is drawn at 83 per cent (`titleFit`), so a title takes the
+    same room.
 - Rendering is a pure function of (project, theme, time). Render code
   never reads the wall clock, uses unseeded randomness or depends on the
   network. This is what makes frame-by-frame video export exact.
@@ -258,8 +289,12 @@ instead of choosing silently.
   release without them is not finished.
 - The look of an imported file is the lecturer's free choice, made in a
   dialog at import (the owner, 25.11.2026): the slides **keep the look
-  they have**, or are **made over into the theme** ("USN-stil"). Keeping
-  the look is what is chosen until the lecturer says otherwise. Both
+  they have**, or are **made over into the theme** ("Gjør om til ny
+  stil"), in the style the lecturer chooses in the same dialog. Keeping
+  the look is what is chosen until the lecturer says otherwise. Slides that
+  keep their look have a style too, for the colours and typeface of their
+  text and for new slides; it cannot be dark when they are imported, since
+  their pages are light. Both
   choices must stay there for PowerPoint files and for PDFs. Either way
   the text is text that can be edited, in the program's own fonts (the
   owner chose that over an exact picture of the page).

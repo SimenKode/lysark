@@ -1,6 +1,6 @@
 # Lysark: status og veien videre
 
-Sist oppdatert 26.11.2026. Denne fila er kort med vilje. Alt som er
+Sist oppdatert 20.12.2026. Denne fila er kort med vilje. Alt som er
 gjort og prøvd i detalj, står i [docs/historikk.md](docs/historikk.md).
 
 ## Hva Lysark er
@@ -9,10 +9,34 @@ Et program **for forelesere**. Du tar en forelesning du allerede har, i
 PowerPoint eller PDF, og får
 
 - en **interaktiv HTML-fil** studentene åpner i nettleseren, og
-- en **video** med stemmen din og teksting,
+- en **video** med stemmen din og teksting.
 
-begge i USNs visuelle profil. Programmet skal kunne brukes av en
+Lysarkene får en nøytral stil, lys eller mørk, eller USN-stil når du
+velger den. Programmet skal kunne brukes av en
 foreleser uten opplæring. Det styrer ordvalg og knapper.
+
+## Nytt 20.12.2026, ikke gitt ut ennå: nøytral stil
+
+Du ba om et nøytralt lyst og et nøytralt mørkt tema, og at USN-temaet
+skal være valgfritt. Slik ble det:
+
+- **Tre stiler:** «Nøytral lys», «Nøytral mørk» og «USN-stil». Du velger
+  ved import og for et nytt prosjekt. «Nøytral lys» er valgt til du velger
+  noe annet.
+- **Du kan bytte når som helst** under «Innstillinger». Ingenting på
+  lysarkene flyttes, og HTML-fila og videoen får samme stil.
+- **Prosjektene du har,** beholder USN-stil til du bytter selv. Et
+  prosjekt du lagrer med den nye koden, kan ikke åpnes i 0.6.0.
+- **Logo, former og avslutningsanimasjon fra USN** vises bare der de hører
+  til. Bytter du tilbake til USN-stil, er de der igjen.
+
+**Dette valgte jeg selv. Si fra om noe er feil:**
+
+- **Lys er forvalgt, ikke mørk.**
+- **Skal lysarkene beholde utseendet fra en fil,** kan du ikke velge mørk
+  stil ved import, for sidene er lyse. Er fila laget i USNs mal, velg
+  USN-stil; da blir fargene på teksten riktige.
+- **Programvinduet** har de samme fargene som før.
 
 ## Versjon 0.6.0 er gitt ut (26.11.2026)
 
@@ -59,7 +83,8 @@ etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
 
 1. **Hente inn** en forelesning: PowerPoint, PDF, eller en HTML-fil du
    har eksportert fra Lysark før. Du velger om lysarkene skal beholde
-   utseendet eller gjøres om til USN-stil. Kapitlene følger med.
+   utseendet eller gjøres om til ny stil, og hvilken stil de skal ha.
+   Kapitlene følger med.
 2. **Rette opp** lysarkene: flytte, skrive, og dele inn i kapitler.
 3. **Lage figurer:** fra en mal med skjema, søyle- og linjediagram fra
    en tabell med tall, et nettverk av noder og koblinger, eller fritt av
@@ -73,7 +98,7 @@ etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
    som du vil; opptaket går hele tiden.
 7. **Rette på lyden:** klippe, legge inn pauser, flytte steg, ta om.
 8. **Legge musikk og lyd under forelesningen** i fanen «Tidslinje».
-9. **Avslutte med USNs logoanimasjon.**
+9. **Avslutte med USNs logoanimasjon** (i USN-stil).
 10. **Eksportere** HTML-fil, video (MP4) med teksting og kapitler, og
     GIF. Også en video av bare noen få lysark.
 
@@ -95,9 +120,10 @@ etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
 
 - **Behold utseendet:** lysarkene ser ut som i fila. Tekst og bilder kan
   flyttes og endres; skriften blir Lysarks egen.
-- **Gjør om til USN-stil:** for PowerPoint er det importen du kjenner.
-  For en PDF settes tekst og bilder på USN-stilens flate; streker,
-  former og bakgrunn følger ikke med.
+- **Gjør om til ny stil:** for PowerPoint er det importen du kjenner.
+  For en PDF settes tekst og bilder på stilens flate; streker, former og
+  bakgrunn følger ikke med.
+- **Stilen** velges i samme dialog, og kan byttes etterpå.
 - **En PowerPoint-fil som beholder utseendet,** hentes inn via en PDF av
   den. Lysark ordner det selv: PowerPoint lager den (Windows), eller
   Lysark bruker en PDF med samme navn som ligger ved siden av, eller
@@ -110,8 +136,9 @@ etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
 
 ## Det jeg trenger fra deg
 
-Prøv 0.6.0 fra `release/`.
-
+0. **Prøv stilene:** start programmet fra koden, åpne en forelesning, og
+   bytt stil under «Innstillinger». Er den mørke lesbar på projektoren?
+   Resten prøver du i 0.6.0 fra `release/`.
 1. **Les inn med kameraet på, og bytt lysark.** Står sirkelen fortsatt
    stille? Det er målt med prøvekamera, ikke med et ekte.
 2. **Trykk «Ferdig» etter et opptak,** og rediger et lysark mens det
@@ -150,7 +177,7 @@ Prøv 0.6.0 fra `release/`.
 
 | Hva | Linux Mint | Windows 11 (VM) |
 | --- | --- | --- |
-| Automatiske tester (696) | Ja, alle besto 26.11 på 0.6.0 | – |
+| Automatiske tester (729) | Ja, alle besto 20.12 på koden slik den er nå | – |
 | **Den pakkede utgaven 0.6.0** | Ja: 157 tester mot det pakkede programmet (utpakket, ikke selve AppImage-fila) | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0 er startet der. 0.5.0 ble installert og startet der 26.11 |
 | Import, redigering, HTML, «Lær mer» | Ja | Ja, for hånd (0.4.0) |
 | Innlesing | Med prøvemikrofon | Med stille inndata (0.4.0) |
@@ -164,6 +191,7 @@ Prøv 0.6.0 fra `release/`.
 | Installasjonsfila | – | Ja, for hånd (0.4.0) |
 | Openverse | Ja, der testen svarer for Openverse | Nei |
 | Merket bilde | Ja, også målt i videoen | Nei |
+| **Nøytral lys og mørk stil** (ikke gitt ut) | Ja: i programmet, i forhåndsvisningen, i HTML-fila og målt i en videofil (mørk). Også på forelesningen Stål, gjort om til ny stil. Ikke med «Behold utseendet» på en av dine egne, og ikke på projektor | **Nei** |
 | **Fri figur: grupper og festede piler** | Ja, i programmet og i forhåndsvisningen. Ikke målt i videoen | **Nei** |
 | **Maler med skjema** (også tidsaksen) | Ja, i programmet og i forhåndsvisningen. Ikke målt i videoen | Bare at «Prosess» settes inn og skjemaet vises (26.11) |
 | **Søyle- og linjediagram** | Ja, i programmet og i forhåndsvisningen. Ikke limt inn fra et ekte regneark, ikke målt i videoen | **Nei** |
@@ -197,8 +225,8 @@ festede piler er ikke prøvd der.
 - **Diagrammer:** bare stående søyler og linjer. Linjene er rette
   mellom punktene. Radene kan ikke flyttes i tabellen. Lange navn langs
   aksen kan gå over hverandre.
-- **Diagrammer fra PowerPoint** gjøres bare om med «Gjør om til
-  USN-stil», og bare stående søyler og linjer. Fargene blir temaets.
+- **Diagrammer fra PowerPoint** gjøres bare om med «Gjør om til ny
+  stil», og bare stående søyler og linjer. Fargene blir temaets.
   **Et diagram som ikke gjøres om** (liggende og stablede søyler, kake,
   areal, punkter uten linjer, datoer langs aksen) **forsvinner fra
   lysarket** med en merknad; PowerPoint lagrer ikke noe bilde av det.
@@ -221,6 +249,13 @@ festede piler er ikke prøvd der.
   blir ikke nodene som finnes, større.
 - **«Tid uten lyd»:** boksen for tallet er for stor, og «sekunder»
   havner på en egen rad (du meldte det 26.11).
+- **En video på ett sekund uten lyd** kan ikke eksporteres når «Jevn
+  lydstyrke» er på. Meldingen er «FFmpeg tar ikke imot mer». Slå av valget,
+  eller la lysarket stå lenger. Feilen er eldre enn stilene, og er ikke
+  rettet.
+- **Mørk stil:** bilder endrer seg ikke. Lysark som har beholdt utseendet
+  fra en fil, er derfor for det meste lyse også i mørk stil. En pil som
+  ligger delvis på et bilde, kan bli vanskelig å se utenfor det.
 - **Stående lysark:** formen kan ikke byttes etter importen, og det
   finnes bare liggende 16:9 og stående 9:16. På en mobil som holdes
   stående, står lysarket øverst, og de små pilene havner under det.
@@ -235,10 +270,10 @@ festede piler er ikke prøvd der.
   lysark kan PowerPoint ikke lage PDF av. På Linux
   uten en PDF ved siden av tegner LibreOffice lysarkene, og det blir
   ikke helt likt PowerPoint.
-- **USN-stil for en PDF** tar bare med tekst og bilder. Har du
-  PowerPoint-fila, gir den en bedre USN-stil.
-- **Valget av utseende** kan ikke byttes etter importen; importer på
-  nytt.
+- **En PDF som gjøres om til ny stil,** får bare med tekst og bilder. Har
+  du PowerPoint-fila, gir den et bedre resultat.
+- **Valget mellom å beholde utseendet og å gjøre om** kan ikke byttes
+  etter importen; importer på nytt. Stilen kan byttes.
 - **PDF-import:** skriften blir Lysarks egen, så linjer kan stå litt
   annerledes enn i PDF-en, og teksten er litt mindre. Formler og tekst
   på farget bunn i farger Lysark ikke har, blir bilder. Tabeller blir
@@ -282,13 +317,15 @@ fyll inn de to stedene:
 ```text
 Du fortsetter arbeidet med Lysark, et skrivebordsprogram (Electron) for
 forelesere. Det gjør forelesninger i PowerPoint eller PDF om til
-interaktiv HTML og video med stemmen min, i USNs visuelle profil.
+interaktiv HTML og video med stemmen min, i nøytral stil (lys eller mørk)
+eller USN-stil.
 Prosjektet ligger i ~/Forelesningsverktoy/lysark, har sitt eget git-repo
 og ligger offentlig på GitHub (SimenKode/lysark). Versjon 0.6.0 er gitt
 ut (26.11.2026), med stående lysark 9:16 valgt ved import, figuren
 «Nettverk», streker med punkter, festepunkter og T-kryss, lagring av
 opptak i bakgrunnen, «Tid uten lyd», lysark som kan stå utenfor videoen,
-og «Rydd i prosjektmappa». Ingenting er bygget etter den.
+og «Rydd i prosjektmappa». Etter den er nøytral stil bygget (lys, mørk, og
+USN-stil som et valg; historikken 6.59). Det er ikke gitt ut.
 
 Før du gjør noe annet:
 1. Les AGENTS.md. Reglene er bindende.
