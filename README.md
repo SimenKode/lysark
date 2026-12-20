@@ -1,11 +1,13 @@
 # Lysark
 
-Lysark er et program for forelesere. Du tar en forelesning du allerede
-har, i PowerPoint eller PDF, og får
+Lysark er et program for forelesere. En forelesning er **én HTML-fil**.
+Du åpner den i Lysark, endrer den og lagrer, og studentene åpner den
+samme fila i nettleseren. De kan bla selv, og trykke på «+» der du har
+lagt inn mer stoff.
 
-- en **interaktiv nettside i én fil** som studentene åpner i nettleseren,
-  og
-- en **video** med stemmen din og teksting.
+Har du forelesningen i PowerPoint eller PDF, gjør Lysark den om til HTML.
+Det gjør du én gang. Vil du ha en **video** med stemmen din og teksting,
+lager Lysark det også.
 
 ![Lysark med et lysark åpent for redigering](docs/bilder/rediger.png)
 
@@ -41,28 +43,41 @@ på `-win.zip`, pakke den ut og dobbeltklikke på `Lysark.exe`.
 
 ## Slik bruker du Lysark
 
-### 1. Hent inn forelesningen
+### 1. Åpne eller lag en forelesning
 
-Trykk «Importer PowerPoint» eller «Importer PDF» og velg fila. Lysark
-spør hvordan lysarkene skal se ut:
+![Startsiden](docs/bilder/start.png)
+
+- **«Åpne HTML-fil»** åpner en forelesning som er laget i Lysark. De du har
+  brukt sist, står på startsiden.
+- **«Ny forelesning»** begynner med blanke lysark.
+- **«Importer PowerPoint»** og **«Importer PDF»** gjør om en forelesning
+  du har fra før.
+
+Lysark spør hvor HTML-fila skal ligge. Fra da av er det den du arbeider
+med, og **«Lagre»** lagrer rett i den.
+
+**Ved import** velger du hvordan lysarkene skal se ut:
 
 - **«Behold utseendet»**: lysarkene ser ut som i fila di.
-- **«Gjør om til USN-stil»**: innholdet settes inn i Lysarks eget
-  utseende. Stående søylediagram og linjediagram fra PowerPoint tegnes
-  da på nytt, med de samme tallene.
+- **«Gjør om til ny stil»**: innholdet settes inn i en av Lysarks egne
+  stiler. Stående søylediagram og linjediagram fra PowerPoint tegnes da
+  på nytt, med de samme tallene.
 
-Så spør Lysark hvilken form lysarkene skal ha: **«Liggende (16:9)»**
-for skjerm, prosjektor og vanlige videoer, eller **«Stående (9:16)»**
-for mobil og for videoer til TikTok, Reels og Shorts. Lysark ser på
-sidene i fila og merker formen som passer, med «Anbefalt».
+**Stilen** er «Nøytral lys», «Nøytral mørk» eller «USN-stil». Du kan bytte
+når som helst under «Innstillinger», og ingenting på lysarkene flyttes.
 
-![Valget ved import: utseende og form](docs/bilder/import.png)
+**Formen** er «Liggende (16:9)» for skjerm, prosjektor og vanlige
+videoer, eller «Stående (9:16)» for mobil og for videoer til TikTok,
+Reels og Shorts. Lysark ser på sidene i fila og merker formen som passer,
+med «Anbefalt».
+
+![Valget ved import: utseende, stil og form](docs/bilder/import.png)
 
 Uansett hva du velger, kan tekst og bilder flyttes og endres etterpå.
 Seksjonene i PowerPoint og bokmerkene i en PDF blir kapitler. Lysark
 sier fra om det som ikke kom med.
 
-### 2. Rett opp lysarkene
+### 2. Rediger lysarkene
 
 Klikk for å velge, dra for å flytte, dobbeltklikk for å skrive.
 
@@ -102,8 +117,9 @@ etiketter.
 
 ### 3. Les inn stemmen
 
-Trykk «Les inn» i fanen «Lyd». Manuset står ved siden av lysarket mens
-du snakker. Pil høyre går til neste steg eller neste lysark, pil venstre
+Skriv manus under lysarket om du vil ha noe å lese etter, og trykk «Les
+inn» i fanen «Lyd». Manuset står ved siden av lysarket mens du snakker.
+Det er bare for deg, og vises ikke for studentene. Pil høyre går til neste steg eller neste lysark, pil venstre
 går tilbake, og «Velg lysark» hopper dit du vil. Opptaket går hele
 tiden, som et vanlig videoopptak: går du tilbake til et lysark, vises
 det en gang til i videoen.
@@ -133,45 +149,55 @@ til å bruke.
 
 ![Tidslinja med lysark, stemme og musikk](docs/bilder/tidslinje.png)
 
-### 5. Eksporter
+### 5. Del den
 
-- **«Eksporter HTML»** gir én fil du legger ut til studentene. Har du
-  lest inn stemmen, kan de trykke «Spill av».
+- **HTML-fila** er ferdig når du har lagret. Legg den ut til studentene.
+  Har du lest inn stemmen, kan de trykke «Spill av». «Forhåndsvis» viser
+  forelesningen slik de ser den.
 - **«Eksporter video»** gir en MP4-fil med kapitler og med teksting
   ved siden av, eller en GIF av et kort klipp. Du kan også lage en
-  video av bare noen få lysark. Et stående prosjekt gir en stående
+  video av bare noen få lysark. En stående forelesning gir en stående
   video.
 
 ### Dette får studentene
 
-En forelesning de blar i selv, med piltaster eller mus. «+» åpner det du
-har lagt i «Lær mer», og «Innhold» viser kapitlene.
+En forelesning de blar i selv, med piltaster, mus eller finger. De kan dra
+i **tidslinja** nederst for å finne fram, «+» åpner det du har lagt i «Lær
+mer», og «Innhold» viser kapitlene.
 
 ![Forelesningen i nettleseren, med en «Lær mer»-boks åpen](docs/bilder/student.png)
 
 ## Greit å vite
 
-- **Utseendet.** Lysark har valgt de samme fargene, formene og
-  skrifttypene som den visuelle profilen til Universitetet i
-  Sørøst-Norge (USN). USNs logo følger ikke med; har du logopakka fra
-  USN, peker du på den under «Innstillinger».
+- **USN-stil** har de samme fargene, formene og skrifttypene som den
+  visuelle profilen til Universitetet i Sørøst-Norge (USN). USNs logo
+  følger ikke med; har du logopakka fra USN, peker du på den under
+  «Innstillinger».
+- **Manuset ligger i HTML-fila,** selv om det ikke vises. Den som leter i
+  fila, kan finne det. Vil du ikke ha det med, fjerner du haken for «Ta
+  med manuset i HTML-fila» under «Innstillinger».
+- **Vil du arbeide videre på en annen maskin,** holder det å ta med
+  HTML-fila. Har du lest inn stemmen og vil rette på opptakene der, velger
+  du «Lagre som én fil med opptakene» under «Fil» og tar med den.
+- **Forelesninger fra eldre utgaver** ligger i en prosjektmappe. Åpne den
+  med «Åpne prosjektmappe» under «Fil», og trykk «Lag HTML-fil».
 - **Nett.** Programmet kontakter nettet bare når du selv søker etter et
   bilde i Wikimedia Commons eller Openverse, eller henter et
   forhåndsbilde fra YouTube. Da sendes bare søkeordene. Ingenting skjer
   i bakgrunnen.
 - **Mikrofon og kamera.** Mikrofonen brukes bare mens du leser inn.
   Kameraet brukes bare der, og bare når du selv har slått det på.
-  Opptakene lagres i prosjektmappa og sendes ingen steder.
+  Opptakene lagres på maskinen din og sendes ingen steder.
 - **Bilder du søker fram** får opphavsperson, lisens og kilde med seg,
   og Lysark viser det for studentene. Lysark bruker Openverse, men er
   ikke godkjent eller støttet av Openverse.
 - **YouTube** spiller rett i lysarket hos studentene. I videofila står
   en YouTube-video som stillbilde.
-- **Formen** (liggende eller stående) velger du når prosjektet lages,
-  og den gjelder hele prosjektet.
-- **Plass på disken.** Opptak du har tatt om, blir liggende i
-  prosjektmappa. «Fil» og «Rydd i prosjektmappa» legger det som ikke
-  brukes, i papirkurven.
+- **Formen** (liggende eller stående) velger du når forelesningen lages,
+  og den gjelder hele forelesningen.
+- **Plass på disken.** Opptak du har tatt om, blir liggende på maskinen.
+  «Fil» og «Rydd i arbeidsmappa» legger det som ikke brukes, i
+  papirkurven.
 
 ## Om prosjektet
 
@@ -180,7 +206,7 @@ USN.
 
 Programmet er fri programvare under
 [GNU General Public License](LICENSE), versjon 3 eller senere, og kommer
-uten garanti. **Forelesningene du eksporterer, er dine egne**, og kan
+uten garanti. **Forelesningene du lager, er dine egne**, og kan
 deles på de vilkårene du selv vil
 ([EXPORT-EXCEPTION.md](EXPORT-EXCEPTION.md)).
 

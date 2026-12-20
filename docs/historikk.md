@@ -3766,6 +3766,115 @@ lydstyrke» går det også bra. Feilen ble funnet fordi den nye testen brukte
 et lysark på ett sekund, og den er gjenskapt med FFmpeg alene. Den er
 eldre enn stilene.
 
+### 6.60 HTML-fila som dokument, manuset ut av visningen, tidslinje som kan dras, og nøytralt programvindu (20.12.2026)
+
+Eieren skrev, etter å ha brukt de nøytrale stilene på et foredrag:
+
+> Vil at du endrer litt på lysark, slik at Manus ikke vises under vanlig
+> visning av HTML filen, da manus er egentlig bare relevant for når man
+> skal spille inn, noe man gjør i Lysark direkte. Vil at startsiden rigges
+> for HTML bruk og redigering. Vil at når man har konvertert pptx til
+> HTML, så skal man bruke lysark til å redigere HTML. Så import av PDF og
+> PPTX blir liksom sekundært. I visningen vil jeg at det skal være lettere
+> å bevege seg i presentasjonen ved å dra i tidslinjen i bunn. […] Du kan
+> release neste versjon når dette er rigget.
+
+og underveis:
+
+> Hovedstilen til programmet skal være som KI forelesningen, og at USN
+> stilen er noe man kan aktivere. Hjelpknappen i forelesningen bør bare
+> være et ikon, så det ikke tar så mye plass.
+
+**HTML-fila er dokumentet**
+
+- Startsiden har «Åpne HTML-fil» og «Ny forelesning», så «Sist brukt»,
+  og nederst «Har du forelesningen i PowerPoint eller PDF?» med de to
+  importene. Ved import og for en ny forelesning spør Lysark hvor
+  HTML-fila skal ligge, og lager den med en gang.
+- «Lagre» skriver den samme HTML-fila. «Lagre som …» (Ctrl+Shift+S) gir en
+  ny. «Eksporter HTML» er borte. Filnavnet står øverst i vinduet.
+- Bak hver fil ligger en arbeidsmappe i programmets innstillinger, med
+  opptakene slik de ble gjort, klippene og de originale bildene. Den er
+  knyttet til fila med et merke i hodet på fila, som er nytt for hver
+  lagring. Hvordan det virker, står i
+  [prosjektformat.md](prosjektformat.md).
+- En fil fra en annen maskin pakkes ut i en ny mappe. En fil som er
+  flyttet, finner mappa si igjen. En kopi får sin egen. Er fila endret et
+  annet sted mens den er åpen, spør Lysark før den skrives over.
+- Stemmen gjøres om til AAC én gang per lysark og tas vare på, så en
+  lagring der bare teksten er endret, går fort. Foredraget på 60 lysark
+  (4,4 MB, uten lyd) lagres på under ett sekund.
+- Prosjektmapper fra før virker som før. Knappen «Lag HTML-fil» gir dem
+  en HTML-fil, og fra da av lagrer «Lagre» i den.
+- Nye navn i menyen «Fil»: «Lagre som én fil med opptakene …», «Åpne én
+  fil med opptakene …», «Åpne prosjektmappe …», «Vis arbeidsmappa», «Rydd i
+  arbeidsmappa …» og «Rydd i gamle arbeidsmapper …».
+
+**Manuset**
+
+- Ut av HTML-visningen: panelet, knappen, M-tasten og utskriften.
+- Det ligger fortsatt i fila, skjult, så forelesningen kan leses inn på en
+  annen maskin. Den som leter i fila, kan finne det. «Ta med manuset i
+  HTML-fila» under «Innstillinger» holder det utenfor; det står fortsatt
+  på maskinen. Prosjektformatet er 22.
+
+**Tidslinja**
+
+- Over knappene, i hele bredden. Trykk for å hoppe, dra for å lete. En
+  boks over sier nummer, navn og kapittel, og det er et lite opphold der et
+  kapittel begynner. Den virker med mus, finger og piltaster.
+- Mens den dras, hentes ingenting fra nettet, ingen film starter, og
+  stemmen står stille. Den fortsetter der man slipper.
+- Hjelpen er et spørsmålstegn i en rund knapp.
+
+**Programvinduet**
+
+- Nøytralt, med fargene til den nøytrale lyse stilen og Liberation Sans i
+  titlene. Åpnes en forelesning med USN-stil, eller velges USN-stil, får
+  vinduet USNs farger og titler. Programikonet er tegnet på nytt: en «L»
+  på mørk blå bunn.
+
+**Rettet i samme runde**
+
+- Feltet for «Tid uten lyd» (6.58): tallet står i en smal boks, med
+  «sekunder» på samme linje.
+- «Lær mer»-boksen på et stående lysark kunne stikke noen piksler utenfor
+  siden av lysarket når det ikke var plass ved siden av elementet. Det kom
+  fram da tidslinja gjorde lysarket litt smalere. Nå holder den seg inne.
+
+**Prøvd på Linux Mint:** typekontrollen er ren, og hele testsamlingen
+består (743 tester, 3 hoppes over). Nye er `tests/e2e-document.test.ts`
+(åpne, lagre, åpne igjen, flyttet fil, kopi, endret et annet sted,
+«Lagre som», manuset holdt utenfor, rydding, og lyden som bare gjøres om
+én gang) og `tests/e2e-seek.test.ts` (tidslinja med mus og tastatur,
+kapitler, og at manuset ikke vises noe sted). Bildene til forsiden tas nå
+av `tests/front-page.test.ts`.
+
+**Ikke prøvd:** Windows, tidslinja med finger og i Firefox og Safari,
+projektor, ekte mikrofon og kamera.
+
+### 6.61 Versjon 0.7.0 er gitt ut (20.12.2026)
+
+Eieren ba om utgivelsen i samme melding som endringene (6.60):
+<https://github.com/SimenKode/lysark/releases/tag/v0.7.0>.
+
+- Filene: `Lysark-0.7.0-windows-installasjon.exe` (161 MB),
+  `Lysark-0.7.0-win.zip` (222 MB), `Lysark-0.7.0.AppImage` (203 MB), og
+  de tre filene med FFmpegs kildekode, de samme som før (samme
+  FFmpeg-bygg). De ligger også i `release/`.
+- Utgivelsen inneholder de nøytrale stilene (6.59) og alt i 6.60.
+  Prosjektformatet er 22; i 0.6.0 var det 20, så en forelesning lagret
+  med 0.7.0 kan ikke åpnes i 0.6.0.
+- Forsiden (README) er skrevet om, med HTML-fila først. Alle bildene er
+  tatt på nytt i nøytral stil og sett på, ett er nytt (`start.png`), og
+  ingen viser USNs logo.
+- De 180 ende-til-ende-testene besto en gang til mot det pakkede
+  Linux-programmet (1 hoppes over). Selve AppImage-fila er startet for
+  første gang i en prøve: en forelesning på 60 lysark ble åpnet, rettet
+  og lagret i den, uten feil.
+- **Ikke prøvd i den utgitte utgaven:** Windows. Verken installasjonsfila
+  eller zip-fila er startet der.
+
 ## 7. Hvordan importen sammenlignes med PDF-ene
 
 Slik sammenlignes importen med PDF-ene: `tests/real-screens.test.ts`

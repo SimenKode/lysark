@@ -620,6 +620,20 @@ Rettet i økt 3:
   melding i stedet for en svart spiller, både når fila legges inn og når
   den spilles.
 
+## HTML-fila som dokument (20.12.2026, versjon 0.7.0)
+
+Eieren ba om at Lysark skal være laget for å bruke og redigere HTML-filer,
+og at importen blir noe man gjør én gang (historikk.md 6.60).
+
+- **Startsiden** har «Åpne HTML-fil», «Ny forelesning» og de siste filene.
+  Importen av PowerPoint og PDF står under.
+- **«Lagre» skriver HTML-fila.** Opptak og originale bilder ligger i en
+  arbeidsmappe Lysark holder orden på selv.
+- **Manuset vises aldri** i HTML-visningen. Det brukes når du leser inn.
+- **Tidslinja nederst** kan dras, og viser kapitler.
+- **Programvinduet** er nøytralt, og har USNs farger bare når
+  forelesningen har USN-stil.
+
 ## Rekkefølgen videre
 
 Eieren valgte anbefalingene 22.11.2026 (historikk.md 6.14). Leveranse 1,

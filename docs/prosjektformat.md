@@ -4,7 +4,7 @@ Ett format leses av redigeringsprogrammet, HTML-spilleren og
 videoeksporten. Den bindende beskrivelsen er koden i
 `src/shared/format/schema.ts`, som også kontrollerer hver prosjektfil når
 den åpnes og lagres. Denne fila forklarer tankegangen. Formatet har
-versjonsnummer (nå 21), og eldre prosjekter løftes automatisk når de
+versjonsnummer (nå 22), og eldre prosjekter løftes automatisk når de
 åpnes (`src/shared/format/migrate.ts`).
 
 ## Tre prinsipper
@@ -22,15 +22,31 @@ versjonsnummer (nå 21), og eldre prosjekter løftes automatisk når de
 
 ## På disk
 
+Forelesningen er **én HTML-fil** (fra versjon 0.7.0). Den har spilleren,
+skriftene og innholdet i seg. Bak hver HTML-fil har Lysark en
+**arbeidsmappe** i programmets innstillinger, som foreleseren aldri blir
+spurt om:
+
 ```
-MinForelesning/
+arbeid/MinForelesning-1a2b3c4d/
   prosjekt.json        innholdet (under)
   media/               bilder, lyd, video; filnavn etter innholdets sjekksum
+  html-fil.json        hvilken HTML-fil mappa hører til, og merket i den
+  lyd-til-html/        stemmen slik den er lagt i HTML-fila, så den ikke
+                       må gjøres om på nytt hver gang
 ```
 
-Et prosjekt er en mappe (valgt i spørsmål 15). «Lagre som én
-fil» i Fil-menyen lager en zip av mappa for flytting og arkivering, og
-«Åpne prosjekt lagret som én fil» pakker den ut igjen.
+I HTML-fila ligger innholdet som tekst (`<script type="application/json"
+id="lysark-data">`), og i hodet et merke (`<meta name="lysark-lagring">`)
+som er nytt hver gang fila skrives. Er merket det samme som i
+arbeidsmappa, brukes mappa. Er det et annet, er fila endret et annet
+sted. Da gjelder fila, og den pakkes ut i en ny mappe
+(`src/main/documents.ts`). Lyden i HTML-fila er AAC; opptakene slik de
+ble gjort, ligger bare i arbeidsmappa.
+
+En prosjektmappe fra før 0.7.0 virker som før, og kan få en HTML-fil.
+«Lagre som én fil med opptakene» i Fil-menyen lager en zip av mappa, for
+å flytte opptakene til en annen maskin.
 
 ## Oppbygging
 
@@ -51,6 +67,19 @@ En video som er en lenke til en videoside, tegnes som et kort med
 stillbildet sitt (`poster`) når det finnes.
 Figurer med skjema kom i format 11; diagrammer er ikke i formatet ennå.
 Lyd kom i format 4.
+
+## Format 22: manuset vises aldri i HTML-fila
+
+```ts
+interface Project {
+  // ... som før
+  export: { keepScript: boolean };   // om manuset ligger i HTML-fila
+}
+```
+
+Før sa `export.showScript` om studentene kunne lese manuset. Nå vises det
+aldri; valget er om det ligger i fila, så forelesningen kan leses inn på
+en annen maskin. Den som hadde skjult manuset, får det holdt utenfor fila.
 
 ## Format 21: nøytrale stiler
 
@@ -837,7 +866,7 @@ Et tema er data og tegneregler, ikke innhold:
 | Steg | Ordnes i en liste | Tastetrykk går til neste | Går på tidspunktet `at` |
 | Tid | Kan dras fram og tilbake | Løper mens et steg spilles | Regnes ut per bilde |
 | Utdyping («Lær mer») | Bygges i byggeren | Åpnes av seeren fra merket | Vises ikke |
-| Manus | Redigeres | Kan vises som tekst | Grunnlag for innlest stemme og teksting |
+| Manus | Redigeres | Vises aldri | Grunnlag for innlest stemme og teksting |
 | Lyd | Spilles inn | Kan følge med | Lydspor |
 
 ## Det som bevisst ikke er i formatet

@@ -1,7 +1,7 @@
 {
   "name": "lysark",
-  "version": "0.6.0",
-  "description": "Turns PPTX lectures into interactive HTML and video with voice-over",
+  "version": "0.7.0",
+  "description": "Make and edit lectures as one interactive HTML file, with video and voice-over",
   "private": true,
   "license": "GPL-3.0-or-later",
   "main": "./out/main/index.js",

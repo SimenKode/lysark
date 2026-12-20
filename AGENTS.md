@@ -6,11 +6,13 @@ owner's decisions; do not relax them without asking him.
 ## What this is
 
 A standalone desktop program for lecturers at USN (University of
-South-Eastern Norway). It turns a lecture they already have, as PPTX or
-PDF, into (1) an interactive single-file HTML presentation and (2) a
-video (MP4, or a GIF for short clips) with recorded voice-over. The slides
-have a neutral style, light or dark, or USN's visual identity when the
-lecturer chooses it. Targets: Windows 11 and Linux Mint / Ubuntu.
+South-Eastern Norway). A lecture is **one HTML file** that the lecturer
+opens, edits and saves in Lysark, and that students open in a browser.
+Lysark also makes a video of it (MP4, or a GIF for short clips) with
+recorded voice-over. A lecture the lecturer already has as PPTX or PDF is
+turned into HTML once, and is edited as HTML after that. The slides have a
+neutral style, light or dark, or USN's visual identity when the lecturer
+chooses it. Targets: Windows 11 and Linux Mint / Ubuntu.
 
 **The users are lecturers, not developers** (the owner, 22.11.2026). The
 owner is one of them and speaks for them. Everything a lecturer meets
@@ -105,7 +107,12 @@ plausible-looking engineering data.
 A new project is neutral; USN's style (`'ren'`) is a choice (the owner,
 20.12.2026, see "Style is a theme" below). In USN's style the program has
 the same colours, shapes and kinds of typeface as USN's visual profile, so
-that what it makes fits in at USN. The program's own windows have them too. USN's own
+that what it makes fits in at USN. The program's own windows have them only
+while a lecture in USN's style is open; otherwise they are neutral, in the
+colours of the neutral light style (the owner, 20.12.2026: "Hovedstilen til
+programmet skal være som KI forelesningen, og at USN stilen er noe man kan
+aktivere"). `styles.css` holds both sets of colours, and `App.tsx` says
+which on the root element (`data-look`). The program's icon is neutral. USN's own
 manual is at <https://brandpad.io/usn/>; read it there when a design
 decision needs it. **No copy, summary or digest of that manual is kept
 in this repository** (the owner, 23.11.2026: a summary was removed).
@@ -118,6 +125,42 @@ instead of choosing silently.
 - One project format (scenes -> elements -> timeline) is read by the
   editor, the HTML player and the video export. No output has its own
   private copy of the content.
+- **The HTML file is the document** (the owner, 20.12.2026: "når man har
+  konvertert pptx til HTML, så skal man bruke lysark til å redigere HTML").
+  The start page has "Åpne HTML-fil" and "Ny forelesning" first; the
+  import is below them. "Lagre" writes the same HTML file, and nothing
+  else is asked for. There is no "Eksporter HTML".
+  - An HTML file holds the media put together and the voice as AAC, so
+    behind each file lies a **work folder** with the project, the
+    recordings as they were made and the original media
+    (`src/main/documents.ts`). It lies in the program's settings folder,
+    and the lecturer is never asked where. A project folder from before
+    0.7.0 still works, and can be given an HTML file ("Lag HTML-fil").
+  - What ties the two together is a mark in the head of the file
+    (`lysark-lagring`), random and new each time it is written. The same
+    mark: the work folder holds what the file was made from. Another mark:
+    the file has been changed elsewhere, and **the file is what counts**;
+    it is unpacked into a new folder. A copy of a file gets a folder of
+    its own, and a moved file is followed. A file that has been changed
+    elsewhere while it is open is never written over without asking.
+  - The work folder is written first, then the file, through a temporary
+    file that is renamed. What cannot be written says so, and what the
+    lecturer did is kept.
+  - Nothing in a work folder is deleted by the program. "Rydd i gamle
+    arbeidsmapper" under "Fil" moves folders no file needs to the waste
+    bin, after a yes.
+- **The manuscript is never shown in the HTML file** (the owner,
+  20.12.2026: it is only of use while recording, which is done in Lysark):
+  no panel, no key, not on paper. It lies in the file, so that the lecture
+  can be read in on another machine, and "Ta med manuset i HTML-fila" in
+  "Innstillinger" leaves it out (`Project.export.keepScript`). The
+  interface says that whoever has the file can find it.
+- The time line at the bottom of the HTML file can be dragged (the owner,
+  20.12.2026). It has a gap where a chapter begins, and a box that says
+  which slide one is at. While it is dragged, slides are only passed over:
+  nothing is fetched from the web, no film starts and nothing glides
+  (`passing` in `src/player/player.ts`). The help button there is a sign
+  only, with its name for screen readers.
 - A project is lying (16:9, a stage of 1920 x 1080) or upright (9:16,
   1080 x 1920; the owner asked for it on 26.11.2026, for videos to phones).
   The shape is chosen when the project is made, in the dialog at import
@@ -485,7 +528,7 @@ instead of choosing silently.
   slides without sound leaves those out and says so. The clock decides
   both (`sceneDuration`, `schedule` in `src/shared/render/clock.ts`).
 - Files in a project's media folder that nothing uses are never deleted
-  by the program. "Rydd i prosjektmappa" under "Fil" moves them to the
+  by the program. "Rydd i arbeidsmappa" under "Fil" moves them to the
   system's waste bin after a yes, and never one that the project, the
   saved project or anything "Angre" can bring back uses.
 - The interface reads project media with `fetch` to draw and play sound.
@@ -577,7 +620,11 @@ instead of choosing silently.
 - In the interface, the same thing has one name. The owner chose these
   on 22.11.2026: "Lær mer" (never "utdyping"), "Innhold" for what a
   "Lær mer" panel holds (never "byggestein"), "Nettside" for an embedded
-  page (never "innbygging"), "Rydd opp lysarket", and "Lagre som én fil".
+  page (never "innbygging"), and "Rydd opp lysarket". From 20.12.2026 a
+  lecture is a "forelesning" and its file an "HTML-fil" (never "prosjekt"
+  or "eksport", except for a "prosjektmappe" from before). The zip with
+  everything, for moving the recordings to another machine, is "Lagre som
+  én fil med opptakene".
 
 - The one who leads a session designs; the building is done by
   subagents that run on Opus (the owner, 26.11.2026: "Bruk opus for
@@ -605,7 +652,8 @@ instead of choosing silently.
   remote repositories or publish anything (releases, packages) unless
   the owner asks. He asked for a release on 22.11.2026 (version 0.2.0),
   on 23.11.2026 (version 0.3.0), on 25.11.2026 (version 0.4.0) and
-  twice on 26.11.2026 (versions 0.5.0 and 0.6.0): each is a release with the packaged
+  twice on 26.11.2026 (versions 0.5.0 and 0.6.0) and on 20.12.2026
+  (version 0.7.0): each is a release with the packaged
   program for Linux and Windows (from 0.4.0 the Windows installer too)
   and FFmpeg's source. Make a new
   release only when he asks for one.
@@ -615,7 +663,7 @@ instead of choosing silently.
   belongs in `docs/utvikling.md`. It describes what the latest release
   holds, not what is only in the code: what it says about a new feature
   goes out with the release that has it. Its pictures (`docs/bilder/`)
-  are taken by the tests, with test content, and never show USN's logo
+  are taken by `tests/front-page.test.ts`, with test content, and never show USN's logo
   (a test that finds the owner's logo package on the machine draws the
   logo, so look at a picture before it is committed).
 - Commits use the owner's GitHub no-reply address, set in this

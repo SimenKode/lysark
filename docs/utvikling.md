@@ -34,9 +34,9 @@ npm run dist:win
   video, og testen for lyd og video hoppes over.
 - `npm test` bygger programmet og kjører alle testene, også de som
   starter hele programmet (uten å vise vindu) og går gjennom import av
-  PowerPoint, PDF og eksportert HTML, redigering, lagring, innlesing med
+  PowerPoint og PDF, HTML-fila som åpnes og lagres, redigering, innlesing med
   en prøvemikrofon, klipping, «Lær mer» og video under innlesing,
-  tidslinja med musikk, eksport til HTML og video, og avspilling.
+  tidslinja med musikk, video, og avspilling i nettleseren.
   Testene kontakter aldri nettet.
 - `npm run dist:linux` lager AppImage-fila i `release/`.
 - `npm run dist:win` lager zip-utgaven og installasjonsfila for Windows
@@ -76,7 +76,7 @@ HANDOFF.md (kort) og historikk.md (i detalj).
 | `resources/fonts/` | Liberation Sans og Serif, uendret, med lisens |
 | `tests/` | Tester |
 | `tools/` | Hjelpeskript: hente FFmpeg, lage installasjonsfila for Windows, og styre Windows-VM-en under utprøving |
-| `docs/bilder/` | Bildene på forsiden. De er tatt av testene, med prøveinnhold og uten logo |
+| `docs/bilder/` | Bildene på forsiden. De tas av `tests/front-page.test.ts`, med prøveinnhold og uten logo (kommandoen står øverst i fila) |
 
 Ikke i git: `merkevare/` (USNs logopakke), `eksempler/` (ekte
 forelesninger), `vendor/ffmpeg/` (FFmpeg), `build/licenses/`

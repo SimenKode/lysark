@@ -5,86 +5,48 @@ gjort og prøvd i detalj, står i [docs/historikk.md](docs/historikk.md).
 
 ## Hva Lysark er
 
-Et program **for forelesere**. Du tar en forelesning du allerede har, i
-PowerPoint eller PDF, og får
+Et program **for forelesere**. En forelesning er **én HTML-fil**: du
+åpner den i Lysark, endrer den og lagrer, og studentene åpner den samme
+fila i nettleseren. PowerPoint og PDF gjøres om til HTML én gang. Lysark
+lager også **video** med stemmen din og teksting.
 
-- en **interaktiv HTML-fil** studentene åpner i nettleseren, og
-- en **video** med stemmen din og teksting.
+Programmet skal kunne brukes av en foreleser uten opplæring. Det styrer
+ordvalg og knapper.
 
-Lysarkene får en nøytral stil, lys eller mørk, eller USN-stil når du
-velger den. Programmet skal kunne brukes av en
-foreleser uten opplæring. Det styrer ordvalg og knapper.
+## Nytt i 0.7.0 (20.12.2026)
 
-## Nytt 20.12.2026, ikke gitt ut ennå: nøytral stil
-
-Du ba om et nøytralt lyst og et nøytralt mørkt tema, og at USN-temaet
-skal være valgfritt. Slik ble det:
-
-- **Tre stiler:** «Nøytral lys», «Nøytral mørk» og «USN-stil». Du velger
-  ved import og for et nytt prosjekt. «Nøytral lys» er valgt til du velger
-  noe annet.
-- **Du kan bytte når som helst** under «Innstillinger». Ingenting på
-  lysarkene flyttes, og HTML-fila og videoen får samme stil.
-- **Prosjektene du har,** beholder USN-stil til du bytter selv. Et
-  prosjekt du lagrer med den nye koden, kan ikke åpnes i 0.6.0.
-- **Logo, former og avslutningsanimasjon fra USN** vises bare der de hører
-  til. Bytter du tilbake til USN-stil, er de der igjen.
+- **HTML-fila er det du arbeider med.** Startsiden har «Åpne HTML-fil» og
+  «Ny forelesning» først, og importen under. «Lagre» lagrer rett i fila.
+  Opptak og originale bilder holder Lysark orden på selv.
+- **Manuset vises ikke** i HTML-visningen.
+- **Tidslinja nederst** i visningen kan dras, og viser hvilket lysark og
+  kapittel du er på. Hjelpen er bare et «?».
+- **Nøytral stil,** lys eller mørk, er det du får. USN-stil velger du.
+  Programvinduet er også nøytralt, og får USNs farger når forelesningen
+  har USN-stil.
+- **Rettet:** feltet for «Tid uten lyd», en «Lær mer»-boks som kunne
+  stikke litt utenfor et stående lysark, og video på ett sekund uten lyd.
 
 **Dette valgte jeg selv. Si fra om noe er feil:**
 
-- **Lys er forvalgt, ikke mørk.**
-- **Skal lysarkene beholde utseendet fra en fil,** kan du ikke velge mørk
-  stil ved import, for sidene er lyse. Er fila laget i USNs mal, velg
-  USN-stil; da blir fargene på teksten riktige.
-- **Programvinduet** har de samme fargene som før.
+- **Manuset ligger fortsatt skjult i HTML-fila,** så du kan lese inn på en
+  annen maskin. Den som leter i fila, kan finne det. Under
+  «Innstillinger» kan du holde det utenfor.
+- **Er fila endret på en annen maskin,** er det fila som gjelder, ikke det
+  som lå her. Opptakene fra før blir liggende, men følger ikke med.
+- **Nye navn under «Fil»:** «Lagre som én fil med opptakene», «Åpne én fil
+  med opptakene» og «Åpne prosjektmappe». «Eksporter HTML» er borte, for
+  «Lagre» gjør det samme.
+- **Lys stil er forvalgt, ikke mørk.**
+- **Programmet har nytt ikon,** i de nøytrale fargene.
 
-## Versjon 0.6.0 er gitt ut (26.11.2026)
-
-Du ba om utgivelsen etter at alt du hadde meldt, var bygget.
-
-- **Utgivelsen:** <https://github.com/SimenKode/lysark/releases/tag/v0.6.0>
-- **Du kan prøve den nå.** Filene ligger i `release/`:
-  `Lysark-0.6.0.AppImage` (Linux), og
-  `Lysark-0.6.0-windows-installasjon.exe` og `Lysark-0.6.0-win.zip`
-  (Windows).
-- **Forsiden på GitHub** beskriver det 0.6.0 kan, med ni nye bilder (to
-  av dem er nye: valget ved import, og et nettverk).
-
-Versjon 0.5.0, gitt ut tidligere samme dag, hadde figurer og diagrammer,
-steg med bevegelse, fritt opptak, kapitler, merket bilde, figur i «Lær
-mer» og valget mellom «Behold utseendet» og «Gjør om til USN-stil».
-
-**Dette er nytt i 0.6.0.** Du meldte ni ting etter 0.5.0 og svarte på
-fire spørsmål (historikken, 6.50 og 6.51). Alt er bygget av Opus-agenter
-etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
-
-| Du meldte | Slik ble det |
-| --- | --- |
-| Kameraet fryser når jeg går til neste lysark | **Funnet og rettet.** Innlesingsvinduet stanset alle videoer på lysarket ved hvert skifte, og sirkelen med ansiktet ditt ble stanset sammen med dem. Videoen var aldri berørt |
-| Lagring av opptak bør gå i bakgrunnen | «Ferdig» lukker innlesingsvinduet med en gang. Øverst står «Lagrer opptaket», og du kan redigere imens. «Les inn» og eksportene venter til det er ferdig |
-| Stående PDF-er og stående video | Importdialogen spør **«Hvilken form skal lysarkene ha?»**: «Liggende (16:9)» eller «Stående (9:16)», med «Anbefalt» på formen sidene har. Videoen blir 1080 × 1920 |
-| Jeg sliter med grunntiden per lysark | Feltet **«Tid uten lyd»** i fanen «Lysark» og i fanen «Lyd», og knappen «Bruk på alle lysark uten lyd» |
-| Nettverk med noder og koblinger | Ny figur **«Nettverk»** under «Sett inn → Figur». Skjemaet sier hvilke noder og koblinger som finnes; du drar nodene dit du vil |
-| Forme streker fritt, og feste strek til strek | Dra i midten av en strek for å bøye den. En ende smetter på plass på boksenes **festepunkter** og på **andre streker** (T-kryss), og følger med når de flyttes |
-| Kjente feil må bare fikses | Tette tabeller fra PowerPoint holder seg på lysarket. Musikken i HTML-fila har ikke lenger opphold. Piltastene virker etter YouTube. Lagre-dialogene husker mappa. «Lær mer»-boksen ligger riktig under zoom. **«Fil → Rydd i prosjektmappa»** legger ubrukte filer i papirkurven |
-| Canvas er irrelevant | Tatt ut av planen og av denne fila |
-| Slett den gamle testprosessen | Stoppet |
-
-**To ting jeg valgte selv. Si fra om de er feil:**
-
-- **Lysark du hopper over under et opptak,** og som ikke har lyd, tas
-  ut av videoen. Meldingen etter opptaket sier hvilke. Haken «Ta med i
-  videoen og i «Spill av»» i fanen «Lysark» tar dem med igjen.
-- **Titler blir 5 prosent mindre** ved import fra en PowerPoint-fil satt
-  i Calibri, fordi Lysarks tittelskrift er litt bredere og siste
-  bokstav kunne bli dekket av et bilde.
+En forelesning lagret i 0.7.0 kan ikke åpnes i eldre utgaver.
 
 ## Dette kan du gjøre nå
 
-1. **Hente inn** en forelesning: PowerPoint, PDF, eller en HTML-fil du
-   har eksportert fra Lysark før. Du velger om lysarkene skal beholde
-   utseendet eller gjøres om til ny stil, og hvilken stil de skal ha.
-   Kapitlene følger med.
+1. **Åpne og lagre** en forelesning som HTML-fil, lage en ny, eller
+   gjøre om en PowerPoint eller PDF. Da velger du om lysarkene skal
+   beholde utseendet eller gjøres om til ny stil. Kapitlene følger med.
 2. **Rette opp** lysarkene: flytte, skrive, og dele inn i kapitler.
 3. **Lage figurer:** fra en mal med skjema, søyle- og linjediagram fra
    en tabell med tall, et nettverk av noder og koblinger, eller fritt av
@@ -99,8 +61,8 @@ etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
 7. **Rette på lyden:** klippe, legge inn pauser, flytte steg, ta om.
 8. **Legge musikk og lyd under forelesningen** i fanen «Tidslinje».
 9. **Avslutte med USNs logoanimasjon** (i USN-stil).
-10. **Eksportere** HTML-fil, video (MP4) med teksting og kapitler, og
-    GIF. Også en video av bare noen få lysark.
+10. **Lage video** (MP4) med teksting og kapitler, og GIF. Også en video
+    av bare noen få lysark.
 
 ## Slik virker det nye opptaket
 
@@ -136,9 +98,9 @@ etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
 
 ## Det jeg trenger fra deg
 
-0. **Prøv stilene:** start programmet fra koden, åpne en forelesning, og
-   bytt stil under «Innstillinger». Er den mørke lesbar på projektoren?
-   Resten prøver du i 0.6.0 fra `release/`.
+0. **Prøv 0.7.0:** åpne en HTML-fil, endre noe, lagre, og åpne fila i
+   nettleseren. Dra i tidslinja. Er den mørke stilen lesbar på
+   projektoren?
 1. **Les inn med kameraet på, og bytt lysark.** Står sirkelen fortsatt
    stille? Det er målt med prøvekamera, ikke med et ekte.
 2. **Trykk «Ferdig» etter et opptak,** og rediger et lysark mens det
@@ -159,12 +121,9 @@ etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
 
 ## Neste steg, i rekkefølge
 
-1. **Det du melder** etter å ha prøvd. **Meldt 26.11, ikke rettet:**
-   feltet for sekunder per lysark («Tid uten lyd») ser litt rart ut.
-   Boksene er store, og ordet «sekunder» står på en egen rad. Det skal
-   stå på samme linje som tallet, i en boks som passer til et tall.
-2. **Windows:** ingenting av det som er nytt i 0.6.0, er prøvd der,
-   heller ikke installasjonsfila. Fra før gjenstår innlesing, fritt
+1. **Det du melder** etter å ha prøvd.
+2. **Windows:** ingenting av det som er nytt i 0.6.0 og 0.7.0, er prøvd
+   der, heller ikke installasjonsfila. Fra før gjenstår innlesing, fritt
    opptak, PDF-import og grupper.
 3. **Ny utgivelse** når du ber om det.
 4. **Håndlaget stil** (leveranse 5). Venter på USNs svar om indigo
@@ -177,8 +136,10 @@ etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
 
 | Hva | Linux Mint | Windows 11 (VM) |
 | --- | --- | --- |
-| Automatiske tester (729) | Ja, alle besto 20.12 på koden slik den er nå | – |
-| **Den pakkede utgaven 0.6.0** | Ja: 157 tester mot det pakkede programmet (utpakket, ikke selve AppImage-fila) | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0 er startet der. 0.5.0 ble installert og startet der 26.11 |
+| Automatiske tester (743) | Ja, alle besto 20.12 på koden som er gitt ut | – |
+| **Den pakkede utgaven 0.7.0** | Ja: 180 tester mot det pakkede programmet. AppImage-fila er også startet, og et foredrag på 60 lysark er åpnet, rettet og lagret i den | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0 og 0.7.0 er startet der |
+| **HTML-fila som dokument** (nytt i 0.7.0) | Ja: åpne, lagre, åpne igjen, flyttet fil, kopi, endret et annet sted, «Lagre som» og rydding | **Nei** |
+| **Tidslinja i visningen** (nytt i 0.7.0) | Ja, med mus og tastatur i Chromium. Ikke med finger, ikke i Firefox eller Safari | **Nei** |
 | Import, redigering, HTML, «Lær mer» | Ja | Ja, for hånd (0.4.0) |
 | Innlesing | Med prøvemikrofon | Med stille inndata (0.4.0) |
 | Video (MP4), GIF, «Spill av» i HTML | Ja | Ja (0.4.0) |
@@ -191,7 +152,7 @@ etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
 | Installasjonsfila | – | Ja, for hånd (0.4.0) |
 | Openverse | Ja, der testen svarer for Openverse | Nei |
 | Merket bilde | Ja, også målt i videoen | Nei |
-| **Nøytral lys og mørk stil** (ikke gitt ut) | Ja: i programmet, i forhåndsvisningen, i HTML-fila og målt i en videofil (mørk). Også på forelesningen Stål, gjort om til ny stil. Ikke med «Behold utseendet» på en av dine egne, og ikke på projektor | **Nei** |
+| **Nøytral lys og mørk stil** (nytt i 0.7.0) | Ja: i programmet, i forhåndsvisningen, i HTML-fila og målt i en videofil (mørk). Også på forelesningen Stål, gjort om til ny stil. Ikke med «Behold utseendet» på en av dine egne, og ikke på projektor | **Nei** |
 | **Fri figur: grupper og festede piler** | Ja, i programmet og i forhåndsvisningen. Ikke målt i videoen | **Nei** |
 | **Maler med skjema** (også tidsaksen) | Ja, i programmet og i forhåndsvisningen. Ikke målt i videoen | Bare at «Prosess» settes inn og skjemaet vises (26.11) |
 | **Søyle- og linjediagram** | Ja, i programmet og i forhåndsvisningen. Ikke limt inn fra et ekte regneark, ikke målt i videoen | **Nei** |
@@ -206,7 +167,7 @@ etter designet mitt. Detaljene står i historikken, 6.52 til 6.57.
 | **Streker med punkter, festepunkter og T-kryss** (nytt i 0.6.0) | Ja, liggende og stående, i programmet og målt i en videofil | **Nei** |
 | **Figuren «Nettverk»** (nytt i 0.6.0) | Ja, liggende og stående, i programmet, «Forhåndsvis» og HTML-fila | **Nei** |
 | **Tabeller fra PowerPoint** (nytt i 0.6.0) | Ja, på alle forelesningene dine, og bilder mot PDF-ene | **Nei** |
-| **«Rydd i prosjektmappa»** (nytt i 0.6.0) | Ja, der testen svarer for papirkurven | **Nei** |
+| **«Rydd i arbeidsmappa»** (nytt i 0.6.0) | Ja, der testen svarer for papirkurven | **Nei** |
 
 **Ikke prøvd noe sted:** et ekte kamera, en ekte mikrofon, et langt
 opptak (45 minutter) i ett strekk, selve Openverse-fanen mot det ekte
@@ -247,19 +208,13 @@ festede piler er ikke prøvd der.
   gjennom boksen når streken fortsetter på den andre siden. Det kan ikke
   stå tekst på en kobling. Endrer du skriftstørrelsen i et nettverk,
   blir ikke nodene som finnes, større.
-- **«Tid uten lyd»:** boksen for tallet er for stor, og «sekunder»
-  havner på en egen rad (du meldte det 26.11).
-- **En video på ett sekund uten lyd** kan ikke eksporteres når «Jevn
-  lydstyrke» er på. Meldingen er «FFmpeg tar ikke imot mer». Slå av valget,
-  eller la lysarket stå lenger. Feilen er eldre enn stilene, og er ikke
-  rettet.
 - **Mørk stil:** bilder endrer seg ikke. Lysark som har beholdt utseendet
   fra en fil, er derfor for det meste lyse også i mørk stil. En pil som
   ligger delvis på et bilde, kan bli vanskelig å se utenfor det.
 - **Stående lysark:** formen kan ikke byttes etter importen, og det
   finnes bare liggende 16:9 og stående 9:16. På en mobil som holdes
   stående, står lysarket øverst, og de små pilene havner under det.
-- **Lagring av opptak:** «Lagre som én fil» og «Forhåndsvis» venter ikke
+- **Lagring av opptak:** «Lagre som én fil med opptakene» og «Forhåndsvis» venter ikke
   på at et opptak er ferdig lagret.
 - **Det du sier på et «igjen»-lysark, får ikke teksting** av seg selv.
   Skriv manus på stedet om du vil ha teksting der.
@@ -291,8 +246,11 @@ festede piler er ikke prøvd der.
 - **Formler, SmartArt og diagrammer** fra PowerPoint kommer ikke alltid
   med slik de var. Tabellstilen (rammer, annenhver rad farget) følger
   ikke med.
-- **Opptak du har tatt om, blir liggende** i prosjektmappa til du
-  velger «Fil → Rydd i prosjektmappa».
+- **Opptak du har tatt om, blir liggende** til du velger «Fil → Rydd i
+  arbeidsmappa».
+- **Stemmen i en HTML-fil er komprimert.** Åpner du fila på en annen
+  maskin, er det den du retter på. Vil du ha med opptakene slik de ble
+  gjort, velg «Lagre som én fil med opptakene».
 
 Hele lista står i [docs/historikk.md](docs/historikk.md), del 5.
 
@@ -300,8 +258,8 @@ Hele lista står i [docs/historikk.md](docs/historikk.md), del 5.
 
 | Hva | Hvor |
 | --- | --- |
-| Utgivelsen, gitt ut 26.11.2026 da du ba om det | <https://github.com/SimenKode/lysark/releases/tag/v0.6.0> |
-| Programmet, ferdig pakket | `release/Lysark-0.6.0-windows-installasjon.exe` og `release/Lysark-0.6.0-win.zip` (Windows), `release/Lysark-0.6.0.AppImage` (Linux) |
+| Utgivelsen, gitt ut 20.12.2026 da du ba om det | <https://github.com/SimenKode/lysark/releases/tag/v0.7.0> |
+| Programmet, ferdig pakket | `release/Lysark-0.7.0-windows-installasjon.exe` og `release/Lysark-0.7.0-win.zip` (Windows), `release/Lysark-0.7.0.AppImage` (Linux) |
 | Koden | `~/Forelesningsverktoy/lysark`, offentlig på GitHub (<https://github.com/SimenKode/lysark>) |
 | Loggen: alt som er gjort, prøvd og sagt | [docs/historikk.md](docs/historikk.md) |
 | Planen | [docs/plan.md](docs/plan.md) |
@@ -316,16 +274,12 @@ fyll inn de to stedene:
 
 ```text
 Du fortsetter arbeidet med Lysark, et skrivebordsprogram (Electron) for
-forelesere. Det gjør forelesninger i PowerPoint eller PDF om til
-interaktiv HTML og video med stemmen min, i nøytral stil (lys eller mørk)
-eller USN-stil.
+forelesere. En forelesning er én HTML-fil som åpnes, redigeres og lagres
+i Lysark og vises i nettleseren. Lysark gjør også PowerPoint og PDF om til
+HTML, og lager video med stemmen min.
 Prosjektet ligger i ~/Forelesningsverktoy/lysark, har sitt eget git-repo
-og ligger offentlig på GitHub (SimenKode/lysark). Versjon 0.6.0 er gitt
-ut (26.11.2026), med stående lysark 9:16 valgt ved import, figuren
-«Nettverk», streker med punkter, festepunkter og T-kryss, lagring av
-opptak i bakgrunnen, «Tid uten lyd», lysark som kan stå utenfor videoen,
-og «Rydd i prosjektmappa». Etter den er nøytral stil bygget (lys, mørk, og
-USN-stil som et valg; historikken 6.59). Det er ikke gitt ut.
+og ligger offentlig på GitHub (SimenKode/lysark). Versjon 0.7.0 er gitt
+ut (20.12.2026; historikken 6.59 til 6.61).
 
 Før du gjør noe annet:
 1. Les AGENTS.md. Reglene er bindende.
@@ -346,14 +300,9 @@ Rammer:
 - Hold HANDOFF.md kort og lettlest for meg. Det som er gjort og prøvd i
   detalj, hører hjemme i docs/historikk.md.
 
-Det jeg har funnet siden sist (versjon 0.6.0 fra release/,
-kamerasirkelen når jeg bytter lysark,
-lagring i bakgrunnen, stående PDF og stående video, «Tid uten lyd»,
-nettverk og streker, tabellene, rullefeltet i «Lær mer», bevegelsene, figur i «Lær mer», figurene
-og diagrammene, en PowerPoint-fil med diagram, opptak med ekte kamera,
-fram og tilbake under opptak, import med «Behold utseendet» og
-«USN-stil», særlig PowerPoint på Windows, kapitler, mikrofon, musikk,
-installasjonsfila på USN-PC, Openverse, merket bilde):
+Det jeg har funnet siden sist (versjon 0.7.0: åpne og lagre HTML-filer,
+tidslinja, stilene, opptak med ekte kamera og mikrofon, det som er nytt
+siden 0.5.0 på Windows):
 (skriv her)
 
 Innspill til produktet:
