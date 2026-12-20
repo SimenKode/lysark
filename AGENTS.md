@@ -174,12 +174,17 @@ instead of choosing silently.
   centred, never cut.
 - Style is a theme. Switching theme never changes the content of a
   project; content refers to theme roles, not to raw colours or fonts.
-- A project has one of three styles (`Project.theme.style`): neutral light
-  (`lys`), neutral dark (`mork`) and USN's (`ren`). The owner asked for the
-  neutral ones on 20.12.2026 ("Lag både nøytralt mørkt og lyst tema"), and
-  that they are what one gets: "USN tema er valgfritt, men lys/mørk er
-  default". A new project and an import are neutral and light until the
-  lecturer says otherwise (`DEFAULT_STYLE`); projects from before format 21
+- A project has one of four styles (`Project.theme.style`): neutral light
+  (`lys`), neutral dark (`mork`), USN's (`ren`) and the lecturer's own
+  (`egen`). In the interface they are called «Lys», «Mørk», «USN» and «Egen
+  stil», and the word for them is always «stil», never «tema». The owner
+  asked for the neutral ones on 20.12.2026 ("Lag både nøytralt mørkt og lyst
+  tema"), and that they are what one gets: "USN tema er valgfritt, men
+  lys/mørk er default"; and the same evening that the style can be chosen in
+  «Innstillinger», an own one too ("lys, mørk, USN, custom"). A new project
+  and an import begin with the style the lecturer has chosen for new
+  lectures in «Innstillinger» (kept in the program's settings), and with
+  neutral light until then (`DEFAULT_STYLE`); projects from before format 21
   keep USN's. What is USN's is shown in the interface only where the style
   is USN's. The neutral styles are USN's style without what is USN's: their
   own colours
@@ -193,6 +198,16 @@ instead of choosing silently.
     every area is dark and all text is light, whatever names the content
     uses. `tests/styles.test.ts` checks every pair that can meet; a colour
     that is changed must pass it.
+  - In an own style the lecturer chooses light or dark ground, a main
+    colour, a colour to highlight with, and titles with or without serifs
+    (the owner's choice, 20.12.2026). Everything else is worked out in
+    `src/shared/theme/own.ts` and nowhere else: a colour gets its hue from
+    the lecturer's, and is as light as the colour of the same name in the
+    neutral style, so contrast is kept whatever is chosen. The lecturer's two
+    colours are used exactly when everything on them can be read, and are
+    otherwise moved as little as needed, and the dialog says so. A new pair
+    of colours in render code must be added to `pairsOf` there, and to the
+    tests. Body text has no serifs: the program has no bold Liberation Serif.
   - Pictures do not change with the style. On the dark style what stands on
     a picture is drawn in the light style's colours
     (`src/shared/layout/pictures.ts`), and a picture that can be seen
@@ -290,6 +305,14 @@ instead of choosing silently.
   PDF, and are shown in the list of slides, the slide menu of the
   recording window, the contents list of the HTML player and as chapters
   of the video file (`chapters` in `src/shared/layout/slides.ts`).
+  They are made with a button beside «Nytt lysark» and from the menus of
+  the list (the owner, 20.12.2026: it was not intuitive how). All moving of
+  slides and chapters goes through `src/shared/layout/order.ts`: a heading
+  stays where it is when slides pass it, a chapter never begins on a
+  repeat, and one with nothing left in it is taken away, with a notice.
+  That a chapter is folded in the list is the editor's own state, never
+  stored. The kind of slide `section` is called «Kapittelside», never
+  «Seksjon».
 - The camera circle is the lecturer's face in a circle on the slide. One
   film runs through a whole recording, however the lecturer moves between
   the slides: it is made in a thread of its own
@@ -336,8 +359,8 @@ instead of choosing silently.
   stil"), in the style the lecturer chooses in the same dialog. Keeping
   the look is what is chosen until the lecturer says otherwise. Slides that
   keep their look have a style too, for the colours and typeface of their
-  text and for new slides; it cannot be dark when they are imported, since
-  their pages are light. Both
+  text and for new slides; it cannot be dark (nor an own one with a dark
+  ground) when they are imported, since their pages are light. Both
   choices must stay there for PowerPoint files and for PDFs. Either way
   the text is text that can be edited, in the program's own fonts (the
   owner chose that over an exact picture of the page).

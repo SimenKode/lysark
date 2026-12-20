@@ -17,7 +17,7 @@ gjenstår.
 | 2 | «Lær mer»-byggeren | Bygget, også endringene eieren ba om (runde 2, under), og prøvd på Linux Mint. Prøvd på Windows 11 også |
 | 3 | Lyd og video | Bygget, og prøvd på Linux Mint og Windows 11 (økt 5). Gitt ut som versjon 0.2.0. Etterpå er tidslinje, musikk- og lydspor og «Lær mer» og video under innlesing bygget (23.11.2026, gitt ut som versjon 0.3.0). I versjon 0.6.0 (26.11.2026): lagring av opptak i bakgrunnen, «Tid uten lyd», lysark utenfor videoen og stående lysark 9:16 (historikk.md 6.52 til 6.55). Gjenstår: en ekte mikrofon og et ekte kamera |
 | 4 | Figurer og bevegelser | Bygget 25. og 26.11.2026: merket bilde, fri figur, fire maler med skjema (prosess, lagvis oppbygging, sammenligning, tidsakse), søyle- og linjediagram, figur i «Lær mer» og bevegelsene. Det meste av det nye er prøvd på Windows 11 samme dag (historikk.md 6.46). Gitt ut som versjon 0.5.0 (26.11.2026). Streker med punkter, festepunkter og T-kryss og figuren «Nettverk» kom i versjon 0.6.0 samme dag (historikk.md 6.56). Gjenstår: eierens utprøving |
-| – | Nøytral stil, lys og mørk | Bygget 20.12.2026, ikke gitt ut. Nøytral lys er det et nytt prosjekt får; USN-stil er et valg (historikk.md 6.59) |
+| – | Nøytral stil, lys og mørk | Gitt ut i 0.7.0 (20.12.2026). «Lys» er det et nytt prosjekt får; «USN» er et valg (historikk.md 6.59) |
 | 5 | Håndlaget stil | Ikke påbegynt; venter på USNs svar om indigo tavle |
 
 ## Leveranse 1: PPTX-import, tema og interaktiv HTML

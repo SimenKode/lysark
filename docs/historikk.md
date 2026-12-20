@@ -3879,6 +3879,77 @@ Eieren ba om utgivelsen i samme melding som endringene (6.60):
 - **Ikke prøvd i den utgitte utgaven:** Windows. Verken installasjonsfila
   eller zip-fila er startet der.
 
+### 6.62 Kapitler som er lette å finne, stil i «Innstillinger», og quiz (20.12.2026)
+
+Eieren skrev, samme dag som 0.7.0 ble gitt ut:
+
+> Lysark trenger bedre funksjonalitet rundt organisering, da det ikke er
+> intuitivt hvordan man lager kapitler i innhold. Både knapp og
+> høyreklikk. Innstillinger bør man kunne velge tema (lys, mørk, USN,
+> custom). Ønsker også en quiz funksjon som et element. Begynn på
+> oppgaven kl. 19:30 i kveld. Lag release og installer nyeste lokalt på
+> pcen
+
+Fire spørsmål ble stilt samlet, hvert med én anbefaling. Svaret var «Ja,
+følg dem»:
+
+1. **Egen stil:** lys eller mørk bunn, hovedfarge, en farge til å
+   framheve med, og skrift med eller uten seriffer. Lysark regner ut
+   resten, så teksten kan leses.
+2. **Quiz:** flervalg med ett eller flere riktige svar, og sant eller
+   usant. Svar med tall eller fritekst eventuelt senere.
+3. **Når studenten svarer:** får vite med en gang om det er riktig, ser
+   forklaringen hvis det er skrevet en, og kan prøve igjen. Ingenting
+   lagres eller sendes. Fasiten ligger i fila.
+4. **Quiz i videoen:** spørsmålet vises, og riktig svar kommer som et
+   steg når foreleseren går videre.
+
+**Kapitler i lysarklista**
+
+- Knappen «Nytt kapittel» står ved siden av «Nytt lysark». Kapittelet
+  begynner på lysarket man står på, og navnet kan skrives med en gang.
+  Begynner lysarket et kapittel fra før, får det nye kapittelet et nytt
+  lysark.
+- Høyreklikk på et lysark: «Nytt lysark under», «Lag kopi», «Start
+  kapittel her», «Flytt opp», «Flytt ned», «Ta ut av videoen», «Slett».
+  Høyreklikk på et kapittel, eller de tre prikkene der: «Gi nytt navn»,
+  «Skjul lysarkene», «Skjul alle kapitler», «Flytt kapittelet opp» og
+  «ned», «Fjern kapittelet». Menytasten og Skift+F10 åpner de samme
+  menyene.
+- Lysark og hele kapitler kan dras. En strek viser hvor det lander. Alt
+  og piltast flytter også.
+- Overskriften står stille når lysark flyttes forbi den. Et kapittel
+  begynner aldri på et «igjen»-lysark, og et kapittel uten lysark tas
+  bort, med beskjed. Reglene er samlet i `src/shared/layout/order.ts`.
+- Lysarket som het «Seksjon», heter nå «Kapittelside», og et nytt
+  begynner et kapittel. «Seksjon» var lett å ta for et kapittel.
+- En kopi av et lysark tok før med seg kapittelet, så det ble to like
+  kapitler. Det er rettet.
+
+**Stilene**
+
+- De heter nå «Lys», «Mørk», «USN» og «Egen stil», og hver av dem vises
+  som et lite lysark der den velges. Ordet «Tema» er borte fra programmet;
+  det heter «stil» overalt.
+- «Innstillinger» kan åpnes fra startsiden. Der velger man stilen nye
+  forelesninger og importer begynner med. Før sto stilvalget bare i
+  «Innstillinger» når en forelesning var åpen, så det var lett å tro at det
+  ikke fantes. Med en forelesning åpen gjelder valget den, og knappen «Bruk
+  denne stilen på nye forelesninger» tar den med videre.
+- «Egen stil»: bunn, hovedfarge, farge til å framheve med, og skrift i
+  overskriftene. Åtte ferdige farger til hver, fargevelgeren, eller
+  fargekoden. Alt virker med en gang og kan angres.
+- Resten av fargene regnes ut slik at all tekst kan leses. Det er prøvd med
+  469 par av farger på lys og mørk bunn, også ren gul, svart, hvit og to
+  like farger. Må en farge gjøres lysere eller mørkere, sier
+  innstillingene det.
+- Seriffer gjelder bare overskrifter og store tall. Annen tekst har det
+  ikke, fordi det ikke følger med noen halvfet skrift med seriffer, og
+  halvfet tekst da ikke ville synes. Slik er det i «USN» også.
+- **«Lys», «Mørk» og «USN» er ikke endret.** 3996 tegninger av lysark,
+  også fra eierens egne filer, ble sammenlignet før og etter, og er like.
+- Prosjektformatet ble 23.
+
 ## 7. Hvordan importen sammenlignes med PDF-ene
 
 Slik sammenlignes importen med PDF-ene: `tests/real-screens.test.ts`

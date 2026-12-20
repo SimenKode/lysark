@@ -57,7 +57,7 @@ profilpaletten, og hvert lysark har egne valg for profilformer og logo.
 Importert tekst kan ha med seg det PowerPoint bestemte: størrelse per
 listenivå (`levelScale`), linjeavstand (`lineHeight`), avstand før
 avsnitt (`spaceBefore`) og innrykk (`indent`), alle målt i forhold til
-tekstens skriftstørrelse. «Temaets størrelse» og «Rydd opp lysarket»
+tekstens skriftstørrelse. «Stilens størrelse» og «Rydd opp lysarket»
 fjerner dem igjen. Avsnitt kan ha bokstav- eller romertallsnummerering
 (`numberStyle`), og tekstbiter kan være senket eller hevet (`script`).
 Former kan ha egne tekstmarger, justering og dreid tekst, tabeller egne
@@ -67,6 +67,39 @@ En video som er en lenke til en videoside, tegnes som et kort med
 stillbildet sitt (`poster`) når det finnes.
 Figurer med skjema kom i format 11; diagrammer er ikke i formatet ennå.
 Lyd kom i format 4.
+
+## Format 23: egen stil
+
+```ts
+interface Project {
+  // ... som før
+  theme: {
+    style: 'lys' | 'mork' | 'ren' | 'egen';   // Lys, Mørk, USN, Egen stil
+    own?: {
+      ground: 'light' | 'dark';                // lys eller mørk bunn
+      main: string;                            // hovedfargen, som '#1f5f8b'
+      accent: string;                          // fargen til å framheve med
+      type: 'sans' | 'serif';                  // skriften i titler og store tall
+    };
+  };
+}
+```
+
+- `own` blir liggende når en annen stil velges, så man kan komme tilbake
+  til den. Mangler den, brukes verdiene en egen stil begynner med: de
+  samme som i «Lys».
+- Bare de to fargene lagres. De andre regnes ut
+  (`src/shared/theme/own.ts`): hver farge har tonen fra foreleserens
+  farge, og er like lys som fargen med samme navn i «Lys» eller «Mørk».
+  Hvor godt en farge kan leses på en annen, avhenger bare av hvor lyse de
+  er, så all tekst kan leses uansett hva som velges.
+- Foreleserens to farger brukes nøyaktig slik de er når det som står på
+  dem, kan leses. Ellers gjøres de så lite lysere eller mørkere som mulig,
+  og innstillingene sier fra.
+- Titler og store tall kan ha seriffer. Annen tekst har det ikke, fordi
+  programmet ikke har noen halvfet skrift med seriffer.
+- Stilen nye forelesninger begynner med, ligger i programmets
+  innstillinger, ikke i prosjektet.
 
 ## Format 22: manuset vises aldri i HTML-fila
 
@@ -86,15 +119,15 @@ en annen maskin. Den som hadde skjult manuset, får det holdt utenfor fila.
 ```ts
 interface Project {
   // ... som før
-  theme: { style: 'lys' | 'mork' | 'ren' };   // nøytral lys, nøytral mørk, USN-stil
+  theme: { style: 'lys' | 'mork' | 'ren' };   // Lys, Mørk, USN
 }
 ```
 
 - Stilen gjelder hele prosjektet. Den velges ved import og for et nytt
   prosjekt, og kan byttes når som helst under «Innstillinger». Ingenting
   annet i prosjektfila endres av det, og ingenting på lysarkene flyttes.
-- Nøytral lys er valgt til foreleseren velger noe annet (`DEFAULT_STYLE` i
-  `src/shared/format/schema.ts`). Eldre prosjekter har USN-stil, som før.
+- «Lys» er valgt til foreleseren velger noe annet (`DEFAULT_STYLE` i
+  `src/shared/format/schema.ts`). Eldre prosjekter har «USN», som før.
 - Også lysark som beholder utseendet fra en fil, har en stil: den gir
   teksten farger og skrift. Teksten får den fargen i stilen som ligner mest
   på fargen i fila (`paletteTextColor` i `src/importer/pdf.ts`). Mørk stil
