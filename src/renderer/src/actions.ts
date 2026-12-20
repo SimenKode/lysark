@@ -28,13 +28,14 @@ import type {
   CameraPlace,
   Element,
   Project,
+  ProjectTheme,
   Scene,
   ThemeStyle,
   TrackName,
 } from '../../shared/format/schema';
 import { formatTime, videoOptions } from '../../shared/render/clock';
 import { rememberSamples } from './audio/engine';
-import { STYLE_NAMES, getTheme, roomWidth } from '../../shared/theme/theme';
+import { getTheme, roomWidth } from '../../shared/theme/theme';
 import { placeNew } from './ops';
 import {
   WAIT_FOR_SAVING,
@@ -91,10 +92,10 @@ export async function newProject(): Promise<void> {
   if (!(await leaveCurrent())) return;
   const file = await guard(() => api().pickNewFolder());
   if (!file) return;
-  // Neutral light and lying are chosen until the lecturer says otherwise.
+  // The style new lectures begin with, and lying, are chosen until the lecturer says otherwise.
   const choice = await askLook('new', file.name);
   if (!choice) return;
-  const opened = await guard(() => api().newProject(choice.orientation, choice.style));
+  const opened = await guard(() => api().newProject(choice.orientation, choice.theme));
   if (opened) await openMade(opened);
 }
 
@@ -153,7 +154,7 @@ export async function importPptx(): Promise<void> {
     await importPptxWithItsLook(picked.name, choice);
     return;
   }
-  const imported = await guard(() => api().importPptx(choice.orientation, choice.style));
+  const imported = await guard(() => api().importPptx(choice.orientation, choice.theme));
   if (!imported) return;
   // The import may have taken USN's closing animation into the settings.
   await refreshLogo();
@@ -709,7 +710,7 @@ export async function importPdf(): Promise<void> {
  */
 async function importPptxWithItsLook(
   name: string,
-  { orientation, style }: Pick<LookChoice, 'orientation' | 'style'>,
+  { orientation, theme }: Pick<LookChoice, 'orientation' | 'theme'>,
 ): Promise<void> {
   const control = new AbortController();
   pdfImport = control;
@@ -754,17 +755,20 @@ async function importPptxWithItsLook(
           : undefined;
   await importPickedPdf({ name, data: pdf.data }, control, {
     look: 'keep',
-    style,
+    theme,
     orientation,
     slides,
     from,
   });
 }
 
-/** A style inside a sentence: "nøytral lys stil", "USN-stil". */
-function styleSaid(style: ThemeStyle): string {
-  return style === 'ren' ? STYLE_NAMES.ren : `${STYLE_NAMES[style].toLowerCase()} stil`;
-}
+/** A style inside a sentence. */
+const STYLE_SAID: Record<ThemeStyle, string> = {
+  lys: 'lys stil',
+  mork: 'mørk stil',
+  ren: 'USN-stil',
+  egen: 'din egen stil',
+};
 
 /** Reads a PDF that has been picked (or made) and opens it as a new project. */
 async function importPickedPdf(
@@ -784,7 +788,7 @@ async function importPickedPdf(
       progress: (page, pages) => setProgress({ name: picked.name, page, pages }),
       store: (page, data) => api().addPdfPage(page, data),
       look: options.look,
-      style: options.style,
+      theme: options.theme,
       orientation: options.orientation,
     });
     if (!project) return;
@@ -829,7 +833,7 @@ async function importPickedPdf(
     }
     if (options.look === 'theme') {
       parts.push(
-        `Lysarkene er gjort om til ${styleSaid(options.style)}; streker, former og bakgrunn fra PDF-en er ikke med.`,
+        `Lysarkene er gjort om til ${STYLE_SAID[options.theme.style]}; streker, former og bakgrunn fra PDF-en er ikke med.`,
       );
     }
     if (options.from) parts.push(options.from);
@@ -1111,6 +1115,32 @@ export async function fetchYouTubeStill(url: string): Promise<string | undefined
 export async function refreshLogo(): Promise<void> {
   const status = await guard(() => api().logoStatus());
   if (status) useStore.getState().setLogo(status);
+}
+
+export async function refreshStartTheme(): Promise<void> {
+  const theme = await guard(() => api().startTheme());
+  if (theme) useStore.getState().setStartTheme(theme);
+}
+
+let startThemeTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Writes down what was chosen last, if that has not been done. */
+export function keepStartTheme(): void {
+  if (startThemeTimer === undefined) return;
+  clearTimeout(startThemeTimer);
+  startThemeTimer = undefined;
+  void guard(() => api().setStartTheme(useStore.getState().startTheme));
+}
+
+/**
+ * The style new lectures and imports begin with from now on. It is written
+ * down when the lecturer rests for a moment: a colour that is dragged changes
+ * many times a second.
+ */
+export function chooseStartTheme(theme: ProjectTheme): void {
+  useStore.getState().setStartTheme(theme);
+  clearTimeout(startThemeTimer);
+  startThemeTimer = setTimeout(keepStartTheme, 200);
 }
 
 export async function chooseLogoFolder(): Promise<void> {

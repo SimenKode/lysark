@@ -140,6 +140,7 @@ describe.skipIf(!built)('the HTML file as the document, end to end', () => {
     expect(buttons).toEqual([
       'Åpne HTML-fil',
       'Ny forelesning',
+      'Innstillinger',
       'Importer PowerPoint',
       'Importer PDF',
     ]);
@@ -179,9 +180,9 @@ describe.skipIf(!built)('the HTML file as the document, end to end', () => {
       await page.getByRole('radio', { name }).click();
       await page.keyboard.press('Escape');
     };
-    await choose(/^USN-stil/);
+    await choose(/^USN/);
     await expect.poll(look).toBe('usn');
-    await choose(/^Nøytral lys/);
+    await choose(/^Lys/);
     await expect.poll(look).toBe('neutral');
     await saveNow();
   });

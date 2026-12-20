@@ -17,7 +17,7 @@ export const WARNINGS = {
   }),
   background: (): ImportWarning => ({
     code: 'background',
-    message: 'Bakgrunnsbildet på lysbildet følger ikke med. Temaet bestemmer bakgrunnen.',
+    message: 'Bakgrunnsbildet på lysarket følger ikke med. Stilen bestemmer bakgrunnen.',
   }),
   formula: (): ImportWarning => ({
     code: 'text',
@@ -31,7 +31,7 @@ export const WARNINGS = {
   logo: (wholeSlide: boolean): ImportWarning => ({
     code: 'other',
     message: wholeSlide
-      ? 'Logoen er slått av fordi et bilde eller en video dekker hele lysbildet.'
+      ? 'Logoen er slått av fordi et bilde eller en video dekker hele lysarket.'
       : 'Logoen er slått av fordi innhold ligger der den skal stå. Flytt innholdet og slå på «Vis USNs logo» hvis lysarket skal ha logo.',
   }),
   arrow: (): ImportWarning => ({
@@ -96,7 +96,7 @@ export const WARNINGS = {
   }),
   noPosition: (): ImportWarning => ({
     code: 'other',
-    message: 'Et tekstfelt manglet plassering og er lagt over hele lysbildet.',
+    message: 'Et tekstfelt manglet plassering og er lagt over hele lysarket.',
   }),
   unreadableSlide: (): ImportWarning => ({
     code: 'other',

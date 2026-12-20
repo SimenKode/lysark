@@ -107,13 +107,13 @@ describe.skipIf(!built)('importing a PowerPoint file, end to end', () => {
     const look = page.locator('dialog.look-dialog');
     await look.waitFor();
     expect(await look.getByRole('radio', { name: /^Behold utseendet/ }).isChecked()).toBe(true);
-    expect(await look.getByRole('radio', { name: /^Nøytral lys/ }).isChecked()).toBe(true);
+    expect(await look.getByRole('radio', { name: /^Lys/ }).isChecked()).toBe(true);
     // Slides that keep their look cannot be dark; made over, they can have any style.
-    const dark = look.getByRole('radio', { name: /^Nøytral mørk/ });
+    const dark = look.getByRole('radio', { name: /^Mørk/ });
     expect(await dark.isDisabled()).toBe(true);
     await look.getByRole('radio', { name: /^Gjør om til ny stil/ }).check();
     expect(await dark.isDisabled()).toBe(false);
-    await look.getByRole('radio', { name: /^USN-stil/ }).check();
+    await look.getByRole('radio', { name: /^USN/ }).check();
     await look.getByRole('button', { name: 'Importer' }).click();
     await look.waitFor({ state: 'detached' });
     await page.waitForSelector('dialog.dialog[open]');

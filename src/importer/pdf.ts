@@ -15,11 +15,11 @@ import {
   type PaletteColor,
   type Paragraph,
   type Project,
+  type ProjectTheme,
   type Run,
   type Scene,
   type Surface,
   type TextElement,
-  type ThemeStyle,
 } from '../shared/format/schema';
 import { isAllowedTextColor, isLargeText } from '../shared/theme/contrast';
 import type { ColorSet } from '../shared/theme/colors';
@@ -1982,7 +1982,7 @@ export function pdfProject(
   /** The shape of the project's slides; the pages were fitted to its stage. */
   orientation: Orientation = 'landscape',
   /** The style of the project; a new project's when not given. */
-  style?: ThemeStyle,
+  style?: ProjectTheme,
 ): Project {
   const project = newProject(title, style);
   if (orientation === 'portrait') project.orientation = 'portrait';

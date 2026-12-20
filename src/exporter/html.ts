@@ -98,7 +98,7 @@ export function usedAssets(project: Project): Set<string> {
 
 /** Which font files the project needs. Regular faces are always included. */
 export function usedFonts(project: Project): FontFace[] {
-  // The neutral styles have one typeface, also for titles and numbers.
+  // Only USN's style, and an own style with serifs, have another typeface for titles and numbers.
   const titles = getTheme(project);
   const serifTitles = titles.fonts.title !== titles.fonts.body;
   let italic = false;

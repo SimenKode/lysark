@@ -209,7 +209,7 @@ describe.skipIf(!built)('the look of an imported file', () => {
     await choose(page, /^Gjør om til ny stil/);
     await page.waitForSelector('.scene-item', { timeout: 120_000 });
     expect(await page.locator('.notice').textContent()).toContain(
-      'Lysarkene er gjort om til nøytral lys stil',
+      'Lysarkene er gjort om til lys stil',
     );
     const project = saved();
     // Neutral and light until the lecturer says otherwise.

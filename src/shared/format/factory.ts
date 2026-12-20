@@ -5,6 +5,7 @@ import {
   FORMAT_VERSION,
   type Paragraph,
   type Project,
+  type ProjectTheme,
   type RichText,
   type Scene,
   type SceneKind,
@@ -52,12 +53,16 @@ export function newScene(kind: SceneKind, title = ''): Scene {
   };
 }
 
-export function newProject(title: string, style: ThemeStyle = DEFAULT_STYLE): Project {
+/** An empty project, in a style by its name or in a whole theme (a style of the lecturer's own). */
+export function newProject(
+  title: string,
+  theme: ThemeStyle | ProjectTheme = DEFAULT_STYLE,
+): Project {
   return {
     format: FORMAT_NAME,
     version: FORMAT_VERSION,
     meta: { title, language: 'nb' },
-    theme: { style },
+    theme: typeof theme === 'string' ? { style: theme } : theme,
     export: { keepScript: true },
     assets: {},
     scenes: [],

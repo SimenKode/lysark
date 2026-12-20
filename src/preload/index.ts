@@ -13,10 +13,10 @@ async function call<T>(channel: string, ...args: unknown[]): Promise<T> {
 
 const api: LysarkApi = {
   pickNewFolder: () => call('lysark:new-pick'),
-  newProject: (orientation, style) => call('lysark:new', orientation, style),
+  newProject: (orientation, theme) => call('lysark:new', orientation, theme),
   openProject: (dir) => call('lysark:open', dir),
   pickPptx: () => call('lysark:import-pick'),
-  importPptx: (orientation, style) => call('lysark:import', orientation, style),
+  importPptx: (orientation, theme) => call('lysark:import', orientation, theme),
   pptxAsPdf: () => call('lysark:pptx-as-pdf'),
   pptxSlides: () => call('lysark:pptx-slides'),
   saveProject: (dir, project) => call('lysark:save', dir, project),
@@ -56,6 +56,8 @@ const api: LysarkApi = {
   recentFiles: () => call('lysark:recent'),
   initialFile: () => call('lysark:initial'),
   tidyWorkFolders: () => call('lysark:tidy-work-folders'),
+  startTheme: () => call('lysark:start-theme'),
+  setStartTheme: (theme) => call('lysark:set-start-theme', theme),
   logoStatus: () => call('lysark:logo-status'),
   chooseLogoFolder: () => call('lysark:choose-logo-folder'),
   clearLogos: () => call('lysark:clear-logos'),

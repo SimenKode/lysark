@@ -7,7 +7,13 @@ import { foldsAfter, sectionOf } from '../../shared/layout/order';
 import { followRepeats } from '../../shared/layout/repeats';
 import { create } from 'zustand';
 import type { ImportReport, LogoStatus, VideoProgress } from '../../shared/api';
-import type { Element, Project, Scene, ThemeStyle } from '../../shared/format/schema';
+import {
+  DEFAULT_STYLE,
+  type Element,
+  type Project,
+  type ProjectTheme,
+  type Scene,
+} from '../../shared/format/schema';
 import { stageOf, type Orientation, type Stage } from '../../shared/format/constants';
 
 export interface Notice {
@@ -46,7 +52,7 @@ export type ImportLook = 'keep' | 'theme';
 /** What the owner chose for the slides of a new project. */
 export interface LookChoice {
   look: ImportLook;
-  style: ThemeStyle;
+  theme: ProjectTheme;
   orientation: Orientation;
 }
 
@@ -99,6 +105,8 @@ interface State {
   soundAt: { t: number; playing: boolean } | null;
   clipboard: Element[];
   logo: LogoStatus;
+  /** The style new lectures and imports begin with, as the program keeps it. */
+  startTheme: ProjectTheme;
   report: { report: ImportReport; sourceName: string; closingSlides?: number[] } | null;
   notice: Notice | null;
   /** Id of the element whose "Lær mer" content is open in the builder. */
@@ -158,6 +166,7 @@ interface State {
   setSoundAt(at: { t: number; playing: boolean } | null): void;
   setClipboard(elements: Element[]): void;
   setLogo(logo: LogoStatus): void;
+  setStartTheme(theme: ProjectTheme): void;
   setReport(report: State['report']): void;
   setNotice(notice: Notice | null): void;
   openBuilder(elementId: string | null): void;
@@ -200,6 +209,7 @@ export const useStore = create<State>((set, get) => ({
   soundAt: null,
   clipboard: [],
   logo: { nb: { light: false, dark: false }, en: { light: false, dark: false }, version: 0 },
+  startTheme: { style: DEFAULT_STYLE },
   report: null,
   notice: null,
   builder: null,
@@ -391,6 +401,10 @@ export const useStore = create<State>((set, get) => ({
 
   setLogo(logo) {
     set({ logo });
+  },
+
+  setStartTheme(theme) {
+    set({ startTheme: theme });
   },
 
   setReport(report) {

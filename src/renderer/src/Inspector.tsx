@@ -197,7 +197,7 @@ function StrokeWidthField(props: {
         <button
           type="button"
           disabled={props.value === undefined}
-          title="Bruk temaets tykkelse"
+          title="Bruk stilens tykkelse"
           onClick={() => props.onChange(undefined)}
         >
           Tilbakestill
@@ -375,7 +375,7 @@ function TextFields({ el, scene }: { el: Extract<Element, { type: 'text' }>; sce
             el.spaceBefore === undefined &&
             el.indent === undefined
           }
-          title="Bruk temaets skriftstørrelse, linjeavstand, avstand mellom avsnitt og innrykk"
+          title="Bruk stilens skriftstørrelse, linjeavstand, avstand mellom avsnitt og innrykk"
           onClick={() =>
             update<typeof el>((t) => {
               delete t.fontSize;
@@ -386,7 +386,7 @@ function TextFields({ el, scene }: { el: Extract<Element, { type: 'text' }>; sce
             })
           }
         >
-          Temaets størrelse ({themeSize})
+          Stilens størrelse ({themeSize})
         </button>
       </div>
       <Segmented
@@ -426,7 +426,7 @@ function TextFields({ el, scene }: { el: Extract<Element, { type: 'text' }>; sce
         use="text"
         colors={colors}
         value={el.color && colors.includes(el.color) ? el.color : undefined}
-        noneLabel="Temaets"
+        noneLabel="Stilens"
         onChange={(value) =>
           update<typeof el>((t) => {
             if (value) t.color = value;
@@ -555,7 +555,7 @@ function ShapeFields({ el }: { el: Extract<Element, { type: 'shape' }> }) {
           use="line"
           colors={SERIES_ORDER}
           value={el.stroke}
-          noneLabel="Temaets"
+          noneLabel="Stilens"
           onChange={(value) =>
             update<typeof el>((s) => {
               if (value) s.stroke = value;
@@ -1097,7 +1097,7 @@ function ChartFields({ figure }: { figure: FigureElement }) {
           use={bars ? 'area' : 'line'}
           colors={SERIES_ORDER}
           value={one.color}
-          noneLabel="Temaets"
+          noneLabel="Stilens"
           onChange={(value) =>
             change((f) => {
               if (value) f.series![k]!.color = value;
@@ -2294,7 +2294,7 @@ function ScenePanel({ scene, onLogo }: { scene: Scene; onLogo: () => void }) {
         use="area"
         colors={SURFACES}
         value={scene.background}
-        noneLabel="Temaets"
+        noneLabel="Stilens"
         onChange={(value) =>
           updateScene((s) => {
             if (value) s.background = value;
@@ -2333,7 +2333,7 @@ function ScenePanel({ scene, onLogo }: { scene: Scene; onLogo: () => void }) {
         </>
       ) : (
         <p className="hint">
-          Stilen er nøytral og viser ikke USNs logo og former.{' '}
+          Stilen viser ikke USNs logo og former.{' '}
           <button type="button" className="link-button" onClick={onLogo}>
             Bytt stil
           </button>
@@ -2468,7 +2468,7 @@ function ScenePanel({ scene, onLogo }: { scene: Scene; onLogo: () => void }) {
         </button>
         <p className="hint">
           Rydder lysarket inn i de {theme.grid.columns === 4 ? 'fire' : 'åtte'} kolonnene,
-          venstrestiller teksten og bruker temaets skriftstørrelser. Kan angres.
+          venstrestiller teksten og bruker stilens skriftstørrelser. Kan angres.
         </p>
       </div>
       {scene.imported && scene.imported.warnings.length > 0 && (

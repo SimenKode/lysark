@@ -309,7 +309,7 @@ ${roundScrollCss(['.ls-pop'])}`;
 export const MORE_CSS = `
 .lm-body {
   font-size: 1.1rem; line-height: 1.5; display: flex; flex-direction: column; gap: 1em;
-  --ls-mark-field: var(--ls-box-mark, #e5ff9f); --ls-mark-text: ${BOX_TEXT};
+  --ls-mark-field: var(--ls-box-mark, #e5ff9f); --ls-mark-text: var(--ls-box-mark-text, ${BOX_TEXT});
   --lm-accent: ${BOX_ACCENT}; --lm-fill: ${BOX_FILL};
 }
 .lm-body *, .lm-body *::before, .lm-body *::after { box-sizing: border-box; }

@@ -1,5 +1,5 @@
-// Settings kept between runs: USN's logo files, recently used files and
-// the folder last exported to.
+// Settings kept between runs: the style new lectures begin with, USN's logo
+// files, recently used files and the folder last exported to.
 // Stored in the user's own data folder.
 import { app } from 'electron';
 import {
@@ -15,6 +15,7 @@ import {
 import { createHash } from 'node:crypto';
 import { dirname, extname, join } from 'node:path';
 import type { LogoLanguage, LogoStatus, LogoVariant, RecentFile } from '../shared/api';
+import { DEFAULT_STYLE, ProjectTheme } from '../shared/format/schema';
 
 interface LogoFile {
   file: string;
@@ -34,6 +35,8 @@ interface Settings {
   closing?: LogoFile & { seconds: number; sha256: string };
   /** The folder the owner last exported to (HTML, video, GIF, one file). */
   exportFolder?: string;
+  /** The style new lectures and imports begin with, once the lecturer has chosen one. */
+  startTheme?: ProjectTheme;
 }
 
 /**
@@ -67,6 +70,8 @@ function load(): Settings {
   } catch {
     // First run, or an unreadable file: start from empty settings.
   }
+  // What cannot be read as a style is as if it had not been chosen.
+  const start = ProjectTheme.safeParse(loaded.startTheme);
   cache = {
     logo: loaded.logo ?? {},
     logoVersion: loaded.logoVersion ?? 0,
@@ -74,6 +79,7 @@ function load(): Settings {
     folders: Array.isArray(loaded.folders) ? loaded.folders : [],
     closing: loaded.closing,
     ...(typeof loaded.exportFolder === 'string' ? { exportFolder: loaded.exportFolder } : {}),
+    ...(start.success ? { startTheme: start.data } : {}),
   };
   return cache;
 }
@@ -81,6 +87,16 @@ function load(): Settings {
 function save(): void {
   mkdirSync(app.getPath('userData'), { recursive: true });
   writeFileSync(settingsPath(), JSON.stringify(load(), null, 2), 'utf8');
+}
+
+/** The style new lectures and imports begin with: neutral and light until the lecturer has chosen. */
+export function startTheme(): ProjectTheme {
+  return load().startTheme ?? { style: DEFAULT_STYLE };
+}
+
+export function setStartTheme(theme: ProjectTheme): void {
+  load().startTheme = ProjectTheme.parse(theme);
+  save();
 }
 
 function stored(key: LogoKey): LogoFile | undefined {

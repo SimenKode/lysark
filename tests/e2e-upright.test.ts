@@ -261,8 +261,8 @@ describe.skipIf(!built)('upright slides, end to end', () => {
     await dialog.waitFor();
     expect(await dialog.locator('h2').textContent()).toBe('Hvordan skal lysarkene se ut?');
     // Neutral and light is chosen until the lecturer says otherwise, and dark can be chosen.
-    expect(await dialog.getByRole('radio', { name: /^Nøytral lys/ }).isChecked()).toBe(true);
-    await dialog.getByRole('radio', { name: /^Nøytral mørk/ }).check();
+    expect(await dialog.getByRole('radio', { name: /^Lys/ }).isChecked()).toBe(true);
+    await dialog.getByRole('radio', { name: /^Mørk/ }).check();
     // Lying is chosen until the lecturer says otherwise, and nothing is recommended.
     expect(await dialog.getByRole('radio', { name: /^Liggende \(16:9\)/ }).isChecked()).toBe(true);
     expect(await dialog.locator('.look-recommended').count()).toBe(0);

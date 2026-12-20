@@ -109,9 +109,9 @@ function svg<K extends keyof SVGElementTagNameMap>(
 }
 
 function setMarkVars(theme: Theme, el: HTMLElement, background: PaletteColor): void {
-  const mark = markColors(background);
-  el.style.setProperty('--ls-mark-field', theme.colors.area[mark.field]);
-  el.style.setProperty('--ls-mark-text', theme.colors.text[mark.text]);
+  const mark = markColors(theme, background);
+  el.style.setProperty('--ls-mark-field', mark.field);
+  el.style.setProperty('--ls-mark-text', mark.text);
 }
 
 function richTextInto(

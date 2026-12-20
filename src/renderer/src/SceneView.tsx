@@ -98,7 +98,9 @@ export const SceneView = memo(function SceneView({
   useLayoutEffect(() => {
     if (!host.current) return;
     const root = renderScene(renderContext(project, logo), scene);
-    const key = [scene.kind, scene.background, theme.style, meta.language, logo.version].join('|');
+    // The whole theme: an own style can change its colours and still be the same style.
+    const look = JSON.stringify(theme);
+    const key = [scene.kind, scene.background, look, meta.language, logo.version].join('|');
     const before = kept.current;
     const nodes: Kept['nodes'] = new Map();
 

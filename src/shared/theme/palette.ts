@@ -69,6 +69,11 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/** Red, green and blue as a style sheet takes them in `rgba()`. */
+export function rgbTriple(hex: string): string {
+  return hexToRgb(hex).join(', ');
+}
+
 /**
  * The palette colour closest to an arbitrary colour. Used on import so that
  * shapes that had different colours in the PPTX still differ in the theme.

@@ -2725,9 +2725,108 @@ button.figure-choice:focus-visible {
   opacity: 0.6;
   cursor: default;
 }
+/* The styles stand two and two, each with a small picture of itself. */
+.style-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.style-sample {
+  flex: none;
+  width: 96px;
+  height: 54px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
 /* The style of the project, in the settings. */
 .style-choice {
   margin-bottom: 16px;
+}
+/* To let new lectures begin with the style of this one, and the word that they do. */
+.style-start {
+  display: flex;
+}
+/* An own style is put together right under the choice of it. */
+.own-style {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px 24px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+}
+.own-style > .warning {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.own-part {
+  margin: 0;
+}
+.own-part p {
+  margin: 6px 0 0;
+}
+.own-pair {
+  display: flex;
+  gap: 8px;
+}
+.own-pair .look-option {
+  flex: 1;
+  align-items: center;
+  padding: 7px 12px;
+}
+.own-pair .look-option input {
+  margin: 0;
+}
+.color-name {
+  font-weight: 400;
+  color: var(--dim);
+}
+.own-part .swatch {
+  display: grid;
+  place-items: center;
+}
+.own-part .swatch svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.color-own {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 282px;
+  margin-top: 8px;
+}
+.color-picker,
+.color-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.color-picker {
+  cursor: pointer;
+}
+.color-picker input {
+  width: 40px;
+  height: 32px;
+  padding: 2px;
+  border: 1.5px solid var(--indigo);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+.color-code input[type='text'] {
+  width: 92px;
+  font-variant-numeric: tabular-nums;
+}
+.color-code input[aria-invalid='true'] {
+  border-color: var(--danger);
 }
 .style-choice > p {
   margin: 0;

@@ -1,7 +1,7 @@
 // The narrow, named set of calls the user interface can make to the main
 // process. The interface itself has no access to files or to Node.
 import type { PptxSlide } from '../importer/pptxSlides';
-import type { Asset, Credit, Orientation, Project, ThemeStyle } from './format/schema';
+import type { Asset, Credit, Orientation, Project, ProjectTheme } from './format/schema';
 import type { ImportReport } from '../importer/pptx';
 
 export type { ImportReport };
@@ -215,7 +215,7 @@ export interface LysarkApi {
    */
   pickNewFolder(): Promise<{ name: string } | null>;
   /** Makes the new, empty lecture just named, with slides of the shape and the style. */
-  newProject(orientation: Orientation, style: ThemeStyle): Promise<OpenedProject | null>;
+  newProject(orientation: Orientation, theme: ProjectTheme): Promise<OpenedProject | null>;
   /** Opens a project folder (lectures from before version 0.7.0). */
   openProject(dir?: string): Promise<OpenedProject | null>;
   /**
@@ -225,7 +225,7 @@ export interface LysarkApi {
    */
   pickPptx(): Promise<{ name: string; shape: Orientation } | null>;
   /** Makes the picked PowerPoint file into a new lecture, made over into the style, on slides of the shape. */
-  importPptx(orientation: Orientation, style: ThemeStyle): Promise<ImportedProject | null>;
+  importPptx(orientation: Orientation, theme: ProjectTheme): Promise<ImportedProject | null>;
   /**
    * A PDF of the picked PowerPoint file, to be imported like any PDF: made
    * by PowerPoint, found next to the file, or made by LibreOffice. Null when
@@ -329,6 +329,9 @@ export interface LysarkApi {
    * waste bin. Resolves with how many were found and moved.
    */
   tidyWorkFolders(): Promise<{ found: number; trashed: number; failed: number }>;
+  /** The style new lectures and imports begin with, until the lecturer says otherwise. */
+  startTheme(): Promise<ProjectTheme>;
+  setStartTheme(theme: ProjectTheme): Promise<void>;
   logoStatus(): Promise<LogoStatus>;
   /** Lets the owner pick the folder with USN's unpacked logo package. */
   chooseLogoFolder(): Promise<LogoStatus>;

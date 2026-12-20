@@ -36,8 +36,12 @@ export const FORMAT_NAME = 'lysark';
  *    fastened to a fastening point of an element or to another line; the
  *    figure "network", with nodes and connections.
  * 21: the neutral styles, light and dark, beside USN's.
+ * 22: the manuscript is never shown in the HTML file; the project says
+ *    whether it is kept in it.
+ * 23: a style of the lecturer's own: light or dark ground, two colours and
+ *    the typeface of the titles ("own" in the theme).
  */
-export const FORMAT_VERSION = 22;
+export const FORMAT_VERSION = 23;
 
 export { stageOf, stageFor, orientationOf, type Stage, type Orientation } from './constants';
 
@@ -944,11 +948,37 @@ export type Scene = z.infer<typeof Scene>;
 // ---------- Project ----------
 
 /** The styles, in the order they are offered. */
-export const THEME_STYLES = ['lys', 'mork', 'ren'] as const;
+export const THEME_STYLES = ['lys', 'mork', 'ren', 'egen'] as const;
 export const ThemeStyle = z.enum(THEME_STYLES);
 export type ThemeStyle = z.infer<typeof ThemeStyle>;
 /** What a new project has until the lecturer says otherwise. */
 export const DEFAULT_STYLE: ThemeStyle = 'lys';
+
+/** A colour as it is kept: always six digits and small letters, so the same colour is the same text. */
+const HexColor = z.string().regex(/^#[0-9a-f]{6}$/);
+/**
+ * What the lecturer chooses in a style of their own. All the other colours
+ * are worked out from these (src/shared/theme/own.ts), so that text can
+ * always be read.
+ */
+export const OwnStyle = z.object({
+  ground: z.enum(['light', 'dark']),
+  /** The main colour. */
+  main: HexColor,
+  /** The colour to highlight with. */
+  accent: HexColor,
+  /** The typeface of titles and large numbers: without or with serifs. */
+  type: z.enum(['sans', 'serif']),
+});
+export type OwnStyle = z.infer<typeof OwnStyle>;
+
+/**
+ * The style of a project. `own` is kept when another style is chosen, so the
+ * lecturer can come back to it; 'egen' without it has the values an own style
+ * starts with (`OWN_START`).
+ */
+export const ProjectTheme = z.object({ style: ThemeStyle, own: OwnStyle.optional() });
+export type ProjectTheme = z.infer<typeof ProjectTheme>;
 
 /** Who made a picture or video, and on what terms it may be used. */
 export const Credit = z.object({
@@ -1000,10 +1030,10 @@ export const Project = z.object({
   }),
   /**
    * How the slides look: 'lys' and 'mork' are the neutral styles, light and
-   * dark, and 'ren' is USN's. Nothing else in the project depends on it.
-   * Projects from before format 21 all have USN's.
+   * dark, 'ren' is USN's, and 'egen' is the lecturer's own. Nothing else in
+   * the project depends on it. Projects from before format 21 all have USN's.
    */
-  theme: z.object({ style: ThemeStyle }),
+  theme: ProjectTheme,
   /**
    * The shape of the slides, chosen when the project is made: 'portrait'
    * for upright slides (9:16, a stage of 1080 x 1920). Absent: lying (16:9,

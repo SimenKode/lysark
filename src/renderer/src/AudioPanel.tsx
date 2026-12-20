@@ -126,6 +126,7 @@ function Track(props: TrackProps) {
   const spans = clipSpans(scene);
   const times = stepTimes(scene);
   const updateScene = useStore((s) => s.updateScene);
+  const { voice } = soundColors(project);
   const percent = (t: number): string =>
     `${(Math.max(0, Math.min(duration, t)) / duration) * 100}%`;
 
@@ -153,7 +154,7 @@ function Track(props: TrackProps) {
     g.clearRect(0, 0, width, height);
     const read = samplesOf(project);
     const middle = height / 2;
-    g.fillStyle = soundColors(project).voice;
+    g.fillStyle = voice;
     for (const { clip, start, end } of spans) {
       if (clip.kind !== 'sound') continue;
       const x0 = (start / duration) * width;
@@ -171,9 +172,11 @@ function Track(props: TrackProps) {
         g.fillRect(x0 + i, middle - h / 2, 1, h);
       }
     }
-    // `spans` is derived from scene.audio, which is what matters here.
+    // `spans` is derived from scene.audio, which is what matters here. Of the style only
+    // the colour of the voice matters: a colour that is dragged in an own style does not
+    // draw the sound anew.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, scene.audio, duration, props.loaded, project.assets, project.theme.style]);
+  }, [width, scene.audio, duration, props.loaded, project.assets, voice]);
 
   const timeAt = (clientX: number): number => {
     const rect = box.current!.getBoundingClientRect();

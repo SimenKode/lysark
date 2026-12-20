@@ -113,5 +113,7 @@ export function migrateProject(data: unknown, currentVersion: number): unknown {
     project.export = { keepScript: choices?.showScript !== false };
     project.version = 22;
   }
+  // 22 -> 23 only added things (a style of the lecturer's own).
+  if (project.version === 22) project.version = 23;
   return project;
 }

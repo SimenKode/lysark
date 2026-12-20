@@ -39,6 +39,7 @@ import {
   packProject,
   preview,
   refreshLogo,
+  refreshStartTheme,
   save,
   saveAs,
   showInFolder,
@@ -70,6 +71,11 @@ function isTextInput(el: Element | null): boolean {
   );
 }
 
+/** A field with nothing to undo in it: a choice, a tick or a colour in «Innstillinger». */
+function isChoice(el: Element | null): boolean {
+  return el instanceof HTMLInputElement && ['radio', 'checkbox', 'color'].includes(el.type);
+}
+
 /** Opens an HTML file, or a project folder from before. */
 function openFile({ path, kind }: RecentFile): Promise<void> {
   return kind === 'html' ? openHtmlFile(path) : openProject(path);
@@ -79,7 +85,7 @@ function openFile({ path, kind }: RecentFile): Promise<void> {
  * The first thing the lecturer meets: the HTML file is what is opened and
  * edited. PowerPoint and PDF are where a lecture can come from, once.
  */
-function Welcome() {
+function Welcome({ onSettings }: { onSettings: () => void }) {
   const [recent, setRecent] = useState<RecentFile[]>([]);
   useEffect(() => {
     void window.lysark.recentFiles().then(setRecent, () => setRecent([]));
@@ -104,6 +110,10 @@ function Welcome() {
           <button type="button" className="big with-icon" onClick={() => void newProject()}>
             <Icon name="newFile" />
             Ny forelesning
+          </button>
+          <button type="button" className="big with-icon" onClick={onSettings}>
+            <Icon name="settings" />
+            Innstillinger
           </button>
         </div>
         {recent.length > 0 && (
@@ -549,6 +559,7 @@ export function App() {
 
   useEffect(() => {
     void refreshLogo();
+    void refreshStartTheme();
     void window.lysark.initialFile().then((file) => {
       if (file && !useStore.getState().project) void openFile(file);
     });
@@ -608,7 +619,7 @@ export function App() {
         case 'undo':
         case 'redo':
           // In a text field, the field's own undo applies.
-          if (isTextInput(active)) document.execCommand(command);
+          if (isTextInput(active) && !isChoice(active)) document.execCommand(command);
           else if (command === 'undo') state.undo();
           else state.redo();
           return;
@@ -683,7 +694,7 @@ export function App() {
           </div>
         </div>
       ) : (
-        <Welcome />
+        <Welcome onSettings={() => setSettingsOpen(true)} />
       )}
       <NoticeBar />
       {report && (

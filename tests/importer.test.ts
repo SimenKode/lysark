@@ -420,7 +420,7 @@ describe('scenes', () => {
     expect(result.project.theme.style).toBe('lys');
     expect(codesOf(result, 0)).toEqual([]);
     expect(result.report.warnings).toEqual([]);
-    const usn = importPptx(buildPptx(spec), { fileName: 'a.pptx', style: 'ren' });
+    const usn = importPptx(buildPptx(spec), { fileName: 'a.pptx', theme: { style: 'ren' } });
     expect(usn.project.theme.style).toBe('ren');
     expect(usn.project.scenes.map((s) => s.showLogo)).toEqual([false, true, false]);
     expect(codesOf(usn, 0)).toEqual(['other']);

@@ -2,6 +2,7 @@
 // fonts, sizes or surface colours; it asks the theme.
 import { orientationOf, stageFor, type Orientation, type Stage } from '../format/constants';
 import {
+  type OwnStyle,
   type PaletteColor,
   type Project,
   type Scene,
@@ -21,7 +22,8 @@ import {
   type ThemeColors,
 } from './colors';
 import { allowedTextColors, isLargeText } from './contrast';
-import { isDarkSurface } from './palette';
+import { OWN_NAMES, OWN_START, contrast, difference, ownColors } from './own';
+import { isDarkSurface, rgbTriple } from './palette';
 
 export interface RoleStyle {
   font: 'title' | 'body';
@@ -40,6 +42,8 @@ export interface Theme {
    * Pictures do not change with the style, so neither does what is read on them.
    */
   onPicture?: ThemeColors;
+  /** In the lecturer's own style: the colour to highlight with, as the lecturer chose it. */
+  highlight?: string;
   /** What the colours are called in the interface. */
   colorNames: ColorNames;
   /** USN's logo and brand shapes are shown where a slide asks for them. */
@@ -162,9 +166,10 @@ function neutral(
 
 /** What the styles are called in the interface. */
 export const STYLE_NAMES: Record<ThemeStyle, string> = {
-  lys: 'Nøytral lys',
-  mork: 'Nøytral mørk',
-  ren: 'USN-stil',
+  lys: 'Lys',
+  mork: 'Mørk',
+  ren: 'USN',
+  egen: 'Egen stil',
 };
 
 const LIGHT_STYLE = {
@@ -179,7 +184,7 @@ const DARK_STYLE = {
   onPicture: NEUTRAL_LIGHT,
 } as const;
 
-const THEMES: Record<ThemeStyle, Record<Orientation, Theme>> = {
+const THEMES: Record<Exclude<ThemeStyle, 'egen'>, Record<Orientation, Theme>> = {
   ren: { landscape: THEME_REN, portrait: THEME_REN_UPRIGHT },
   lys: {
     landscape: neutral(THEME_REN, LIGHT_STYLE),
@@ -191,9 +196,58 @@ const THEMES: Record<ThemeStyle, Record<Orientation, Theme>> = {
   },
 };
 
+/**
+ * The lecturer's own style: a neutral style in the lecturer's colours. The
+ * slides that begin something have the main colour as their ground. With
+ * serifs, titles and large numbers are drawn as USN's are, and the rest in
+ * Liberation Sans: there is no bold Liberation Serif in the program, and what
+ * is bold in a text must be seen to be.
+ */
+function ownLook(base: Theme, own: OwnStyle, colors: Pick<Theme, 'colors' | 'onPicture'>): Theme {
+  const look: Theme = {
+    ...neutral(base, { id: 'egen', colorNames: OWN_NAMES[own.ground], ...colors }),
+    highlight: own.accent,
+    surfaces: { title: 'lilla', section: 'lilla', content: 'hvit', closing: 'lilla' },
+  };
+  return own.type === 'sans'
+    ? look
+    : { ...look, fonts: base.fonts, titleFit: base.titleFit, roles: base.roles };
+}
+
+/**
+ * The own styles that were used last, by their values: the same values give
+ * the same object, which is what those who ask go by to know that nothing has
+ * changed. A colour that is dragged makes many, so only a few are kept.
+ */
+const ownThemes = new Map<string, Record<Orientation, Theme>>();
+const OWN_KEPT = 12;
+
+function ownTheme(own: OwnStyle): Record<Orientation, Theme> {
+  const key = [own.ground, own.main, own.accent, own.type].join(' ');
+  let themes = ownThemes.get(key);
+  if (!themes) {
+    const light = ownColors({ ...own, ground: 'light' }).colors;
+    const colors =
+      own.ground === 'dark'
+        ? { colors: ownColors(own).colors, onPicture: light }
+        : { colors: light };
+    themes = {
+      landscape: ownLook(THEME_REN, own, colors),
+      portrait: ownLook(THEME_REN_UPRIGHT, own, colors),
+    };
+  }
+  // Last in the row is used last.
+  ownThemes.delete(key);
+  ownThemes.set(key, themes);
+  if (ownThemes.size > OWN_KEPT) ownThemes.delete(ownThemes.keys().next().value!);
+  return themes;
+}
+
 /** The theme of a project: its style, laid out for the shape of its slides. */
 export function getTheme(project: Pick<Project, 'theme' | 'orientation'>): Theme {
-  return THEMES[project.theme.style][orientationOf(project)];
+  const { style, own } = project.theme;
+  const themes = style === 'egen' ? ownTheme(own ?? OWN_START) : THEMES[style];
+  return themes[orientationOf(project)];
 }
 
 /**
@@ -206,6 +260,7 @@ export function themeVars(theme: Theme): Record<string, string> {
   const { area, line, text } = theme.colors;
   // Marks stand on pictures.
   const onPicture = (theme.onPicture ?? theme.colors).area;
+  const mark = markColors(theme, 'hvit');
   return {
     '--ls-point': onPicture.oransje,
     '--ls-edge': onPicture.indigo,
@@ -215,8 +270,11 @@ export function themeVars(theme: Theme): Record<string, string> {
     '--ls-box-rule': line.sort,
     '--ls-box-accent': text.lilla,
     '--ls-box-fill': area.lilla,
-    '--ls-box-mark': area.mediumSyregronn,
-    '--ls-box-shadow': theme.onPicture ? 'rgba(0, 0, 0, 0.6)' : 'rgba(20, 38, 58, 0.34)',
+    '--ls-box-mark': mark.field,
+    ...(theme.highlight ? { '--ls-box-mark-text': mark.text } : {}),
+    '--ls-box-shadow': theme.onPicture
+      ? 'rgba(0, 0, 0, 0.6)'
+      : `rgba(${rgbTriple(area.indigo)}, 0.34)`,
     '--ls-box-plate': theme.onPicture ? onPicture.hvit : 'transparent',
     '--ls-title-font': theme.fonts.title,
     '--ls-title-weight': String(theme.roles.title.weight),
@@ -264,11 +322,30 @@ export function defaultTextColor(
   return preference.find((c) => allowed.includes(c)) ?? allowed[0]!;
 }
 
-/** Colours of the brand's text marking on a surface: field and text. */
-export function markColors(surface: PaletteColor): { field: PaletteColor; text: PaletteColor } {
+/**
+ * The colours of marked text on a surface: the field, and the text on it. In
+ * a style of the lecturer's own the field is the colour to highlight with
+ * itself, dark ground or light: the text on it is dark or white, whichever
+ * can be read. Where such a field would not be seen (in a shape of that same
+ * colour) it is the weaker one.
+ */
+export function markColors(
+  theme: Pick<Theme, 'colors' | 'highlight'>,
+  surface: PaletteColor,
+): { field: string; text: string } {
+  const { area, text } = theme.colors;
+  const { highlight } = theme;
+  if (highlight) {
+    const seen = difference(highlight, area[surface]);
+    if (seen < 0.08 && difference(area.mediumSyregronn, area[surface]) > seen) {
+      return { field: area.mediumSyregronn, text: text.sort };
+    }
+    const readable = [NEUTRAL_LIGHT.text.sort, '#ffffff', '#000000'];
+    return { field: highlight, text: readable.find((c) => contrast(highlight, c) >= 4.5)! };
+  }
   return surface === 'lilla' || surface === 'indigo' || surface === 'sort'
-    ? { field: 'syregronn', text: 'indigo' }
-    : { field: 'mediumSyregronn', text: 'sort' };
+    ? { field: area.syregronn, text: text.indigo }
+    : { field: area.mediumSyregronn, text: text.sort };
 }
 
 /** Left and right edge of each of the grid's columns, in stage pixels. */

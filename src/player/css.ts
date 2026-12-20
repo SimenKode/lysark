@@ -2,9 +2,8 @@
 // the project's style. In USN's style they are from USN's palette and follow
 // the manual's contrast table; interactive elements are rounded, as the
 // manual asks.
-import type { ThemeStyle } from '../shared/format/schema';
-import { NEUTRAL_DARK, NEUTRAL_LIGHT } from '../shared/theme/colors';
-import { PALETTE } from '../shared/theme/palette';
+import { contrast } from '../shared/theme/own';
+import { PALETTE, rgbTriple } from '../shared/theme/palette';
 import { roundScrollCss } from '../shared/render/css';
 import type { Theme } from '../shared/theme/theme';
 
@@ -33,49 +32,56 @@ interface PlayerColors {
   shade: string;
 }
 
-const light = (c: typeof PALETTE, shade: string): PlayerColors => ({
-  frame: c.indigo,
-  onFrame: c.hvit,
-  onFrameHover: c.lysIndigo,
-  panel: c.hvit,
-  text: c.sort,
-  accent: c.lilla,
-  fill: c.lilla,
-  chapter: c.indigo,
-  hover: c.lysIndigo,
-  focus: c.syregronn,
-  done: c.syregronn,
-  rest: c.mediumIndigo,
-  shade,
-});
-
-const COLORS: Record<ThemeStyle, PlayerColors> = {
-  ren: light(PALETTE, '47, 11, 99'),
-  lys: light(NEUTRAL_LIGHT.area, '20, 38, 58'),
-  mork: {
-    frame: '#070b10',
-    onFrame: NEUTRAL_DARK.text.sort,
-    onFrameHover: NEUTRAL_DARK.text.mediumIndigo,
-    panel: NEUTRAL_DARK.area.hvit,
-    text: NEUTRAL_DARK.text.sort,
-    accent: NEUTRAL_DARK.text.lilla,
-    fill: NEUTRAL_DARK.area.lilla,
-    chapter: NEUTRAL_DARK.text.lilla,
-    hover: NEUTRAL_DARK.area.lysIndigo,
-    focus: NEUTRAL_DARK.text.oransje,
-    done: NEUTRAL_DARK.text.lilla,
-    rest: NEUTRAL_DARK.area.sort,
-    shade: '3, 6, 10',
-  },
-};
+function playerColors(theme: Theme): PlayerColors {
+  const { area, text } = theme.colors;
+  if (theme.onPicture) {
+    // A dark style.
+    return {
+      frame: '#070b10',
+      onFrame: text.sort,
+      onFrameHover: text.mediumIndigo,
+      panel: area.hvit,
+      text: text.sort,
+      accent: text.lilla,
+      fill: area.lilla,
+      chapter: text.lilla,
+      hover: area.lysIndigo,
+      focus: text.oransje,
+      done: text.lilla,
+      rest: area.sort,
+      shade: '3, 6, 10',
+    };
+  }
+  // In a style of the lecturer's own, what is to be noticed in the bar has the
+  // colour the lecturer highlights with. The rest of the line is one it can be
+  // told from; where there is none, how far one has come is white.
+  const notice = theme.id === 'egen' ? area.oransje : area.syregronn;
+  const told = (rest: string): boolean => theme.id !== 'egen' || contrast(notice, rest) >= 1.6;
+  const rest = [area.mediumIndigo, area.mediumLilla].find(told);
+  return {
+    frame: area.indigo,
+    onFrame: area.hvit,
+    onFrameHover: area.lysIndigo,
+    panel: area.hvit,
+    text: text.sort,
+    accent: text.lilla,
+    fill: area.lilla,
+    chapter: text.indigo,
+    hover: area.lysIndigo,
+    focus: notice,
+    done: rest ? notice : area.hvit,
+    rest: rest ?? area.mediumIndigo,
+    shade: rgbTriple(area.indigo),
+  };
+}
 
 /** The colour round the slide: a window that opens on the player has it from the start. */
-export function playerFrame(style: ThemeStyle): string {
-  return COLORS[style].frame;
+export function playerFrame(theme: Theme): string {
+  return playerColors(theme).frame;
 }
 
 export function playerCss(theme: Theme): string {
-  const C = COLORS[theme.id];
+  const C = playerColors(theme);
   const { title } = theme.roles;
   const heading = (rem: number): string => `${Number((rem * theme.titleFit).toFixed(2))}rem`;
   return `

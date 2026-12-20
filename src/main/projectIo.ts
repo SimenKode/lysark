@@ -26,7 +26,7 @@ import {
   type Asset,
   type Orientation,
   type Project,
-  type ThemeStyle,
+  type ProjectTheme,
 } from '../shared/format/schema';
 import { importHtml, type HtmlImport } from '../importer/html';
 import { importPptx, layOutFrontScenes, type ImportReport } from '../importer/pptx';
@@ -123,11 +123,11 @@ function prepareFolder(dir: string): void {
 export function createProject(
   dir: string,
   orientation: Orientation = 'landscape',
-  style?: ThemeStyle,
+  theme?: ProjectTheme,
   title: string = basename(dir),
 ): Project {
   prepareFolder(dir);
-  const project = newProject(title, style);
+  const project = newProject(title, theme);
   if (orientation === 'portrait') project.orientation = 'portrait';
   writeProjectFile(dir, project);
   return project;
@@ -157,10 +157,10 @@ export function importPptxToFolder(
   pptxPath: string,
   dir: string,
   orientation: Orientation = 'landscape',
-  style?: ThemeStyle,
+  theme?: ProjectTheme,
 ): { project: Project; report: ImportReport } {
   const bytes = new Uint8Array(readFileSync(pptxPath));
-  const result = importPptx(bytes, { fileName: basename(pptxPath), orientation, style });
+  const result = importPptx(bytes, { fileName: basename(pptxPath), orientation, theme });
   layOutFrontScenes(result.project);
   prepareFolder(dir);
   for (const media of result.media) {

@@ -32,8 +32,9 @@ import type {
   PptxPdf,
   TidyResult,
 } from '../shared/api';
-import { ThemeStyle, type Project } from '../shared/format/schema';
+import { ProjectTheme, type Project } from '../shared/format/schema';
 import { orientationOf, type Orientation } from '../shared/format/constants';
+import { getTheme } from '../shared/theme/theme';
 import { webPictureUrl } from '../shared/api';
 import { FETCHED_PICTURE_LIMIT_BYTES, PDF_LIMIT_BYTES } from '../shared/limits';
 import { extensionForMime, type CommonsHit } from './commons';
@@ -109,6 +110,8 @@ import {
   rememberRecent,
   setClosingAnimation,
   setLogosFromFolder,
+  setStartTheme,
+  startTheme,
 } from './settings';
 
 const APP_NAME = 'Lysark';
@@ -719,14 +722,14 @@ function registerHandlers(): void {
     return newFile ? { name: basename(newFile) } : null;
   });
 
-  handle('lysark:new', (orientation: Orientation, style: ThemeStyle): OpenedProject | null => {
+  handle('lysark:new', (orientation: Orientation, theme: ProjectTheme): OpenedProject | null => {
     const file = newFile;
     newFile = null;
     if (!file) return null;
     const shape = orientation === 'portrait' ? 'portrait' : 'landscape';
     const dir = newWorkFolder(file);
     const title = basename(file, extname(file));
-    return begun(dir, createProject(dir, shape, ThemeStyle.parse(style), title), file);
+    return begun(dir, createProject(dir, shape, ProjectTheme.parse(theme), title), file);
   });
 
   handle('lysark:open', async (dir?: string): Promise<OpenedProject | null> => {
@@ -806,7 +809,7 @@ function registerHandlers(): void {
 
   handle(
     'lysark:import',
-    async (orientation: Orientation, style: ThemeStyle): Promise<ImportedProject | null> => {
+    async (orientation: Orientation, theme: ProjectTheme): Promise<ImportedProject | null> => {
       if (!mainWindow) return null;
       const source = pptxSource;
       if (!source) throw new Error('Ingen PowerPoint-fil er valgt.');
@@ -817,7 +820,7 @@ function registerHandlers(): void {
         source,
         dir,
         orientation === 'portrait' ? 'portrait' : 'landscape',
-        ThemeStyle.parse(style),
+        ProjectTheme.parse(theme),
       );
       // USN's closing animation on the last slide plays by itself from now on.
       const adopted = adoptClosingAnimation(dir, imported.project);
@@ -1222,6 +1225,9 @@ function registerHandlers(): void {
         },
       });
       const shape = orientationOf(project);
+      const frame = playerFrame(getTheme(project));
+      // A window that is open from before gets the colour of the style as it is now.
+      if (previewWindow && !previewWindow.isDestroyed()) previewWindow.setBackgroundColor(frame);
       if (previewWindow && !previewWindow.isDestroyed() && previewShape !== shape) {
         // Another shape of slide than the window was made for: it takes the new shape.
         const size = previewSize(shape);
@@ -1234,7 +1240,7 @@ function registerHandlers(): void {
           show: !HIDDEN,
           title: `Forhåndsvisning – ${APP_NAME}`,
           autoHideMenuBar: true,
-          backgroundColor: playerFrame(project.theme.style),
+          backgroundColor: frame,
           webPreferences: {
             contextIsolation: true,
             sandbox: true,
@@ -1271,6 +1277,8 @@ function registerHandlers(): void {
   );
 
   handle('lysark:recent', (): RecentFile[] => recentFiles());
+  handle('lysark:start-theme', (): ProjectTheme => startTheme());
+  handle('lysark:set-start-theme', (theme: ProjectTheme): void => setStartTheme(theme));
   handle('lysark:logo-status', (): LogoStatus => logoStatus());
 
   handle('lysark:choose-logo-folder', async (): Promise<LogoStatus> => {

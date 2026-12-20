@@ -5,14 +5,18 @@ import {
   cancelPdfImport,
   chooseClosingAnimation,
   chooseLogoFolder,
+  chooseStartTheme,
   clearClosingAnimation,
   clearLogos,
+  keepStartTheme,
   nameOf,
 } from './actions';
 import type { Orientation } from '../../shared/format/constants';
-import { DEFAULT_STYLE, THEME_STYLES, type ThemeStyle } from '../../shared/format/schema';
+import { DEFAULT_STYLE, type ThemeStyle } from '../../shared/format/schema';
 import { slideNumbers } from '../../shared/layout/slides';
-import { STYLE_NAMES, getTheme } from '../../shared/theme/theme';
+import { OWN_START } from '../../shared/theme/own';
+import { getTheme } from '../../shared/theme/theme';
+import { OwnStyleEditor, StyleOptions, sameLook } from './StyleChoice';
 import { useStore, type ImportLook, type LookChoice, type LookRequest } from './store';
 
 function Dialog(props: {
@@ -173,56 +177,20 @@ const SHAPES: Record<Orientation, { name: string; text: string; why: string }> =
   },
 };
 
-/** The styles a project can have, in the lecturer's words. */
-const STYLES: Record<ThemeStyle, string> = {
-  lys: 'Blått og grått på hvit bunn. God i lyse rom og på papir.',
-  mork: 'De samme fargene på mørk bunn. God i mørke rom og på skjerm.',
-  ren: 'USNs farger og skrifter, med USNs logo og former.',
-};
-
-/** The styles to choose between. One that cannot be had is there, and says why. */
-function StyleOptions(props: {
-  group: string;
-  value: ThemeStyle;
-  onChange: (style: ThemeStyle) => void;
-  notDark?: string;
-}) {
-  return (
-    <div className="look-row">
-      {THEME_STYLES.map((style) => {
-        const why = style === 'mork' ? props.notDark : undefined;
-        return (
-          <label key={style} className={`look-option${why ? ' is-off' : ''}`}>
-            <input
-              type="radio"
-              name={props.group}
-              checked={props.value === style}
-              disabled={!!why}
-              onChange={() => props.onChange(style)}
-            />
-            <span>
-              <strong>{STYLE_NAMES[style]}</strong>
-              <span>{why ?? STYLES[style]}</span>
-            </span>
-          </label>
-        );
-      })}
-    </div>
-  );
-}
-
 /**
  * Asks how the slides of a file that is being imported are to look, and
  * which style and shape they are to have; for a new, empty project only the
- * style and the shape. All the choices are free. The style is neutral light
- * until the lecturer says otherwise. The shape the pages of the file have is
- * recommended, and chosen until the lecturer says otherwise; a new project
- * is lying until he says otherwise.
+ * style and the shape. All the choices are free. The style is the one new
+ * lectures begin with (in «Innstillinger»), until the lecturer says
+ * otherwise. The shape the pages of the file have is recommended, and chosen
+ * until the lecturer says otherwise; a new project is lying until then.
  */
 export function LookDialog({ request }: { request: LookRequest }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [look, setLook] = useState<ImportLook>('keep');
-  const [wanted, setStyle] = useState<ThemeStyle>(DEFAULT_STYLE);
+  const start = useStore((s) => s.startTheme);
+  const own = start.own ?? OWN_START;
+  const [wanted, setStyle] = useState<ThemeStyle>(start.style);
   const [shape, setShape] = useState<Orientation>(request.recommended ?? 'landscape');
   useEffect(() => {
     const dialog = ref.current;
@@ -235,20 +203,23 @@ export function LookDialog({ request }: { request: LookRequest }) {
   const kind = request.kind;
   // Pages that keep their look are light where they are light: text on them cannot be.
   const keeps = kind !== 'new' && look === 'keep';
-  const style = keeps && wanted === 'mork' ? DEFAULT_STYLE : wanted;
+  const dark = getTheme({ theme: { style: wanted, own } }).onPicture !== undefined;
+  const style = keeps && dark ? DEFAULT_STYLE : wanted;
   const styles = (
     <fieldset className="look-choice">
       <legend className="look-question">Hvilken stil skal de ha?</legend>
       {keeps && (
         <p className="look-why">
-          Stilen gir teksten og nye lysark skrift og farger. Er fila laget i USNs mal, passer
-          USN-stil best.
+          Stilen gir teksten og nye lysark skrift og farger. Er fila laget i USNs mal, passer stilen
+          «USN» best.
         </p>
       )}
       <StyleOptions
         group="import-style"
         value={style}
+        own={own}
         onChange={setStyle}
+        aboutOwn="Farger og skrift velger du under «Innstillinger»."
         {...(keeps ? { notDark: 'Kan ikke velges når lysarkene beholder utseendet.' } : {})}
       />
     </fieldset>
@@ -327,7 +298,13 @@ export function LookDialog({ request }: { request: LookRequest }) {
         <button
           type="button"
           className="strong"
-          onClick={() => answer({ look, style, orientation: shape })}
+          onClick={() =>
+            answer({
+              look,
+              theme: style === 'egen' ? { style, own } : { style },
+              orientation: shape,
+            })
+          }
         >
           {kind === 'new' ? 'Lag forelesningen' : 'Importer'}
         </button>
@@ -397,7 +374,13 @@ function listed(numbers: number[]): string {
 function StyleChoice() {
   const project = useStore((s) => s.project)!;
   const update = useStore((s) => s.update);
+  const start = useStore((s) => s.startTheme);
   const { style } = project.theme;
+  // Chosen for the first time, an own style is the one the lecturer has made for new lectures.
+  const own = project.theme.own ?? (style === 'egen' ? OWN_START : (start.own ?? OWN_START));
+  const theme = style === 'egen' ? { style, own } : { style };
+  const starts = sameLook(theme, start);
+  const [told, setTold] = useState(false);
   const numbers = slideNumbers(project.scenes);
   const playsClosing = project.scenes.flatMap((scene, i) =>
     scene.closingAnimation && !scene.repeat ? [numbers[i]!] : [],
@@ -408,12 +391,47 @@ function StyleChoice() {
       <StyleOptions
         group="project-style"
         value={style}
-        onChange={(choice) =>
+        own={own}
+        onChange={(choice) => {
+          setTold(false);
           update((d) => {
             d.theme.style = choice;
-          })
-        }
+            if (choice === 'egen') d.theme.own = own;
+          });
+        }}
       />
+      {style === 'egen' && (
+        <OwnStyleEditor
+          own={own}
+          onChange={(next, hold) => {
+            setTold(false);
+            update(
+              (d) => {
+                d.theme.own = next;
+              },
+              hold,
+              hold !== undefined,
+            );
+          }}
+        />
+      )}
+      <div className="style-start">
+        {!starts && (
+          <button
+            type="button"
+            onClick={() => {
+              // An own style that is not the one in use here is left as it is for new lectures.
+              chooseStartTheme({ ...start, ...theme });
+              setTold(true);
+            }}
+          >
+            Bruk denne stilen på nye forelesninger
+          </button>
+        )}
+        <span className="ok" role="status">
+          {starts && told && 'Nye forelesninger begynner med denne stilen fra nå av.'}
+        </span>
+      </div>
       <p className="hint">
         Du kan bytte når du vil. Innholdet og plasseringen blir som før. Bilder endrer seg ikke.
         Lysark som har beholdt utseendet fra en fil, har som regel bakgrunnen som bilde, og den blir
@@ -426,6 +444,40 @@ function StyleChoice() {
         </p>
       )}
     </fieldset>
+  );
+}
+
+/** The style new lectures and imports begin with. */
+function StartStyle() {
+  const start = useStore((s) => s.startTheme);
+  const own = start.own ?? OWN_START;
+  // What was chosen last is written down also when the dialog is closed at once.
+  useEffect(() => keepStartTheme, []);
+  return (
+    <section>
+      <h3>Nye forelesninger</h3>
+      <fieldset className="look-choice style-choice">
+        <legend className="field-label">Stil på lysarkene</legend>
+        <StyleOptions
+          group="start-style"
+          value={start.style}
+          own={own}
+          onChange={(style) =>
+            chooseStartTheme(style === 'egen' ? { style, own } : { ...start, style })
+          }
+        />
+        {start.style === 'egen' && (
+          <OwnStyleEditor
+            own={own}
+            onChange={(next) => chooseStartTheme({ style: 'egen', own: next })}
+          />
+        )}
+        <p className="hint">
+          Nye forelesninger begynner med denne stilen, også de du importerer fra PowerPoint og PDF.
+          Du kan velge en annen når du lager dem, og bytte når som helst.
+        </p>
+      </fieldset>
+    </section>
   );
 }
 
@@ -496,6 +548,7 @@ export function SettingsDialog(props: { onClose: () => void }) {
           </p>
         </section>
       )}
+      {!project && <StartStyle />}
       {usesUsn && (
         <>
           <section>

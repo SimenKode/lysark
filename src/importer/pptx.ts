@@ -6,8 +6,8 @@ import type {
   ImportWarning,
   Orientation,
   Project,
+  ProjectTheme,
   Scene,
-  ThemeStyle,
 } from '../shared/format/schema';
 import { fitToGrid } from '../shared/layout/fitToGrid';
 import { getTheme } from '../shared/theme/theme';
@@ -118,14 +118,14 @@ export function importPptx(
     /** The shape of the project's slides; lying when not given. */
     orientation?: Orientation;
     /** The style they are made over into; a new project's when not given. */
-    style?: ThemeStyle;
+    theme?: ProjectTheme;
   },
 ): ImportResult {
   const deck = new Deck(bytes, options.orientation);
   const corePart = deck.pkg.relatedPart('', '/metadata/core-properties') ?? 'docProps/core.xml';
   const project = newProject(
     documentTitle(deck.pkg.xml(corePart)) ?? titleFromFileName(options.fileName),
-    options.style,
+    options.theme,
   );
   if (options.orientation === 'portrait') project.orientation = 'portrait';
 

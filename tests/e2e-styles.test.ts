@@ -183,11 +183,11 @@ describe.skipIf(!built)('the styles, end to end', () => {
     expect(await panel.getByLabel(/^Vis profilformene/).count()).toBe(1);
   });
 
-  it('changes the whole lecture to «Nøytral mørk» in the settings, and moves nothing', async () => {
+  it('changes the whole lecture to «Mørk» in the settings, and moves nothing', async () => {
     await page.locator('.scene-item').nth(1).click();
     const before = await places();
     expect(before.length).toBe(6);
-    await choose(/^Nøytral mørk/, 's1-innstillinger');
+    await choose(/^Mørk/, 's1-innstillinger');
     await expect
       .poll(() => ground(page, '.stage-inner .ls-scene'))
       .toBe(rgb(NEUTRAL_DARK.area.hvit));
@@ -308,24 +308,24 @@ describe.skipIf(!built)('the styles, end to end', () => {
     await page.locator('.topbar-actions').getByRole('button', { name: 'Innstillinger' }).click();
     const dialog = page.locator('dialog.dialog');
     expect(await dialog.getByRole('heading', { name: 'USNs logo' }).count()).toBe(0);
-    await dialog.getByRole('radio', { name: /^USN-stil/ }).check();
+    await dialog.getByRole('radio', { name: /^USN/ }).check();
     expect(await dialog.getByRole('heading', { name: 'USNs logo' }).count()).toBe(1);
-    await dialog.getByRole('radio', { name: /^Nøytral mørk/ }).check();
+    await dialog.getByRole('radio', { name: /^Mørk/ }).check();
     expect(await dialog.getByRole('heading', { name: 'USNs logo' }).count()).toBe(0);
     await dialog.getByRole('button', { name: 'Lukk' }).click();
     await dialog.waitFor({ state: 'detached' });
   });
 
-  it('changes to «Nøytral lys», and back to USN’s style as it was', async () => {
+  it('changes to «Lys», and back to USN’s style as it was', async () => {
     await page.locator('.scene-item').nth(1).click();
     const before = await places();
-    await choose(/^Nøytral lys/);
+    await choose(/^Lys/);
     await expect
       .poll(() => ground(page, '.stage-inner .ls-scene'))
       .toBe(rgb(NEUTRAL_LIGHT.area.hvit));
     expect(await places()).toEqual(before);
     await shot(page, 's5-lys');
-    await choose(/^USN-stil/);
+    await choose(/^USN/);
     await expect.poll(() => ground(page, '.stage-inner .ls-scene')).toBe(rgb(PALETTE.lysBeige));
     expect(await places()).toEqual(before);
     await page.locator('.scene-item').first().click();
