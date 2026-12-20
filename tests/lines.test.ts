@@ -107,7 +107,17 @@ describe('the path of a line', () => {
     // A point between whole pixels stays where it is: the box is in whole pixels round it.
     const odd = line('m', [10.5, 20.25], [50, 80], [90.75, 20]);
     expect(odd.box).toEqual({ x: 10, y: 20, w: 81, h: 60, rotation: 0 });
-    linePath(odd).forEach((p, i) => close(p, [{ x: 10.5, y: 20.25 }, { x: 50, y: 80 }, { x: 90.75, y: 20 }][i]!, 1e-3));
+    linePath(odd).forEach((p, i) =>
+      close(
+        p,
+        [
+          { x: 10.5, y: 20.25 },
+          { x: 50, y: 80 },
+          { x: 90.75, y: 20 },
+        ][i]!,
+        1e-3,
+      ),
+    );
   });
 
   it('gets a point where it is double-clicked, loses it again, and is straightened', () => {
@@ -220,7 +230,10 @@ function edgeToward(el: ShapeElement, p: { x: number; y: number }): { x: number;
   const my = el.box.y + el.box.h / 2;
   const dx = p.x - mx;
   const dy = p.y - my;
-  const k = Math.min((el.box.w / 2 + LINE_GAP) / Math.abs(dx), (el.box.h / 2 + LINE_GAP) / Math.abs(dy));
+  const k = Math.min(
+    (el.box.w / 2 + LINE_GAP) / Math.abs(dx),
+    (el.box.h / 2 + LINE_GAP) / Math.abs(dy),
+  );
   return { x: mx + dx * k, y: my + dy * k };
 }
 
@@ -272,7 +285,9 @@ describe('an end fastened to another line', () => {
     // Written into the file all the same, the end that closes the ring is let go.
     fastenEnd(one, 'end', { at: 'three', along: 0 });
     followFigures(scene);
-    const fastened = [one, two, three].filter((el) => el.endAt !== undefined || el.startAt !== undefined);
+    const fastened = [one, two, three].filter(
+      (el) => el.endAt !== undefined || el.startAt !== undefined,
+    );
     expect(fastened).toHaveLength(2);
     // The ring was broken where it closed: TWO is no longer fastened to ONE.
     expect(two.startAt).toBeUndefined();
@@ -375,10 +390,17 @@ describe('snapping an end or a point that is dragged', () => {
     const snap = snapPathPoint(scene, 'l', linePath(el), 1, { x: 106, y: 296 }, { reach });
     expect(snap.point).toEqual({ x: 100, y: 300 });
     expect(snap.guides).toHaveLength(2);
-    const grid = snapPathPoint(scene, 'l', linePath(el), 1, { x: 207, y: 203 }, {
-      reach,
-      grid: { x: [200], y: [210] },
-    });
+    const grid = snapPathPoint(
+      scene,
+      'l',
+      linePath(el),
+      1,
+      { x: 207, y: 203 },
+      {
+        reach,
+        grid: { x: [200], y: [210] },
+      },
+    );
     expect(grid.point).toEqual({ x: 200, y: 210 });
     expect(grid.grid).toEqual({ x: 200, y: 210 });
   });
@@ -409,7 +431,9 @@ describe('copies of lines', () => {
     expect(alone.endAlong).toBeUndefined();
     // A copy of the slide maps them too.
     const slideCopy = cloneScene(scene);
-    const t = slideCopy.elements.find((el) => el.type === 'shape' && el.endAlong === 0.5) as ShapeElement;
+    const t = slideCopy.elements.find(
+      (el) => el.type === 'shape' && el.endAlong === 0.5,
+    ) as ShapeElement;
     expect(slideCopy.elements.some((el) => el.id === t.endAt)).toBe(true);
     expect(followFigures(slideCopy)).toBe(false);
   });
@@ -424,11 +448,16 @@ describe('copies of lines', () => {
     followFigures(scene);
     groupElements(scene, ['a', 'b', 'c', main.id, 't'], newId);
     const fetched = fetchFigure(scene, figuresOn(scene)[0]!, newId)!;
-    const copy = fetched.elements.find((el) => el.type === 'shape' && el.endAlong === 0.5) as ShapeElement;
+    const copy = fetched.elements.find(
+      (el) => el.type === 'shape' && el.endAlong === 0.5,
+    ) as ShapeElement;
     expect(fetched.elements.some((el) => el.id === copy.endAt)).toBe(true);
     const steps: Step[] = [];
     stepPerPart(scene, shape(scene, 'a').group!, (targets) => {
-      const made: Step = { id: newId(), actions: targets.map((target) => ({ target, effect: 'fade', duration: 0.4 })) };
+      const made: Step = {
+        id: newId(),
+        actions: targets.map((target) => ({ target, effect: 'fade', duration: 0.4 })),
+      };
       steps.push(made);
       return made;
     });
@@ -483,7 +512,9 @@ describe('a bent line, drawn and stored', () => {
     // A straight line is drawn as before.
     const straight = newScene('content', 'B');
     straight.elements.push(line('s', [100, 100], [300, 200]));
-    expect(renderScene(context(), straight).querySelector('[data-el="s"] svg > line')).not.toBeNull();
+    expect(
+      renderScene(context(), straight).querySelector('[data-el="s"] svg > line'),
+    ).not.toBeNull();
   });
 
   it('is read back as it was written, and older projects are still read', () => {
@@ -503,7 +534,7 @@ describe('a bent line, drawn and stored', () => {
     const old = JSON.parse(JSON.stringify(newProject('A'))) as { version: number };
     old.version = 19;
     expect(parseProject(old).version).toBe(FORMAT_VERSION);
-    expect(FORMAT_VERSION).toBe(20);
+    expect(FORMAT_VERSION).toBe(21);
     // A straight line from before keeps its diagonal.
     const straight = line('s', [300, 100], [100, 200]);
     setLineEnds(straight, { x: 300, y: 100 }, { x: 100, y: 200 });

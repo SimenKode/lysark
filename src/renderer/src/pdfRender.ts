@@ -31,8 +31,8 @@ import openJpegUrl from 'pdfjs-dist/wasm/openjpeg.wasm?url';
 import type { AddedMedia } from '../../shared/api';
 import { stageFor, type Orientation } from '../../shared/format/constants';
 import { recommendShape, type PageSize } from '../../importer/shape';
-import type { Project } from '../../shared/format/schema';
-import { THEME_REN } from '../../shared/theme/theme';
+import { DEFAULT_STYLE, type Project, type ThemeStyle } from '../../shared/format/schema';
+import { THEME_REN, getTheme } from '../../shared/theme/theme';
 import {
   FontFit,
   OP_OTHER,
@@ -148,6 +148,8 @@ export interface PdfImportSteps {
   look?: PdfLook;
   /** The shape of the project's slides; lying when absent. */
   orientation?: Orientation;
+  /** The style of the project, which decides what colours text can have; a new project's when absent. */
+  style?: ThemeStyle;
 }
 
 // ---------- Canvases ----------
@@ -716,6 +718,7 @@ async function importPage(state: ImportState, number: number): Promise<PdfPage> 
       state.fit,
       commonColor(wholeImage),
       fit.box.w >= stage.width - 1 && fit.box.h >= stage.height - 1,
+      getTheme({ theme: { style: state.steps.style ?? DEFAULT_STYLE } }),
     );
     if (plan.texts.length === 0 && plan.kept.length === 0) return wholePage('no-text');
 
@@ -1222,6 +1225,7 @@ export async function importPdfPages(
       chapters,
       steps.look,
       steps.orientation,
+      steps.style,
     );
   } finally {
     await task.destroy().catch(() => undefined);

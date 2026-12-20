@@ -19,8 +19,10 @@ import {
   type Scene,
   type Surface,
   type TextElement,
+  type ThemeStyle,
 } from '../shared/format/schema';
 import { isAllowedTextColor, isLargeText } from '../shared/theme/contrast';
+import type { ColorSet } from '../shared/theme/colors';
 import { PALETTE } from '../shared/theme/palette';
 import { THEME_REN, defaultTextColor, getTheme, logoArea, type Theme } from '../shared/theme/theme';
 
@@ -1499,7 +1501,11 @@ export function contrast(a: string, b: string): number {
  * far from all of the palette's becomes black or white too, whichever is
  * closer, and `exact` is then false.
  */
-export function paletteTextColor(hex: string): { color: PaletteColor; exact: boolean } {
+export function paletteTextColor(
+  hex: string,
+  /** What the colours of the palette look like as text, in the style of the project. */
+  colors: ColorSet = PALETTE,
+): { color: PaletteColor; exact: boolean } {
   const [r, g, b] = rgbOf(hex);
   const grey = Math.max(r, g, b) - Math.min(r, g, b) < 36;
   const plain: PaletteColor = luminance(hex) > 0.4 ? 'hvit' : 'sort';
@@ -1507,7 +1513,7 @@ export function paletteTextColor(hex: string): { color: PaletteColor; exact: boo
   let best: PaletteColor = plain;
   let distance = Infinity;
   for (const name of Object.keys(PALETTE) as PaletteColor[]) {
-    const d = colorDistance(hex, PALETTE[name]);
+    const d = colorDistance(hex, colors[name]);
     if (d < distance) {
       distance = d;
       best = name;
@@ -1545,8 +1551,9 @@ export interface TextPlan {
  * Turns the pieces of text of a page into text elements. `pageColor` is
  * the colour most of the page has.
  *
- * Text can have the palette's colours only, and only those the contrast
- * table allows on the scene's surface. The page keeps its look, so the
+ * Text can have the palette's colours only, as they look in the project's
+ * style (`theme`), and only those the contrast table allows on the scene's
+ * surface. The page keeps its look, so the
  * surface is chosen to allow the colours the text has: a page where most
  * of the text is white gets a dark surface, which the picture of the page
  * covers anyway (`fillsStage`: the page covers the whole stage).
@@ -1560,7 +1567,10 @@ export function planText(
   fit: FontFit,
   pageColor = '#ffffff',
   fillsStage = true,
+  theme: Theme = THEME_REN,
 ): TextPlan {
+  // The page is a picture, and what stands on a picture has the light colours of a dark style.
+  const { area, text: ink } = theme.onPicture ?? theme.colors;
   // The spaces between words show nothing themselves, but say where words part.
   const shown = pieces.filter((p) => p.str !== '' && (p.color !== undefined || !p.str.trim()));
   const tiny: TextPlan['tiny'] = [];
@@ -1644,7 +1654,7 @@ export function planText(
   // The surface that lets most of the text keep its colour.
   const size = (d: TextDraft): number => d.element.fontSize ?? THEME_REN.roles.body.size;
   const colorOn = (d: TextDraft, surface: Surface): { color: PaletteColor; kept: boolean } => {
-    const wanted = paletteTextColor(d.color);
+    const wanted = paletteTextColor(d.color, ink);
     const large = isLargeText(size(d), d.bold);
     if (isAllowedTextColor(wanted.color, surface, large)) {
       return { color: wanted.color, kept: wanted.exact };
@@ -1652,10 +1662,10 @@ export function planText(
     return { color: defaultTextColor(THEME_REN, surface, d.element.role, size(d)), kept: false };
   };
   const shows = (d: TextDraft, color: PaletteColor): boolean =>
-    contrast(PALETTE[color], d.behind) >= Math.min(3, 0.9 * contrast(d.color, d.behind));
+    contrast(ink[color], d.behind) >= Math.min(3, 0.9 * contrast(d.color, d.behind));
   // A surface unlike the page is chosen only when it lets much more of the
   // text keep its colour, and only when the picture of the page covers it.
-  const like = (candidate: Surface): boolean => colorDistance(PALETTE[candidate], pageColor) <= 80;
+  const like = (candidate: Surface): boolean => colorDistance(area[candidate], pageColor) <= 80;
   const allChars = free.reduce((sum, d) => sum + d.chars, 0);
   let surface: Surface = 'hvit';
   let best = -Infinity;
@@ -1667,7 +1677,7 @@ export function planText(
       if (shows(d, got.color)) score += d.chars * (got.kept ? 1 : 0.5);
     }
     // Between surfaces that serve the text equally, the one most like the page.
-    score -= colorDistance(PALETTE[candidate], pageColor) / 1000;
+    score -= colorDistance(area[candidate], pageColor) / 1000;
     if (score > best) {
       best = score;
       surface = candidate;
@@ -1686,7 +1696,7 @@ export function planText(
       kept.push({ area: d.area, text: d.text, why: 'color' });
       continue;
     }
-    if (!got.kept && colorDistance(PALETTE[got.color], d.color) > 125) {
+    if (!got.kept && colorDistance(ink[got.color], d.color) > 125) {
       // The text cannot keep its colour. On the page's own ground it is
       // set in the colour it can have; on a field of another colour (a
       // label on a coloured sign, say) it was made to go with that field,
@@ -1971,8 +1981,10 @@ export function pdfProject(
   look: PdfLook = 'keep',
   /** The shape of the project's slides; the pages were fitted to its stage. */
   orientation: Orientation = 'landscape',
+  /** The style of the project; a new project's when not given. */
+  style?: ThemeStyle,
 ): Project {
-  const project = newProject(title);
+  const project = newProject(title, style);
   if (orientation === 'portrait') project.orientation = 'portrait';
   const theme = getTheme(project);
   for (const page of pages) {

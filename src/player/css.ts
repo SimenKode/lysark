@@ -1,16 +1,85 @@
-// Styles for the player's own interface (not the scenes). Colours are from
-// USN's palette and follow the manual's contrast table; interactive
-// elements are rounded, as the manual asks.
-import { PALETTE as C } from '../shared/theme/palette';
+// Styles for the player's own interface (not the scenes), in the colours of
+// the project's style. In USN's style they are from USN's palette and follow
+// the manual's contrast table; interactive elements are rounded, as the
+// manual asks.
+import type { ThemeStyle } from '../shared/format/schema';
+import { NEUTRAL_DARK, NEUTRAL_LIGHT } from '../shared/theme/colors';
+import { PALETTE } from '../shared/theme/palette';
 import { roundScrollCss } from '../shared/render/css';
+import type { Theme } from '../shared/theme/theme';
 
-export const PLAYER_CSS = `
+/** What the parts of the interface look like. */
+interface PlayerColors {
+  /** Round the slide and in the bar under it, and what is written there. */
+  frame: string;
+  onFrame: string;
+  /** A button there that is on, with the pointer over it. */
+  onFrameHover: string;
+  /** Contents, "Lær mer", manuscript and help. */
+  panel: string;
+  text: string;
+  /** Headings, edges and links in the panels, and what is filled to be noticed. */
+  accent: string;
+  fill: string;
+  /** The name of a chapter in the contents. */
+  chapter: string;
+  /** A row or a button in a panel with the pointer over it. */
+  hover: string;
+  focus: string;
+  /** How far one has come, and the rest. */
+  done: string;
+  rest: string;
+  /** Red, green and blue of the shade behind the help box and under the panels. */
+  shade: string;
+}
+
+const light = (c: typeof PALETTE, shade: string): PlayerColors => ({
+  frame: c.indigo,
+  onFrame: c.hvit,
+  onFrameHover: c.lysIndigo,
+  panel: c.hvit,
+  text: c.sort,
+  accent: c.lilla,
+  fill: c.lilla,
+  chapter: c.indigo,
+  hover: c.lysIndigo,
+  focus: c.syregronn,
+  done: c.syregronn,
+  rest: c.mediumIndigo,
+  shade,
+});
+
+const COLORS: Record<ThemeStyle, PlayerColors> = {
+  ren: light(PALETTE, '47, 11, 99'),
+  lys: light(NEUTRAL_LIGHT.area, '20, 38, 58'),
+  mork: {
+    frame: '#070b10',
+    onFrame: NEUTRAL_DARK.text.sort,
+    onFrameHover: NEUTRAL_DARK.text.mediumIndigo,
+    panel: NEUTRAL_DARK.area.hvit,
+    text: NEUTRAL_DARK.text.sort,
+    accent: NEUTRAL_DARK.text.lilla,
+    fill: NEUTRAL_DARK.area.lilla,
+    chapter: NEUTRAL_DARK.text.lilla,
+    hover: NEUTRAL_DARK.area.lysIndigo,
+    focus: NEUTRAL_DARK.text.oransje,
+    done: NEUTRAL_DARK.text.lilla,
+    rest: NEUTRAL_DARK.area.sort,
+    shade: '3, 6, 10',
+  },
+};
+
+export function playerCss(theme: Theme): string {
+  const C = COLORS[theme.id];
+  const { title } = theme.roles;
+  const heading = (rem: number): string => `${Number((rem * theme.titleFit).toFixed(2))}rem`;
+  return `
 html, body { margin: 0; height: 100%; }
-body { background: ${C.indigo}; }
+body { background: ${C.frame}; }
 .lp-app {
   position: fixed; inset: 0; display: flex; flex-direction: column;
   font-family: 'Liberation Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.4;
-  color: ${C.sort}; background: ${C.indigo};
+  color: ${C.text}; background: ${C.frame};${theme.onPicture ? ' color-scheme: dark;' : ''}
 }
 .lp-app *, .lp-app *::before, .lp-app *::after { box-sizing: border-box; }
 .lp-app [hidden] { display: none !important; }
@@ -27,17 +96,17 @@ body { background: ${C.indigo}; }
 .lp-nav {
   flex: none; width: 72px; height: 72px; margin: 0 14px; padding: 0; border: 0; border-radius: 50%;
   display: grid; place-items: center; cursor: pointer;
-  background: rgba(255, 255, 255, 0.2); color: ${C.hvit};
+  background: rgba(255, 255, 255, 0.2); color: ${C.onFrame};
 }
 .lp-nav svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.lp-nav:hover { background: ${C.hvit}; color: ${C.indigo}; }
-.lp-nav:active { background: ${C.lysIndigo}; color: ${C.indigo}; }
-.lp-nav:disabled { opacity: 0.3; cursor: default; background: rgba(255, 255, 255, 0.2); color: ${C.hvit}; }
+.lp-nav:hover { background: ${C.onFrame}; color: ${C.frame}; }
+.lp-nav:active { background: ${C.onFrameHover}; color: ${C.frame}; }
+.lp-nav:disabled { opacity: 0.3; cursor: default; background: rgba(255, 255, 255, 0.2); color: ${C.onFrame}; }
 .lp-stagebox { position: relative; flex: none; overflow: hidden; }
 .lp-stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
 .lp-stage .ls-deepdive:focus-visible, .lp-stage a:focus-visible, .lp-stage video:focus-visible,
 .lp-stage .ls-more-badge:focus-visible, .lp-stage button.ls-webvideo-play:focus-visible {
-  outline: 6px solid ${C.oransje}; outline-offset: 6px;
+  outline: 6px solid var(--ls-point, ${PALETTE.oransje}); outline-offset: 6px;
 }
 /* An element with a "+" mark opens its panel wherever it is clicked. */
 .lp-stage .ls-has-more { cursor: pointer; }
@@ -45,30 +114,30 @@ body { background: ${C.indigo}; }
   background: var(--ls-badge-text); color: var(--ls-badge-bg); border-color: var(--ls-badge-bg);
 }
 
-.lp-toc, .lp-panel { background: ${C.hvit}; color: ${C.sort}; overflow: auto; flex: none; }
-.lp-toc { width: min(340px, 85vw); padding: 16px 12px; border-right: 4px solid ${C.lilla}; }
+.lp-toc, .lp-panel { background: ${C.panel}; color: ${C.text}; overflow: auto; flex: none; }
+.lp-toc { width: min(340px, 85vw); padding: 16px 12px; border-right: 4px solid ${C.accent}; }
 /* "Lær mer" is a box that pops out beside the element it belongs to. It lies
    on top of the slide; the slide is not pushed aside. The player places it. */
 .lp-panel {
   position: absolute; z-index: 30; left: var(--lp-pop-x, 16px); top: var(--lp-pop-y, 16px);
   width: var(--lp-pop-w, 520px); max-height: var(--lp-pop-h, calc(100% - 32px));
-  padding: 18px 22px 24px; border: 4px solid ${C.lilla}; border-radius: 24px;
-  box-shadow: 0 18px 48px rgba(47, 11, 99, 0.38);
+  padding: 18px 22px 24px; border: 4px solid ${C.accent}; border-radius: 24px;
+  box-shadow: 0 18px 48px rgba(${C.shade}, 0.38);
 }
 .lp-toc h2, .lp-panel h2, .lp-script h2, .lp-help h2 {
-  margin: 0 0 12px; font-family: 'Liberation Serif', 'Times New Roman', serif;
-  font-weight: 400; font-size: 1.7rem; line-height: 1.15; color: ${C.lilla};
+  margin: 0 0 12px; font-family: ${theme.fonts.title};
+  font-weight: ${title.weight}; font-size: ${heading(1.7)}; line-height: 1.15; color: ${C.accent};
 }
 .lp-toc ol { list-style: none; margin: 0; padding: 0; }
-.lp-toc-chapter h3 { margin: 14px 8px 4px; font-size: 0.95rem; color: ${C.indigo}; }
+.lp-toc-chapter h3 { margin: 14px 8px 4px; font-size: 0.95rem; color: ${C.chapter}; }
 .lp-toc-chapter:first-child h3 { margin-top: 0; }
 .lp-toc-item {
   display: flex; gap: 10px; width: 100%; padding: 8px 12px; margin: 2px 0;
-  border: 0; border-radius: 18px; background: transparent; color: ${C.sort};
+  border: 0; border-radius: 18px; background: transparent; color: ${C.text};
   font: inherit; text-align: left; cursor: pointer;
 }
-.lp-toc-item:hover { background: ${C.lysIndigo}; }
-.lp-toc-item[aria-current='true'] { background: ${C.lilla}; color: ${C.hvit}; }
+.lp-toc-item:hover { background: ${C.hover}; }
+.lp-toc-item[aria-current='true'] { background: ${C.fill}; color: #ffffff; }
 .lp-toc-num { flex: none; min-width: 1.8em; font-variant-numeric: tabular-nums; }
 
 .lp-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -84,54 +153,54 @@ body { background: ${C.indigo}; }
 
 .lp-script {
   flex: none; max-height: 34vh; overflow: auto; padding: 14px 24px 18px;
-  background: ${C.hvit}; color: ${C.sort}; border-top: 4px solid ${C.lilla};
+  background: ${C.panel}; color: ${C.text}; border-top: 4px solid ${C.accent};
 }
-.lp-script h2 { font-size: 1.3rem; margin-bottom: 6px; }
+.lp-script h2 { font-size: ${heading(1.3)}; margin-bottom: 6px; }
 .lp-script p { margin: 0 0 0.6em; font-size: 1.05rem; line-height: 1.5; max-width: 75ch; }
 
 .lp-bar {
   flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  padding: 8px 12px; background: ${C.indigo}; color: ${C.hvit};
+  padding: 8px 12px; background: ${C.frame}; color: ${C.onFrame};
 }
 .lp-btn {
-  min-height: 40px; min-width: 44px; padding: 0 16px; border: 2px solid ${C.hvit}; border-radius: 999px;
-  background: transparent; color: ${C.hvit}; font: inherit; cursor: pointer; white-space: nowrap;
+  min-height: 40px; min-width: 44px; padding: 0 16px; border: 2px solid ${C.onFrame}; border-radius: 999px;
+  background: transparent; color: ${C.onFrame}; font: inherit; cursor: pointer; white-space: nowrap;
 }
-.lp-btn:hover { background: ${C.lilla}; }
+.lp-btn:hover { background: ${C.fill}; }
 .lp-btn[aria-pressed='true'], .lp-btn[aria-expanded='true'], .lp-btn-strong {
-  background: ${C.hvit}; color: ${C.indigo};
+  background: ${C.onFrame}; color: ${C.frame};
 }
-.lp-btn-strong:hover, .lp-btn[aria-pressed='true']:hover, .lp-btn[aria-expanded='true']:hover { background: ${C.lysIndigo}; }
-.lp-btn:disabled { opacity: 0.45; cursor: default; background: transparent; color: ${C.hvit}; }
-.lp-btn-light { border-color: ${C.lilla}; color: ${C.lilla}; background: ${C.hvit}; }
-.lp-btn-light:hover { background: ${C.lysIndigo}; }
-.lp-app :focus-visible { outline: 3px solid ${C.syregronn}; outline-offset: 2px; }
+.lp-btn-strong:hover, .lp-btn[aria-pressed='true']:hover, .lp-btn[aria-expanded='true']:hover { background: ${C.onFrameHover}; }
+.lp-btn:disabled { opacity: 0.45; cursor: default; background: transparent; color: ${C.onFrame}; }
+.lp-btn-light { border-color: ${C.accent}; color: ${C.accent}; background: ${C.panel}; }
+.lp-btn-light:hover { background: ${C.hover}; }
+.lp-app :focus-visible { outline: 3px solid ${C.focus}; outline-offset: 2px; }
 /* The slide area and the panels take the focus so that keys reach them; they need no ring. */
 .lp-app .lp-viewport:focus-visible, .lp-app .lp-panel:focus-visible, .lp-app .lp-script:focus-visible { outline: none; }
 .lp-app .lp-panel-head h2:focus-visible { outline: none; }
 .lp-toc :focus-visible, .lp-panel :focus-visible, .lp-script :focus-visible, .lp-help :focus-visible {
-  outline-color: ${C.lilla};
+  outline-color: ${C.accent};
 }
 .lp-counter { min-width: 5em; text-align: center; font-variant-numeric: tabular-nums; }
-.lp-progress { flex: 1; min-width: 80px; height: 8px; border-radius: 999px; overflow: hidden; background: ${C.mediumIndigo}; }
-.lp-progress > div { height: 100%; width: 0; background: ${C.syregronn}; }
+.lp-progress { flex: 1; min-width: 80px; height: 8px; border-radius: 999px; overflow: hidden; background: ${C.rest}; }
+.lp-progress > div { height: 100%; width: 0; background: ${C.done}; }
 
 .lp-help-back {
   position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
-  background: rgba(47, 11, 99, 0.82); padding: 16px;
+  background: rgba(${C.shade}, 0.82); padding: 16px;
 }
 .lp-help {
   width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 24px 28px;
-  background: ${C.hvit}; color: ${C.sort}; border-radius: 28px;
+  background: ${C.panel}; color: ${C.text}; border-radius: 28px;
 }
-${roundScrollCss(['.lp-panel', '.lp-help'], C.lilla)}.lp-help dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; margin: 0 0 16px; }
+${roundScrollCss(['.lp-panel', '.lp-help'], C.accent)}.lp-help dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; margin: 0 0 16px; }
 .lp-help dt { font-weight: 700; white-space: nowrap; }
 .lp-help dd { margin: 0; }
 .lp-help p { margin: 0 0 16px; }
 .lp-credits { width: min(720px, 100%); }
 .lp-credits-list { list-style: none; margin: 0 0 16px; padding: 0; }
-.lp-credits-list li { padding: 8px 0; border-bottom: 1px solid ${C.mediumIndigo}; display: flex; flex-direction: column; gap: 2px; }
-.lp-credits-list a { color: ${C.lilla}; }
+.lp-credits-list li { padding: 8px 0; border-bottom: 1px solid ${C.rest}; display: flex; flex-direction: column; gap: 2px; }
+.lp-credits-list a { color: ${C.accent}; }
 .lp-credits-where { font-size: 0.9em; }
 
 .lp-print { display: none; }
@@ -144,10 +213,10 @@ ${roundScrollCss(['.lp-panel', '.lp-help'], C.lilla)}.lp-help dl { display: grid
 @media (max-width: 700px) {
   .lp-nav {
     position: absolute; z-index: 5; bottom: 12px; width: 52px; height: 52px; margin: 0;
-    background: rgba(47, 11, 99, 0.78); border: 2px solid ${C.hvit};
+    background: rgba(${C.shade}, 0.78); border: 2px solid ${C.onFrame};
   }
   .lp-nav svg { width: 26px; height: 26px; }
-  .lp-nav:disabled { background: rgba(47, 11, 99, 0.78); }
+  .lp-nav:disabled { background: rgba(${C.shade}, 0.78); }
   .lp-nav-prev { left: 12px; }
   .lp-nav-next { right: 12px; }
   /* On a phone the box comes up from the bottom edge instead. */
@@ -207,8 +276,9 @@ ${roundScrollCss(['.lp-panel', '.lp-help'], C.lilla)}.lp-help dl { display: grid
 
 @media print {
   @page { size: A4 landscape; margin: 12mm; }
-  html, body { height: auto; background: ${C.hvit}; }
-  .lp-app { position: static; display: block; background: ${C.hvit}; }
+  /* Paper is white, whatever the style: what is read beside the slides is black. */
+  html, body { height: auto; background: #ffffff; }
+  .lp-app { position: static; display: block; color: #000000; background: #ffffff; }
   .lp-app > :not(.lp-print) { display: none !important; }
   .lp-print { display: block; }
   .lp-print-page { break-after: page; break-inside: avoid; }
@@ -228,3 +298,4 @@ ${roundScrollCss(['.lp-panel', '.lp-help'], C.lilla)}.lp-help dl { display: grid
   .lp-print-script p { margin: 0 0 0.5em; }
 }
 `;
+}

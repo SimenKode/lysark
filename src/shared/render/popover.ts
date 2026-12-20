@@ -8,6 +8,7 @@ import { stageFor, type Stage } from '../format/constants';
 import type { Element as SceneElement } from '../format/schema';
 import type { View } from '../layout/steps';
 import { fitDrawings, placePopover, popoverWidth, popoverWish, renderMore } from './more';
+import { setThemeVars } from '../theme/theme';
 import { moreCorner, moreOf, moreTitle, type RenderContext } from './scene';
 
 /**
@@ -90,6 +91,7 @@ export function createPopover(
   const room = popView(stage);
   const layer = doc.createElement('div');
   layer.className = 'ls-pop-layer';
+  setThemeVars(layer, ctx.theme);
   layer.style.width = `${room.width}px`;
   layer.style.height = `${room.height}px`;
   layer.style.transform = `scale(${1 / VIEW_SCALE})`;

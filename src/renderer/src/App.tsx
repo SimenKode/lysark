@@ -79,7 +79,7 @@ function Welcome() {
         <h1>Lysark</h1>
         <p>
           For forelesere: gjør en forelesning i PowerPoint eller PDF om til en interaktiv HTML-fil
-          og en video med stemmen din, i USNs visuelle profil.
+          og en video med stemmen din.
         </p>
         <div className="welcome-actions">
           <button type="button" className="strong big with-icon" onClick={() => void importPptx()}>

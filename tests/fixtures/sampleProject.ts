@@ -54,7 +54,8 @@ export function sampleProject(): {
   project: Project;
   media: Array<{ file: string; data: Buffer }>;
 } {
-  const project = newProject('Testforelesning');
+  // USN's style has the most to show: the logo, the brand shapes and two typefaces.
+  const project = newProject('Testforelesning', 'ren');
   const png = testPng(400, 240);
   const imageId = newId('a');
   project.assets[imageId] = {

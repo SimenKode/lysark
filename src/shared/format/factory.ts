@@ -1,5 +1,6 @@
 // Helpers that create valid, empty pieces of a project.
 import {
+  DEFAULT_STYLE,
   FORMAT_NAME,
   FORMAT_VERSION,
   type Paragraph,
@@ -7,6 +8,7 @@ import {
   type RichText,
   type Scene,
   type SceneKind,
+  type ThemeStyle,
 } from './schema';
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -50,12 +52,12 @@ export function newScene(kind: SceneKind, title = ''): Scene {
   };
 }
 
-export function newProject(title: string): Project {
+export function newProject(title: string, style: ThemeStyle = DEFAULT_STYLE): Project {
   return {
     format: FORMAT_NAME,
     version: FORMAT_VERSION,
     meta: { title, language: 'nb' },
-    theme: { style: 'ren' },
+    theme: { style },
     export: { showScript: true },
     assets: {},
     scenes: [],

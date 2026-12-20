@@ -35,8 +35,9 @@ export const FORMAT_NAME = 'lysark';
  * 20: a line or an arrow can bend through points, and its ends can be
  *    fastened to a fastening point of an element or to another line; the
  *    figure "network", with nodes and connections.
+ * 21: the neutral styles, light and dark, beside USN's.
  */
-export const FORMAT_VERSION = 20;
+export const FORMAT_VERSION = 21;
 
 export { stageOf, stageFor, orientationOf, type Stage, type Orientation } from './constants';
 
@@ -942,6 +943,13 @@ export type Scene = z.infer<typeof Scene>;
 
 // ---------- Project ----------
 
+/** The styles, in the order they are offered. */
+export const THEME_STYLES = ['lys', 'mork', 'ren'] as const;
+export const ThemeStyle = z.enum(THEME_STYLES);
+export type ThemeStyle = z.infer<typeof ThemeStyle>;
+/** What a new project has until the lecturer says otherwise. */
+export const DEFAULT_STYLE: ThemeStyle = 'lys';
+
 /** Who made a picture or video, and on what terms it may be used. */
 export const Credit = z.object({
   /** Title of the work. */
@@ -990,7 +998,12 @@ export const Project = z.object({
     /** Language of the player's own buttons and help texts. */
     language: z.enum(['nb', 'en']),
   }),
-  theme: z.object({ style: z.enum(['ren']) }),
+  /**
+   * How the slides look: 'lys' and 'mork' are the neutral styles, light and
+   * dark, and 'ren' is USN's. Nothing else in the project depends on it.
+   * Projects from before format 21 all have USN's.
+   */
+  theme: z.object({ style: ThemeStyle }),
   /**
    * The shape of the slides, chosen when the project is made: 'portrait'
    * for upright slides (9:16, a stage of 1080 x 1920). Absent: lying (16:9,

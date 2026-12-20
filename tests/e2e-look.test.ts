@@ -200,15 +200,17 @@ describe.skipIf(!built)('the look of an imported file', () => {
   it('makes a PDF over into the theme when the lecturer chooses that', async () => {
     const page = await start({ 'Notater.pdf': 'pdf' });
     await menu('Importer PDF …');
-    await choose(page, /^Gjør om til USN-stil/);
+    await choose(page, /^Gjør om til ny stil/);
     await page.waitForSelector('.scene-item', { timeout: 120_000 });
     expect(await page.locator('.notice').textContent()).toContain(
-      'Lysarkene er gjort om til USN-stil',
+      'Lysarkene er gjort om til nøytral lys stil',
     );
     const project = saved();
+    // Neutral and light until the lecturer says otherwise.
+    expect(project.theme.style).toBe('lys');
     expect(project.scenes).toHaveLength(3);
     for (const scene of project.scenes) {
-      // The text stands on the theme's surface, in the theme's colours, with the logo;
+      // The text stands on the theme's surface, in the theme's colours; the logo is there for USN's style;
       // the coloured field of the page is not taken along.
       expect(scene.elements.every((el) => el.type === 'text')).toBe(true);
       expect(scene.background).toBeUndefined();

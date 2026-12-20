@@ -51,6 +51,7 @@ import {
 } from '../src/main/projectIo';
 import { parseProject, type Asset, type TextElement } from '../src/shared/format/schema';
 import { PDF_PAGE_LIMIT_BYTES } from '../src/shared/limits';
+import { NEUTRAL_LIGHT } from '../src/shared/theme/colors';
 
 describe('fitting a PDF page to the stage', () => {
   it('lets a 16:9 page fill the stage at double resolution', () => {
@@ -802,6 +803,10 @@ describe('the colours of text from a PDF', () => {
     expect(paletteTextColor('#7800f0')).toEqual({ color: 'lilla', exact: true });
     expect(paletteTextColor('#ff0000')).toEqual({ color: 'oransje', exact: true });
     expect(paletteTextColor('#00b050')).toEqual({ color: 'sort', exact: false });
+    // In a neutral style the names look otherwise, and the colour nearest to the eye is chosen.
+    const { text } = NEUTRAL_LIGHT;
+    expect(paletteTextColor('#1a5a8a', text)).toEqual({ color: 'lilla', exact: true });
+    expect(paletteTextColor('#333333', text)).toEqual({ color: 'sort', exact: true });
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21);
     expect(contrast('#ffffff', '#ffffff')).toBe(1);
   });

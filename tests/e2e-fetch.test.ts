@@ -314,7 +314,8 @@ describe.skipIf(!built || !existsSync(ffmpeg))('a figure in a "Lær mer" box, in
     work = mkdtempSync(join(tmpdir(), 'lysark-hent-video-'));
     const projectDir = join(work, 'prosjekt');
     mkdirSync(join(projectDir, 'media'), { recursive: true });
-    const project = newProject('Testforelesning');
+    // The video is measured by the purple and orange of USN's style.
+    const project = newProject('Testforelesning', 'ren');
     // The figure is made on a slide that is not kept; only the copy in the box is.
     let n = 0;
     const draft = newScene('content', 'Utkast');

@@ -7,7 +7,8 @@ import type { Element, Project, Scene } from '../../shared/format/schema';
 import { stageOf } from '../../shared/format/constants';
 import { SCENE_STRINGS, renderScene, type RenderContext } from '../../shared/render/scene';
 import { applySceneMoves, sceneMoves, visibility } from '../../shared/render/timeline';
-import { getTheme } from '../../shared/theme/theme';
+import { standsOnColor, standsOnPicture } from '../../shared/layout/pictures';
+import { getTheme, sceneSurface } from '../../shared/theme/theme';
 
 export function renderContext(project: Project, logo: LogoStatus): RenderContext {
   const language = project.meta.language;
@@ -47,10 +48,23 @@ function canReuse(before: Element, after: Element): boolean {
   return true;
 }
 
+/**
+ * What an element stands on, where that decides how it is drawn: on the dark
+ * style what stands on a picture has other colours than what does not.
+ */
+function standing(project: Project, scene: Scene, index: number): string {
+  const theme = getTheme(project);
+  if (!theme.onPicture) return '';
+  if (standsOnPicture(scene.elements, index)) return 'picture';
+  return scene.elements[index]!.type === 'image'
+    ? standsOnColor(scene.elements, index, sceneSurface(theme, scene))
+    : '';
+}
+
 interface Kept {
   key: string;
   editingId: string | null;
-  nodes: Map<string, { element: Element; node: HTMLElement }>;
+  nodes: Map<string, { element: Element; node: HTMLElement; stands: string }>;
 }
 
 interface Props {
@@ -88,17 +102,19 @@ export const SceneView = memo(function SceneView({
     const before = kept.current;
     const nodes: Kept['nodes'] = new Map();
 
-    for (const element of scene.elements) {
+    for (const [index, element] of scene.elements.entries()) {
       const fresh = root.querySelector<HTMLElement>(`[data-el="${element.id}"]`);
       if (!fresh) continue;
       const old = before?.nodes.get(element.id);
+      const stands = standing(project, scene, index);
       const editingNow = element.id === editingId || element.id === before?.editingId;
-      if (old && before?.key === key && !editingNow && canReuse(old.element, element)) {
+      const same = old?.stands === stands && before?.key === key;
+      if (old && same && !editingNow && canReuse(old.element, element)) {
         old.node.style.cssText = fresh.style.cssText;
         fresh.replaceWith(old.node);
-        nodes.set(element.id, { element, node: old.node });
+        nodes.set(element.id, { element, node: old.node, stands });
       } else {
-        nodes.set(element.id, { element, node: fresh });
+        nodes.set(element.id, { element, node: fresh, stands });
       }
     }
 

@@ -2,8 +2,7 @@
 // and offers contents, script, "Lær mer" panels, help, full screen and
 // print. It has no dependencies beyond the shared render code.
 import type { Element as SceneElement, Project, Scene } from '../shared/format/schema';
-import { PALETTE } from '../shared/theme/palette';
-import { getTheme, sceneSurface } from '../shared/theme/theme';
+import { getTheme, sceneSurface, setThemeVars } from '../shared/theme/theme';
 import {
   collectCredits,
   fitDrawings,
@@ -126,6 +125,8 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
 
   document.documentElement.lang = lang;
   document.title = project.meta.title;
+  // The "Lær mer" box is outside the slides, and is drawn in the same style.
+  setThemeVars(root, theme);
 
   const ctx: RenderContext = {
     doc: document,
@@ -599,7 +600,7 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
           void film.play().catch(() => undefined);
         }
       }
-      viewport.style.background = PALETTE[sceneSurface(theme, scene)];
+      viewport.style.background = theme.colors.area[sceneSurface(theme, scene)];
       viewport.setAttribute(
         'aria-label',
         t.announce(numbers[index]!, slides, sceneTitle(scene, index)),

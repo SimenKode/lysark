@@ -22,17 +22,23 @@ import { usedMediaFiles } from '../../shared/format/media';
 import { encodeSound } from './audio/capture';
 import { newId } from '../../shared/format/factory';
 import { FETCHED_PICTURE_MAX_WIDTH } from '../../shared/limits';
-import type { CameraPlace, Element, Project, Scene, TrackName } from '../../shared/format/schema';
+import type {
+  CameraPlace,
+  Element,
+  Project,
+  Scene,
+  ThemeStyle,
+  TrackName,
+} from '../../shared/format/schema';
 import { formatTime, videoOptions } from '../../shared/render/clock';
 import { rememberSamples } from './audio/engine';
-import { getTheme, roomWidth } from '../../shared/theme/theme';
+import { STYLE_NAMES, getTheme, roomWidth } from '../../shared/theme/theme';
 import { placeNew } from './ops';
 import {
   WAIT_FOR_SAVING,
   currentScene,
   isDirty,
   useStore,
-  type ImportLook,
   type LookChoice,
   type LookRequest,
 } from './store';
@@ -83,10 +89,10 @@ export async function newProject(): Promise<void> {
   if (!(await leaveCurrent())) return;
   const folder = await guard(() => api().pickNewFolder());
   if (!folder) return;
-  // Lying is chosen until the lecturer says otherwise.
+  // Neutral light and lying are chosen until the lecturer says otherwise.
   const choice = await askLook('new', folder.name);
   if (!choice) return;
-  const opened = await guard(() => api().newProject(choice.orientation));
+  const opened = await guard(() => api().newProject(choice.orientation, choice.style));
   if (opened) useStore.getState().load(opened.dir, opened.project);
 }
 
@@ -98,8 +104,8 @@ export async function openProject(dir?: string): Promise<void> {
 }
 
 /**
- * Asks how the slides of the picked file are to look, and which shape they
- * are to have (with the shape of its pages recommended). Undefined when the
+ * Asks how the slides of the picked file are to look, and which style and
+ * shape they are to have (with the shape of its pages recommended). Undefined when the
  * owner breaks off.
  */
 function askLook(
@@ -127,10 +133,10 @@ export async function importPptx(): Promise<void> {
   const choice = await askLook('pptx', picked.name, picked.shape);
   if (!choice) return;
   if (choice.look === 'keep') {
-    await importPptxWithItsLook(picked.name, choice.orientation);
+    await importPptxWithItsLook(picked.name, choice);
     return;
   }
-  const imported = await guard(() => api().importPptx(choice.orientation));
+  const imported = await guard(() => api().importPptx(choice.orientation, choice.style));
   if (!imported) return;
   // The import may have taken USN's closing animation into the settings.
   await refreshLogo();
@@ -652,7 +658,10 @@ export async function importPdf(): Promise<void> {
  * PowerPoint file itself. When no such program is there, the owner is asked
  * for a PDF of the presentation.
  */
-async function importPptxWithItsLook(name: string, orientation: Orientation): Promise<void> {
+async function importPptxWithItsLook(
+  name: string,
+  { orientation, style }: Pick<LookChoice, 'orientation' | 'style'>,
+): Promise<void> {
   const control = new AbortController();
   pdfImport = control;
   const setProgress = useStore.getState().setPdfProgress;
@@ -696,17 +705,23 @@ async function importPptxWithItsLook(name: string, orientation: Orientation): Pr
           : undefined;
   await importPickedPdf({ name, data: pdf.data }, control, {
     look: 'keep',
+    style,
     orientation,
     slides,
     from,
   });
 }
 
+/** A style inside a sentence: "nøytral lys stil", "USN-stil". */
+function styleSaid(style: ThemeStyle): string {
+  return style === 'ren' ? STYLE_NAMES.ren : `${STYLE_NAMES[style].toLowerCase()} stil`;
+}
+
 /** Reads a PDF that has been picked (or made) and opens it as a new project. */
 async function importPickedPdf(
   picked: PickedPdf,
   control: AbortController,
-  options: { look: ImportLook; orientation: Orientation; slides?: PptxSlide[]; from?: string },
+  options: LookChoice & { slides?: PptxSlide[]; from?: string },
 ): Promise<void> {
   const setProgress = useStore.getState().setPdfProgress;
   setProgress({ name: picked.name, page: 0, pages: 0 });
@@ -720,6 +735,7 @@ async function importPickedPdf(
       progress: (page, pages) => setProgress({ name: picked.name, page, pages }),
       store: (page, data) => api().addPdfPage(page, data),
       look: options.look,
+      style: options.style,
       orientation: options.orientation,
     });
     if (!project) return;
@@ -764,7 +780,7 @@ async function importPickedPdf(
     }
     if (options.look === 'theme') {
       parts.push(
-        'Lysarkene er gjort om til USN-stil; streker, former og bakgrunn fra PDF-en er ikke med.',
+        `Lysarkene er gjort om til ${styleSaid(options.style)}; streker, former og bakgrunn fra PDF-en er ikke med.`,
       );
     }
     if (options.from) parts.push(options.from);

@@ -1976,20 +1976,22 @@ button.figure-choice:focus-visible {
   transform-origin: 0 0;
   pointer-events: none;
 }
-/* The box as the player draws it: white, purple edge, on top of the slide. */
+/* The box as the player draws it, on top of the slide. What stands after the
+   comma is USN's style; another style gives its own (`themeVars` in
+   src/shared/theme/theme.ts). */
 .builder-panel {
   position: absolute;
   max-height: 688px;
   overflow-y: auto;
   padding: 18px 22px 24px;
-  background: #fff;
-  border: 4px solid var(--lilla);
+  background: var(--ls-box, #fff);
+  border: 4px solid var(--ls-box-accent, var(--lilla));
   border-radius: 24px;
-  box-shadow: 0 18px 48px rgba(47, 11, 99, 0.38);
+  box-shadow: 0 18px 48px var(--ls-box-shadow, rgba(47, 11, 99, 0.38));
   font-family: 'Liberation Sans', Arial, Helvetica, sans-serif;
   font-size: 16px;
   line-height: 1.4;
-  color: #000;
+  color: var(--ls-box-text, #000);
 }
 .builder-panel-head {
   display: flex;
@@ -2000,11 +2002,11 @@ button.figure-choice:focus-visible {
 }
 .builder-panel-head h2 {
   margin: 0;
-  font-family: 'Liberation Serif', 'Times New Roman', serif;
-  font-weight: 400;
-  font-size: 1.7rem;
+  font-family: var(--ls-title-font, 'Liberation Serif', 'Times New Roman', serif);
+  font-weight: var(--ls-title-weight, 400);
+  font-size: calc(1.7rem * var(--ls-title-fit, 1));
   line-height: 1.15;
-  color: var(--lilla);
+  color: var(--ls-box-accent, var(--lilla));
 }
 .builder-panel-tools {
   flex: none;
@@ -2013,9 +2015,9 @@ button.figure-choice:focus-visible {
 }
 .builder-panel-tools span {
   padding: 8px 16px;
-  border: 2px solid var(--lilla);
+  border: 2px solid var(--ls-box-accent, var(--lilla));
   border-radius: 999px;
-  color: var(--lilla);
+  color: var(--ls-box-accent, var(--lilla));
   line-height: 1.2;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -2529,10 +2531,37 @@ button.figure-choice:focus-visible {
   flex-direction: column;
   gap: 2px;
 }
-.look-dialog .dialog-actions {
-  gap: 8px;
+/* Wide enough for the choices to stand side by side. */
+.look-dialog {
+  width: min(860px, 92vw);
 }
-/* The second question, about the shape of the slides. */
+/* The buttons are always seen, also where the window is too low for all of the questions. */
+.look-dialog .dialog-actions {
+  position: sticky;
+  bottom: -28px;
+  gap: 8px;
+  margin: 8px -32px -28px;
+  padding: 12px 32px 24px;
+  background: #fff;
+}
+/* Choices with little to say stand side by side. */
+.look-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.look-option.is-off {
+  opacity: 0.6;
+  cursor: default;
+}
+/* The style of the project, in the settings. */
+.style-choice {
+  margin-bottom: 16px;
+}
+.style-choice > p {
+  margin: 0;
+}
+/* The questions after the first: the style and the shape of the slides. */
 .look-question {
   padding: 0;
   margin: 8px 0 0;

@@ -5,7 +5,8 @@ import type { DrawnElement, Element, Project } from '../shared/format/schema';
 import { INLINE_VIDEO_LIMIT_BYTES } from '../shared/limits';
 import { MORE_CSS, STAGE_CSS } from '../shared/render/css';
 import { moreAssets } from '../shared/render/more';
-import { PLAYER_CSS } from '../player/css';
+import { getTheme } from '../shared/theme/theme';
+import { playerCss } from '../player/css';
 import { CLOSING_SCRIPT_ID, type PlayerAssetRef, type PlayerData } from '../player/player';
 
 export type FontFace =
@@ -97,6 +98,9 @@ export function usedAssets(project: Project): Set<string> {
 
 /** Which font files the project needs. Regular faces are always included. */
 export function usedFonts(project: Project): FontFace[] {
+  // The neutral styles have one typeface, also for titles and numbers.
+  const titles = getTheme(project);
+  const serifTitles = titles.fonts.title !== titles.fonts.body;
   let italic = false;
   let boldItalic = false;
   let serifItalic = false;
@@ -116,8 +120,8 @@ export function usedFonts(project: Project): FontFace[] {
   };
   const visitElement = (el: DrawnElement | Element): void => {
     if (el.type === 'text') {
-      const serif = el.role === 'title' || el.role === 'number';
-      visit(el.content, serif, el.role === 'heading');
+      const title = el.role === 'title' || el.role === 'number';
+      visit(el.content, title && serifTitles, el.role === 'heading' || title);
     } else if (el.type === 'shape' && el.content) visit(el.content, false, false);
     else if (el.type === 'table') {
       el.rows.forEach((row, i) =>
@@ -138,8 +142,9 @@ export function usedFonts(project: Project): FontFace[] {
       }
     }
   }
-  // The player's own interface uses regular and bold sans, and serif headings.
-  const faces: FontFace[] = ['sans-regular', 'sans-bold', 'serif-regular'];
+  // The player's own interface uses regular and bold sans, and headings in the title font.
+  const faces: FontFace[] = ['sans-regular', 'sans-bold'];
+  if (serifTitles) faces.push('serif-regular');
   if (italic) faces.push('sans-italic');
   if (boldItalic) faces.push('sans-bolditalic');
   if (serifItalic) faces.push('serif-italic');
@@ -174,12 +179,14 @@ export function buildHtml(project: Project, sources: ExportSources): ExportResul
     );
   }
 
+  // A style without USN's marks shows no logo, and the file does not carry it.
+  const theme = getTheme(project);
   const logo: PlayerData['logo'] = {};
   for (const variant of ['light', 'dark'] as const) {
-    const file = sources.logo[variant];
+    const file = theme.brand ? sources.logo[variant] : undefined;
     if (file) logo[variant] = `data:${file.mime};base64,${base64(file.data)}`;
   }
-  const wantsLogo = project.scenes.some((s) => s.showLogo);
+  const wantsLogo = theme.brand && project.scenes.some((s) => s.showLogo);
   // The closing animation is written into the file once, when a slide plays it.
   const closing = project.scenes.some((s) => s.closingAnimation) ? sources.closing : undefined;
   if (closing) {
@@ -221,7 +228,7 @@ export function buildHtml(project: Project, sources: ExportSources): ExportResul
 ${fontCss}
 ${STAGE_CSS}
 ${MORE_CSS}
-${PLAYER_CSS}
+${playerCss(theme)}
 </style>
 </head>
 <body>

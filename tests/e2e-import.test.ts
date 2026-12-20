@@ -1,11 +1,12 @@
 // Runs the built program end to end for the import path: pick a PPTX,
 // choose where the project goes, and check what the owner then sees.
 // Needs `npm run build` first. The window is never shown on screen.
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { _electron as electron, type ElectronApplication, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { Project } from '../src/shared/format/schema';
 import { OFFLINE } from './fixtures/offline';
 import {
   LAYOUT_CONTENT,
@@ -107,7 +108,13 @@ describe.skipIf(!built)('importing a PowerPoint file, end to end', () => {
     const look = page.locator('dialog.look-dialog');
     await look.waitFor();
     expect(await look.getByRole('radio', { name: /^Behold utseendet/ }).isChecked()).toBe(true);
-    await look.getByRole('radio', { name: /^Gjør om til USN-stil/ }).check();
+    expect(await look.getByRole('radio', { name: /^Nøytral lys/ }).isChecked()).toBe(true);
+    // Slides that keep their look cannot be dark; made over, they can have any style.
+    const dark = look.getByRole('radio', { name: /^Nøytral mørk/ });
+    expect(await dark.isDisabled()).toBe(true);
+    await look.getByRole('radio', { name: /^Gjør om til ny stil/ }).check();
+    expect(await dark.isDisabled()).toBe(false);
+    await look.getByRole('radio', { name: /^USN-stil/ }).check();
     await look.getByRole('button', { name: 'Importer' }).click();
     await look.waitFor({ state: 'detached' });
     await page.waitForSelector('dialog.dialog[open]');
@@ -117,6 +124,9 @@ describe.skipIf(!built)('importing a PowerPoint file, end to end', () => {
     expect(report).toContain('Lysark 2');
     expect(report).toMatch(/diagram/i);
     expect(existsSync(join(projectDir, 'prosjekt.json'))).toBe(true);
+    expect(
+      (JSON.parse(readFileSync(join(projectDir, 'prosjekt.json'), 'utf8')) as Project).theme.style,
+    ).toBe('ren');
     expect(readdirSync(join(projectDir, 'media')).length).toBe(1);
     await page.locator('dialog.dialog').getByRole('button', { name: 'Lukk' }).click();
     await expect.poll(() => page.locator('.scene-item').count()).toBe(2);

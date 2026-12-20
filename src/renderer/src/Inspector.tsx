@@ -24,12 +24,7 @@ import {
 } from '../../shared/format/schema';
 import { stageOf } from '../../shared/format/constants';
 import { fitToGrid } from '../../shared/layout/fitToGrid';
-import {
-  arrangeNodes,
-  linkEndOnLink,
-  removeNode,
-  setLinkEnd,
-} from '../../shared/layout/network';
+import { arrangeNodes, linkEndOnLink, removeNode, setLinkEnd } from '../../shared/layout/network';
 import {
   canFasten,
   canGroup,
@@ -97,7 +92,8 @@ import {
 import { youtubeRef } from '../../shared/render/web';
 import { INLINE_VIDEO_LIMIT_BYTES } from '../../shared/limits';
 import { allowedTextColors, isLargeText } from '../../shared/theme/contrast';
-import { COLOR_NAMES, PALETTE, SERIES_ORDER } from '../../shared/theme/palette';
+import type { ThemeColors } from '../../shared/theme/colors';
+import { SERIES_ORDER } from '../../shared/theme/palette';
 import { SHAPE_PAIRS } from '../../shared/theme/shapes';
 import { getTheme, roleFontSize, sceneSurface } from '../../shared/theme/theme';
 import { Icon } from './Icon';
@@ -213,11 +209,15 @@ function StrokeWidthField(props: {
 
 function Swatches<T extends PaletteColor>(props: {
   label: string;
+  /** What is being coloured: the same name can look different on an area, a line and a text. */
+  use: keyof ThemeColors;
   colors: readonly T[];
   value: T | undefined;
   onChange: (value: T | undefined) => void;
   noneLabel: string;
 }) {
+  const theme = getTheme(useStore((s) => s.project)!);
+  const names = theme.colorNames[props.use];
   return (
     <fieldset className="swatches">
       <legend>{props.label}</legend>
@@ -235,10 +235,10 @@ function Swatches<T extends PaletteColor>(props: {
             key={color}
             type="button"
             className="swatch"
-            title={COLOR_NAMES[color]}
-            aria-label={COLOR_NAMES[color]}
+            title={names[color]}
+            aria-label={names[color]}
             aria-pressed={props.value === color}
-            style={{ background: PALETTE[color] }}
+            style={{ background: theme.colors[props.use][color] }}
             onClick={() => props.onChange(color)}
           />
         ))}
@@ -418,7 +418,12 @@ function TextFields({ el, scene }: { el: Extract<Element, { type: 'text' }>; sce
         }
       />
       <Swatches
-        label="Tekstfarge (bare farger manualen tillater på denne flaten)"
+        label={
+          theme.brand
+            ? 'Tekstfarge (bare farger manualen tillater på denne flaten)'
+            : 'Tekstfarge (bare farger som kan leses på denne flaten)'
+        }
+        use="text"
         colors={colors}
         value={el.color && colors.includes(el.color) ? el.color : undefined}
         noneLabel="Temaets"
@@ -532,6 +537,7 @@ function ShapeFields({ el }: { el: Extract<Element, { type: 'shape' }> }) {
       {!line && (
         <Swatches
           label="Fyll"
+          use="area"
           colors={SERIES_ORDER}
           value={el.fill}
           noneLabel="Uten"
@@ -546,6 +552,7 @@ function ShapeFields({ el }: { el: Extract<Element, { type: 'shape' }> }) {
       {(line || !el.fill) && (
         <Swatches
           label={line ? 'Farge' : 'Strek'}
+          use="line"
           colors={SERIES_ORDER}
           value={el.stroke}
           noneLabel="Temaets"
@@ -638,8 +645,8 @@ function LineEnds({ el }: { el: Extract<Element, { type: 'shape' }> }) {
       <h3>Festet til</h3>
       {fastened.length === 0 ? (
         <p className="hint">
-          Dra en ende av {arrow ? 'pila' : 'streken'} inn på en boks eller en annen strek, så
-          fester den seg og følger med når du flytter den. Hold Alt nede for å la være.
+          Dra en ende av {arrow ? 'pila' : 'streken'} inn på en boks eller en annen strek, så fester
+          den seg og følger med når du flytter den. Hold Alt nede for å la være.
         </p>
       ) : (
         <ul className="fastened-list">
@@ -649,7 +656,8 @@ function LineEnds({ el }: { el: Extract<Element, { type: 'shape' }> }) {
             );
             const side = el[end === 'start' ? 'startSide' : 'endSide'];
             const onLine =
-              target?.type === 'shape' && (target.geometry === 'line' || target.geometry === 'arrow');
+              target?.type === 'shape' &&
+              (target.geometry === 'line' || target.geometry === 'arrow');
             return (
               <li key={end}>
                 <span>
@@ -1086,6 +1094,7 @@ function ChartFields({ figure }: { figure: FigureElement }) {
         <Swatches
           key={one.id}
           label={`Farge på ${seriesName(k)}`}
+          use={bars ? 'area' : 'line'}
           colors={SERIES_ORDER}
           value={one.color}
           noneLabel="Temaets"
@@ -1378,6 +1387,7 @@ function NetworkFields({ figure }: { figure: FigureElement }) {
       />
       <Swatches
         label="Farge"
+        use="area"
         colors={SERIES_ORDER}
         value={figure.color}
         noneLabel="Malens"
@@ -1553,6 +1563,7 @@ function FigureFields({ figure }: { figure: FigureElement }) {
       )}
       <Swatches
         label="Farge"
+        use="area"
         colors={SERIES_ORDER}
         value={figure.color}
         noneLabel="Malens"
@@ -2279,7 +2290,8 @@ function ScenePanel({ scene, onLogo }: { scene: Scene; onLogo: () => void }) {
         </select>
       </Field>
       <Swatches<Surface>
-        label="Bakgrunn (flater manualen tillater)"
+        label={theme.brand ? 'Bakgrunn (flater manualen tillater)' : 'Bakgrunn'}
+        use="area"
         colors={SURFACES}
         value={scene.background}
         noneLabel="Temaets"
@@ -2290,33 +2302,44 @@ function ScenePanel({ scene, onLogo }: { scene: Scene; onLogo: () => void }) {
           })
         }
       />
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={scene.decoration}
-          onChange={(e) =>
-            updateScene((s) => {
-              s.decoration = e.target.checked;
-            })
-          }
-        />
-        Vis profilformene (to former som overlapper)
-      </label>
-      {scene.decoration && (
-        <div className="button-row">
-          <button
-            type="button"
-            onClick={() =>
-              updateScene((s) => {
-                s.shapeVariant = (s.shapeVariant + 1) % SHAPE_PAIRS.length;
-              })
-            }
-          >
-            Bytt former
+      {theme.brand ? (
+        <>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={scene.decoration}
+              onChange={(e) =>
+                updateScene((s) => {
+                  s.decoration = e.target.checked;
+                })
+              }
+            />
+            Vis profilformene (to former som overlapper)
+          </label>
+          {scene.decoration && (
+            <div className="button-row">
+              <button
+                type="button"
+                onClick={() =>
+                  updateScene((s) => {
+                    s.shapeVariant = (s.shapeVariant + 1) % SHAPE_PAIRS.length;
+                  })
+                }
+              >
+                Bytt former
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="hint">
+          Stilen er nøytral og viser ikke USNs logo og former.{' '}
+          <button type="button" className="link-button" onClick={onLogo}>
+            Bytt stil
           </button>
-        </div>
+        </p>
       )}
-      {scene.kind === 'closing' && (
+      {scene.kind === 'closing' && (theme.brand || scene.closingAnimation) && (
         <>
           <label className="check">
             <input
@@ -2373,25 +2396,29 @@ function ScenePanel({ scene, onLogo }: { scene: Scene; onLogo: () => void }) {
         </p>
       )}
       <SceneTime scene={scene} />
-      <label className="check">
-        <input
-          type="checkbox"
-          checked={scene.showLogo}
-          onChange={(e) =>
-            updateScene((s) => {
-              s.showLogo = e.target.checked;
-            })
-          }
-        />
-        Vis USNs logo
-      </label>
-      {scene.showLogo && !logoReady && (
-        <p className="warning">
-          Logoen vises ikke, fordi USNs logofiler ikke er valgt ennå.{' '}
-          <button type="button" className="link-button" onClick={onLogo}>
-            Velg logofiler
-          </button>
-        </p>
+      {theme.brand && (
+        <>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={scene.showLogo}
+              onChange={(e) =>
+                updateScene((s) => {
+                  s.showLogo = e.target.checked;
+                })
+              }
+            />
+            Vis USNs logo
+          </label>
+          {scene.showLogo && !logoReady && (
+            <p className="warning">
+              Logoen vises ikke, fordi USNs logofiler ikke er valgt ennå.{' '}
+              <button type="button" className="link-button" onClick={onLogo}>
+                Velg logofiler
+              </button>
+            </p>
+          )}
+        </>
       )}
       {hasCameraFilm(scene, project.assets) && (
         <div className="group">

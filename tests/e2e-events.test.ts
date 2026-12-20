@@ -92,7 +92,8 @@ describe.skipIf(!built || !existsSync(ffmpeg))('"Lær mer" and video while readi
     const png = testPng(400, 240);
     writeFileSync(join(projectDir, 'media', 'testbilde.png'), png);
 
-    const project = newProject('Testforelesning');
+    // The video is measured by the purple and orange of USN's style.
+    const project = newProject('Testforelesning', 'ren');
     project.assets.a_film = {
       kind: 'video',
       file: 'media/film.mp4',

@@ -1,5 +1,7 @@
 // Styles for a rendered scene. The same string is used by the editor and
-// is written into every exported HTML file.
+// is written into every exported HTML file. Colours that stand here are
+// those of USN's style; another style gives its own through `themeVars`
+// (src/shared/theme/theme.ts), which is why they are written `var(--…, …)`.
 import { stageFor } from '../format/constants';
 import { PALETTE } from '../theme/palette';
 
@@ -8,6 +10,21 @@ const UPRIGHT = stageFor('portrait');
 
 /** PowerPoint's default tab stop, one inch, in stage pixels (1920 px = 13.33 in). */
 const TAB_STOP = 144;
+
+/** A numbered mark, the edge of a label and its line, and what says there is more. */
+const POINT = `var(--ls-point, ${PALETTE.oransje})`;
+const EDGE = `var(--ls-edge, ${PALETTE.indigo})`;
+const ACCENT = `var(--ls-accent, ${PALETTE.lilla})`;
+
+/** The "Lær mer" box: its ground, text and lines, what it stresses with, and its headings. */
+const BOX = 'var(--ls-box, #fff)';
+const BOX_TEXT = 'var(--ls-box-text, #000)';
+const BOX_RULE = 'var(--ls-box-rule, #000)';
+const BOX_ACCENT = `var(--ls-box-accent, ${PALETTE.lilla})`;
+const BOX_FILL = `var(--ls-box-fill, ${PALETTE.lilla})`;
+const BOX_SHADOW = 'var(--ls-box-shadow, rgba(47, 11, 99, 0.38))';
+const TITLE_FONT = "var(--ls-title-font, 'Liberation Serif', 'Times New Roman', serif)";
+const TITLE_WEIGHT = 'var(--ls-title-weight, 400)';
 
 export const STAGE_CSS = `
 .ls-scene {
@@ -176,12 +193,12 @@ button.ls-more-badge { cursor: pointer; }
 .ls-mark-number {
   display: flex; align-items: center; justify-content: center; padding: 0;
   border: 4px solid #ffffff; border-radius: 50%;
-  background: ${PALETTE.oransje}; color: #000000;
+  background: ${POINT}; color: #000000;
   font-size: 28px; font-weight: 700; line-height: 1;
 }
 .ls-mark-label {
   display: flex; align-items: center; padding: 6px 16px; overflow: visible;
-  border: 3px solid ${PALETTE.indigo}; border-radius: 12px;
+  border: 3px solid ${EDGE}; border-radius: 12px;
   background: #ffffff; color: #000000;
   font-size: 26px; line-height: 1.2; text-align: left;
 }
@@ -189,17 +206,17 @@ button.ls-more-badge { cursor: pointer; }
 .ls-mark-empty { opacity: 0.55; font-style: italic; }
 .ls-mark-line { position: absolute; left: -3px; top: -3px; overflow: visible; pointer-events: none; }
 .ls-mark-line-under { stroke: #ffffff; stroke-width: 10; stroke-linecap: round; }
-.ls-mark-line-over { stroke: ${PALETTE.indigo}; stroke-width: 4; stroke-linecap: round; }
-.ls-mark-dot { fill: ${PALETTE.indigo}; stroke: #ffffff; stroke-width: 3; }
+.ls-mark-line-over { stroke: ${EDGE}; stroke-width: 4; stroke-linecap: round; }
+.ls-mark-dot { fill: ${EDGE}; stroke: #ffffff; stroke-width: 3; }
 button.ls-mark { cursor: pointer; font-family: inherit; }
 /* A mark that has more to tell says so with a small "+", and a ring in the colour of
    "Lær mer" outside its own edge (which stays, so the mark shows on a dark picture too). */
-.ls-mark-more { box-shadow: 0 0 0 4px ${PALETTE.lilla}; }
+.ls-mark-more { box-shadow: 0 0 0 4px ${ACCENT}; }
 .ls-mark-more::after {
   content: '+'; position: absolute; right: -16px; top: -16px; width: 28px; height: 28px;
   display: flex; align-items: center; justify-content: center;
   border: 2px solid #ffffff; border-radius: 50%;
-  background: ${PALETTE.lilla}; color: #ffffff;
+  background: ${ACCENT}; color: #ffffff;
   font-size: 24px; font-weight: 400; font-style: normal; line-height: 1;
 }
 /* The list that explains the numbered marks. */
@@ -210,7 +227,7 @@ button.ls-mark { cursor: pointer; font-family: inherit; }
 .ls-legend li { display: flex; align-items: flex-start; gap: 14px; }
 .ls-legend-number {
   flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
-  border-radius: 50%; background: ${PALETTE.oransje}; color: #000000;
+  border-radius: 50%; background: ${POINT}; color: #000000;
   font-size: 22px; font-weight: 700; line-height: 1;
 }
 .ls-legend-text { padding-top: 4px; overflow-wrap: anywhere; }
@@ -235,7 +252,7 @@ button.ls-mark { cursor: pointer; font-family: inherit; }
  * narrow thumb whose track begins and ends inside the corners. Browsers
  * that do not know these rules keep their own scrollbar.
  */
-export function roundScrollCss(selectors: string[], thumb = '#7800f0'): string {
+export function roundScrollCss(selectors: string[], thumb = BOX_ACCENT): string {
   const all = (part: string): string =>
     selectors.map((s) => `${s}::-webkit-scrollbar${part}`).join(', ');
   return `
@@ -251,7 +268,7 @@ ${all('-corner')} { background: transparent; }
 
 /**
  * The "Lær mer" box drawn on the slide itself (video export, recording
- * window): white, purple edge, on top of the slide, like the player's box.
+ * window): in the colours of the style, on top of the slide, like the player's box.
  * Its layer is the student's window of 1280 x 720, enlarged to the stage;
  * on an upright slide 720 x 1280, set where the box is made (`createPopover`).
  */
@@ -262,23 +279,23 @@ export const POPOVER_CSS = `
 }
 .ls-pop {
   position: absolute; box-sizing: border-box; max-height: 688px; overflow: hidden auto;
-  padding: 18px 22px 24px; background: #fff; color: #000;
-  border: 4px solid #7800f0; border-radius: 24px;
-  box-shadow: 0 18px 48px rgba(47, 11, 99, 0.38);
+  padding: 18px 22px 24px; background: ${BOX}; color: ${BOX_TEXT};
+  border: 4px solid ${BOX_ACCENT}; border-radius: 24px;
+  box-shadow: 0 18px 48px ${BOX_SHADOW};
   font-family: 'Liberation Sans', Arial, Helvetica, sans-serif;
   font-size: 16px; line-height: 1.4; text-align: left; pointer-events: auto;
 }
 .ls-pop .lm-body { font-size: 17.6px; }
 .ls-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .ls-pop-head h2 {
-  margin: 0; font-family: 'Liberation Serif', 'Times New Roman', serif;
-  font-weight: 400; font-size: 27.2px; line-height: 1.15; color: #7800f0;
+  margin: 0; font-family: ${TITLE_FONT}; font-weight: ${TITLE_WEIGHT};
+  font-size: calc(27.2px * var(--ls-title-fit, 1)); line-height: 1.15; color: ${BOX_ACCENT};
 }
 .ls-pop-close {
-  flex: none; padding: 8px 16px; border: 2px solid #7800f0; border-radius: 999px;
-  background: #fff; color: #7800f0; font: inherit; line-height: 1.2; cursor: pointer;
+  flex: none; padding: 8px 16px; border: 2px solid ${BOX_ACCENT}; border-radius: 999px;
+  background: ${BOX}; color: ${BOX_ACCENT}; font: inherit; line-height: 1.2; cursor: pointer;
 }
-.ls-pop-close:hover { background: #7800f0; color: #fff; }
+.ls-pop-close:hover { background: ${BOX_FILL}; color: #fff; }
 @media (prefers-reduced-motion: no-preference) {
   .ls-pop.ls-pop-in { animation: ls-pop 0.28s cubic-bezier(0.2, 1.35, 0.4, 1) both; }
   @keyframes ls-pop { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
@@ -292,12 +309,13 @@ ${roundScrollCss(['.ls-pop'])}`;
 export const MORE_CSS = `
 .lm-body {
   font-size: 1.1rem; line-height: 1.5; display: flex; flex-direction: column; gap: 1em;
-  --ls-mark-field: #e5ff9f; --ls-mark-text: #000; --lm-accent: #7800f0;
+  --ls-mark-field: var(--ls-box-mark, #e5ff9f); --ls-mark-text: ${BOX_TEXT};
+  --lm-accent: ${BOX_ACCENT}; --lm-fill: ${BOX_FILL};
 }
 .lm-body *, .lm-body *::before, .lm-body *::after { box-sizing: border-box; }
 .lm-heading {
-  margin: 0.4em 0 -0.3em; font-family: 'Liberation Serif', 'Times New Roman', serif;
-  font-weight: 400; font-size: 1.45em; line-height: 1.2; color: var(--lm-accent);
+  margin: 0.4em 0 -0.3em; font-family: ${TITLE_FONT}; font-weight: ${TITLE_WEIGHT};
+  font-size: calc(1.45em * var(--ls-title-fit, 1)); line-height: 1.2; color: var(--lm-accent);
 }
 .lm-heading:first-child { margin-top: 0; }
 .lm-text { white-space: pre-wrap; overflow-wrap: break-word; }
@@ -333,14 +351,14 @@ export const MORE_CSS = `
 }
 .lm-stage *, .lm-stage *::before, .lm-stage *::after { box-sizing: border-box; }
 .lm-stage sub, .lm-stage sup { line-height: 0; font-size: 0.65em; }
-.lm-figure img { display: block; max-width: 100%; height: auto; }
+.lm-figure img { display: block; max-width: 100%; height: auto; background: var(--ls-box-plate, transparent); }
 .lm-figure figcaption, .lm-drawn figcaption { margin-top: 6px; font-size: 0.9em; line-height: 1.35; display: flex; flex-direction: column; gap: 2px; }
 .lm-credit { font-size: 0.9em; }
 .lm-missing { margin: 0; padding: 12px; border: 2px dashed currentColor; }
 .lm-table-wrap { overflow-x: auto; }
 .lm-table { width: 100%; border-collapse: collapse; font-size: 0.95em; line-height: 1.35; }
-.lm-table th, .lm-table td { padding: 6px 10px; text-align: left; vertical-align: top; border-bottom: 2px solid #000; font-weight: 400; }
-.lm-table th { background: var(--lm-accent); color: #fff; font-weight: 700; border-bottom: 0; }
+.lm-table th, .lm-table td { padding: 6px 10px; text-align: left; vertical-align: top; border-bottom: 2px solid ${BOX_RULE}; font-weight: 400; }
+.lm-table th { background: var(--lm-fill); color: #fff; font-weight: 700; border-bottom: 0; }
 /* Video and web content are drawn for the stage (1920 px wide); here they follow the panel. */
 .lm-video .ls-video { height: auto; }
 .lm-video .ls-video video { width: 100%; height: auto; }

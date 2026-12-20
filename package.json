@@ -1,7 +1,7 @@
 {
   "name": "lysark",
   "version": "0.6.0",
-  "description": "Turns PPTX lectures into interactive HTML and video with voice-over in USN's visual identity",
+  "description": "Turns PPTX lectures into interactive HTML and video with voice-over",
   "private": true,
   "license": "GPL-3.0-or-later",
   "main": "./out/main/index.js",
@@ -87,7 +87,7 @@
           "to": "licenses"
         }
       ],
-      "synopsis": "PowerPoint til interaktiv HTML i USNs profil"
+      "synopsis": "PowerPoint og PDF til interaktiv HTML og video"
     },
     "win": {
       "target": [

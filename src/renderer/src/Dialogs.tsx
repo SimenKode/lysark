@@ -9,6 +9,9 @@ import {
   clearLogos,
 } from './actions';
 import type { Orientation } from '../../shared/format/constants';
+import { DEFAULT_STYLE, THEME_STYLES, type ThemeStyle } from '../../shared/format/schema';
+import { slideNumbers } from '../../shared/layout/slides';
+import { STYLE_NAMES, getTheme } from '../../shared/theme/theme';
 import { useStore, type ImportLook, type LookChoice, type LookRequest } from './store';
 
 function Dialog(props: {
@@ -73,7 +76,7 @@ export function ImportReportDialog(props: {
         Notatene ble manus på {count(report.notes, 'lysark', 'lysark')}.
       </p>
       <p>
-        Plasseringen er beholdt fra PowerPoint. Skrift og farger følger USN-temaet. Se gjennom
+        Plasseringen er beholdt fra PowerPoint. Skrift og farger følger stilen du valgte. Se gjennom
         lysarkene, og bruk «Rydd opp lysarket» der noe står skjevt.
       </p>
       {props.closingSlides && props.closingSlides.length > 0 && (
@@ -81,6 +84,9 @@ export function ImportReportDialog(props: {
           USNs avslutningsanimasjon lå som video på lysark {props.closingSlides.join(' og ')}.
           Lysark har tatt vare på filmen, og lysarket spiller den nå av seg selv når det vises, uten
           knapper og uten lyd.
+          {project &&
+            !getTheme(project).brand &&
+            ' Vil du ikke ha den med, slår du den av i fanen «Lysark».'}
         </p>
       )}
       {bySlide.size === 0 ? (
@@ -123,10 +129,10 @@ const LOOKS: Record<'pptx' | 'pdf', Record<ImportLook, { name: string; text: str
         'Lysark bruker en PDF med samme navn som ligger ved siden av, eller LibreOffice lager den.',
     },
     theme: {
-      name: 'Gjør om til USN-stil',
+      name: 'Gjør om til ny stil',
       text:
-        'Innholdet settes inn i USN-stilen: farger, skrifter, logo og former. Manus, kapitler, tabeller ' +
-        'og video følger med. Det som må lages på nytt, står i en rapport etterpå.',
+        'Innholdet settes inn i stilen du velger under. Manus, kapitler, tabeller og video følger med. ' +
+        'Det som må lages på nytt, står i en rapport etterpå.',
     },
   },
   pdf: {
@@ -137,10 +143,10 @@ const LOOKS: Record<'pptx' | 'pdf', Record<ImportLook, { name: string; text: str
         'Lysarks egen.',
     },
     theme: {
-      name: 'Gjør om til USN-stil',
+      name: 'Gjør om til ny stil',
       text:
-        'Teksten og bildene settes på USN-stilens flate, i dens skrifter og farger, med logo. Streker, ' +
-        'former og bakgrunn fra PDF-en følger ikke med.',
+        'Teksten og bildene settes inn i stilen du velger under. Streker, former og bakgrunn fra ' +
+        'PDF-en følger ikke med.',
     },
   },
 };
@@ -159,16 +165,56 @@ const SHAPES: Record<Orientation, { name: string; text: string; why: string }> =
   },
 };
 
+/** The styles a project can have, in the lecturer's words. */
+const STYLES: Record<ThemeStyle, string> = {
+  lys: 'Blått og grått på hvit bunn. God i lyse rom og på papir.',
+  mork: 'De samme fargene på mørk bunn. God i mørke rom og på skjerm.',
+  ren: 'USNs farger og skrifter, med USNs logo og former.',
+};
+
+/** The styles to choose between. One that cannot be had is there, and says why. */
+function StyleOptions(props: {
+  group: string;
+  value: ThemeStyle;
+  onChange: (style: ThemeStyle) => void;
+  notDark?: string;
+}) {
+  return (
+    <div className="look-row">
+      {THEME_STYLES.map((style) => {
+        const why = style === 'mork' ? props.notDark : undefined;
+        return (
+          <label key={style} className={`look-option${why ? ' is-off' : ''}`}>
+            <input
+              type="radio"
+              name={props.group}
+              checked={props.value === style}
+              disabled={!!why}
+              onChange={() => props.onChange(style)}
+            />
+            <span>
+              <strong>{STYLE_NAMES[style]}</strong>
+              <span>{why ?? STYLES[style]}</span>
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * Asks how the slides of a file that is being imported are to look, and
- * which shape they are to have; for a new, empty project only the shape.
- * Both choices are free. The shape the pages of the file have is
+ * which style and shape they are to have; for a new, empty project only the
+ * style and the shape. All the choices are free. The style is neutral light
+ * until the lecturer says otherwise. The shape the pages of the file have is
  * recommended, and chosen until the lecturer says otherwise; a new project
  * is lying until he says otherwise.
  */
 export function LookDialog({ request }: { request: LookRequest }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [look, setLook] = useState<ImportLook>('keep');
+  const [wanted, setStyle] = useState<ThemeStyle>(DEFAULT_STYLE);
   const [shape, setShape] = useState<Orientation>(request.recommended ?? 'landscape');
   useEffect(() => {
     const dialog = ref.current;
@@ -179,29 +225,51 @@ export function LookDialog({ request }: { request: LookRequest }) {
     request.resolve(choice);
   };
   const kind = request.kind;
+  // Pages that keep their look are light where they are light: text on them cannot be.
+  const keeps = kind !== 'new' && look === 'keep';
+  const style = keeps && wanted === 'mork' ? DEFAULT_STYLE : wanted;
+  const styles = (
+    <fieldset className="look-choice">
+      <legend className="look-question">Hvilken stil skal de ha?</legend>
+      {keeps && (
+        <p className="look-why">
+          Stilen gir teksten og nye lysark skrift og farger. Er fila laget i USNs mal, passer
+          USN-stil best.
+        </p>
+      )}
+      <StyleOptions
+        group="import-style"
+        value={style}
+        onChange={setStyle}
+        {...(keeps ? { notDark: 'Kan ikke velges når lysarkene beholder utseendet.' } : {})}
+      />
+    </fieldset>
+  );
   const shapes = (
     <fieldset className="look-choice">
-      <legend className={kind === 'new' ? 'field-label' : 'look-question'}>
-        {kind === 'new' ? 'Velg fritt.' : 'Hvilken form skal lysarkene ha?'}
-      </legend>
+      <legend className="look-question">Hvilken form skal de ha?</legend>
       {request.recommended && <p className="look-why">{SHAPES[request.recommended].why}</p>}
-      {(['landscape', 'portrait'] as const).map((choice) => (
-        <label key={choice} className="look-option">
-          <input
-            type="radio"
-            name="import-shape"
-            checked={shape === choice}
-            onChange={() => setShape(choice)}
-          />
-          <span>
-            <strong>
-              {SHAPES[choice].name}
-              {request.recommended === choice && <span className="look-recommended">Anbefalt</span>}
-            </strong>
-            <span>{SHAPES[choice].text}</span>
-          </span>
-        </label>
-      ))}
+      <div className="look-row">
+        {(['landscape', 'portrait'] as const).map((choice) => (
+          <label key={choice} className="look-option">
+            <input
+              type="radio"
+              name="import-shape"
+              checked={shape === choice}
+              onChange={() => setShape(choice)}
+            />
+            <span>
+              <strong>
+                {SHAPES[choice].name}
+                {request.recommended === choice && (
+                  <span className="look-recommended">Anbefalt</span>
+                )}
+              </strong>
+              <span>{SHAPES[choice].text}</span>
+            </span>
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
   return (
@@ -213,33 +281,37 @@ export function LookDialog({ request }: { request: LookRequest }) {
         answer(undefined);
       }}
     >
-      <h2>
-        {kind === 'new' ? 'Hvilken form skal lysarkene ha?' : 'Hvordan skal lysarkene se ut?'}
-      </h2>
+      <h2>Hvordan skal lysarkene se ut?</h2>
       <p>
         <strong>{request.name}</strong>
       </p>
       {kind !== 'new' && (
         <fieldset className="look-choice">
           <legend className="field-label">Velg fritt. Innholdet er det samme.</legend>
-          {(['keep', 'theme'] as const).map((choice) => (
-            <label key={choice} className="look-option">
-              <input
-                type="radio"
-                name="import-look"
-                checked={look === choice}
-                onChange={() => setLook(choice)}
-              />
-              <span>
-                <strong>{LOOKS[kind][choice].name}</strong>
-                <span>{LOOKS[kind][choice].text}</span>
-              </span>
-            </label>
-          ))}
+          <div className="look-row">
+            {(['keep', 'theme'] as const).map((choice) => (
+              <label key={choice} className="look-option">
+                <input
+                  type="radio"
+                  name="import-look"
+                  checked={look === choice}
+                  onChange={() => setLook(choice)}
+                />
+                <span>
+                  <strong>{LOOKS[kind][choice].name}</strong>
+                  <span>{LOOKS[kind][choice].text}</span>
+                </span>
+              </label>
+            ))}
+          </div>
         </fieldset>
       )}
+      {styles}
       {shapes}
-      <p className="hint">Formen gjelder hele prosjektet og kan ikke endres etterpå.</p>
+      <p className="hint">
+        Stilen kan du bytte når som helst, under «Innstillinger». Formen gjelder hele prosjektet og
+        kan ikke endres etterpå.
+      </p>
       <div className="dialog-actions">
         <button type="button" onClick={() => answer(undefined)}>
           Avbryt
@@ -247,7 +319,7 @@ export function LookDialog({ request }: { request: LookRequest }) {
         <button
           type="button"
           className="strong"
-          onClick={() => answer({ look, orientation: shape })}
+          onClick={() => answer({ look, style, orientation: shape })}
         >
           {kind === 'new' ? 'Lag prosjektet' : 'Importer'}
         </button>
@@ -307,10 +379,55 @@ export function PdfImportDialog() {
   );
 }
 
+/** "3", "3 og 7", "3, 5 og 7". */
+function listed(numbers: number[]): string {
+  const last = numbers[numbers.length - 1];
+  return numbers.length < 2 ? `${last ?? ''}` : `${numbers.slice(0, -1).join(', ')} og ${last}`;
+}
+
+/** The style of the whole project. It can be changed at any time: nothing on the slides is moved. */
+function StyleChoice() {
+  const project = useStore((s) => s.project)!;
+  const update = useStore((s) => s.update);
+  const { style } = project.theme;
+  const numbers = slideNumbers(project.scenes);
+  const playsClosing = project.scenes.flatMap((scene, i) =>
+    scene.closingAnimation && !scene.repeat ? [numbers[i]!] : [],
+  );
+  return (
+    <fieldset className="look-choice style-choice">
+      <legend className="field-label">Stil på lysarkene</legend>
+      <StyleOptions
+        group="project-style"
+        value={style}
+        onChange={(choice) =>
+          update((d) => {
+            d.theme.style = choice;
+          })
+        }
+      />
+      <p className="hint">
+        Du kan bytte når du vil. Innholdet og plasseringen blir som før. Bilder endrer seg ikke.
+        Lysark som har beholdt utseendet fra en fil, har som regel bakgrunnen som bilde, og den blir
+        også som før.
+      </p>
+      {style !== 'ren' && playsClosing.length > 0 && (
+        <p className="warning">
+          Lysark {listed(playsClosing)} spiller fortsatt USNs avslutningsanimasjon. Du slår den av i
+          fanen «Lysark».
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
 export function SettingsDialog(props: { onClose: () => void }) {
   const project = useStore((s) => s.project);
   const logo = useStore((s) => s.logo);
   const update = useStore((s) => s.update);
+  // USN's logo and closing animation belong to USN's style, and to a slide that plays the animation.
+  const usesUsn =
+    !project || getTheme(project).brand || project.scenes.some((scene) => scene.closingAnimation);
   const anyLogo = logo.nb.light || logo.nb.dark || logo.en.light || logo.en.dark;
   const found = (set: { light: boolean; dark: boolean }): string =>
     set.light && set.dark
@@ -337,6 +454,7 @@ export function SettingsDialog(props: { onClose: () => void }) {
               }
             />
           </label>
+          <StyleChoice />
           <label className="field">
             <span className="field-label">Språk på knapper og hjelpetekster i HTML-fila</span>
             <select
@@ -365,58 +483,62 @@ export function SettingsDialog(props: { onClose: () => void }) {
           </label>
         </section>
       )}
-      <section>
-        <h3>USNs logo</h3>
-        <p>
-          Velg mappa der USNs logopakke er pakket ut. Lysark finner hovedlogoen i lilla og hvit, på
-          norsk og engelsk, kopierer filene uendret og plasserer logoen nede til venstre etter
-          designmanualen. Logoen kan ikke endres i programmet.
-        </p>
-        <ul className="logo-status">
-          <li className={logo.nb.light && logo.nb.dark ? 'ok' : 'hint'}>
-            Norsk logo: {found(logo.nb)}
-          </li>
-          <li className={logo.en.light && logo.en.dark ? 'ok' : 'hint'}>
-            Engelsk logo: {found(logo.en)}
-          </li>
-        </ul>
-        <div className="button-row">
-          <button type="button" onClick={() => void chooseLogoFolder()}>
-            Velg mappa med logopakka
-          </button>
-          {anyLogo && (
-            <button type="button" onClick={() => void clearLogos()}>
-              Fjern logoen
-            </button>
-          )}
-        </div>
-      </section>
-      <section>
-        <h3>USNs avslutningsanimasjon</h3>
-        <p>
-          Filmen der USNs logo tegnes opp, slik den ligger på siste lysark i USNs PowerPoint-mal.
-          Lysark tar vare på en kopi, helt uendret, og avslutningslysark kan spille den av seg selv:
-          én gang, uten knapper og uten lyd. Importerer du en forelesning som har den, plukkes den
-          opp automatisk.
-        </p>
-        <ul className="logo-status">
-          <li className={logo.closing ? 'ok' : 'hint'}>
-            {logo.closing
-              ? `Avslutningsanimasjon: funnet (${Math.round(logo.closing.seconds)} sekunder)`
-              : 'Avslutningsanimasjon: ikke valgt'}
-          </li>
-        </ul>
-        <div className="button-row">
-          <button type="button" onClick={() => void chooseClosingAnimation()}>
-            Velg videofila
-          </button>
-          {logo.closing && (
-            <button type="button" onClick={() => void clearClosingAnimation()}>
-              Fjern animasjonen
-            </button>
-          )}
-        </div>
-      </section>
+      {usesUsn && (
+        <>
+          <section>
+            <h3>USNs logo</h3>
+            <p>
+              Velg mappa der USNs logopakke er pakket ut. Lysark finner hovedlogoen i lilla og hvit,
+              på norsk og engelsk, kopierer filene uendret og plasserer logoen nede til venstre
+              etter designmanualen. Logoen kan ikke endres i programmet.
+            </p>
+            <ul className="logo-status">
+              <li className={logo.nb.light && logo.nb.dark ? 'ok' : 'hint'}>
+                Norsk logo: {found(logo.nb)}
+              </li>
+              <li className={logo.en.light && logo.en.dark ? 'ok' : 'hint'}>
+                Engelsk logo: {found(logo.en)}
+              </li>
+            </ul>
+            <div className="button-row">
+              <button type="button" onClick={() => void chooseLogoFolder()}>
+                Velg mappa med logopakka
+              </button>
+              {anyLogo && (
+                <button type="button" onClick={() => void clearLogos()}>
+                  Fjern logoen
+                </button>
+              )}
+            </div>
+          </section>
+          <section>
+            <h3>USNs avslutningsanimasjon</h3>
+            <p>
+              Filmen der USNs logo tegnes opp, slik den ligger på siste lysark i USNs
+              PowerPoint-mal. Lysark tar vare på en kopi, helt uendret, og avslutningslysark kan
+              spille den av seg selv: én gang, uten knapper og uten lyd. Importerer du en
+              forelesning som har den, plukkes den opp automatisk.
+            </p>
+            <ul className="logo-status">
+              <li className={logo.closing ? 'ok' : 'hint'}>
+                {logo.closing
+                  ? `Avslutningsanimasjon: funnet (${Math.round(logo.closing.seconds)} sekunder)`
+                  : 'Avslutningsanimasjon: ikke valgt'}
+              </li>
+            </ul>
+            <div className="button-row">
+              <button type="button" onClick={() => void chooseClosingAnimation()}>
+                Velg videofila
+              </button>
+              {logo.closing && (
+                <button type="button" onClick={() => void clearClosingAnimation()}>
+                  Fjern animasjonen
+                </button>
+              )}
+            </div>
+          </section>
+        </>
+      )}
     </Dialog>
   );
 }

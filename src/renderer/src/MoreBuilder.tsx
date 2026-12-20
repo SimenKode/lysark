@@ -22,6 +22,7 @@ import { popView } from '../../shared/render/popover';
 import { SCENE_STRINGS, moreCorner, moreTitle, renderDrawing } from '../../shared/render/scene';
 import { embedTarget, youtubeRef } from '../../shared/render/web';
 import { RichTextField } from './RichTextField';
+import { getTheme, themeVars } from '../../shared/theme/theme';
 import { SceneView, renderContext } from './SceneView';
 import { fetchYouTubeStill, megabytes, pickMedia } from './actions';
 import {
@@ -444,8 +445,9 @@ function DrawingThumb({ figure }: { figure: Pick<FetchedFigure, 'elements' | 'fr
     observer.observe(el);
     return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [elements, frame, project.assets, logo]);
-  return <div ref={host} className="drawing-thumb" aria-hidden="true" />;
+  }, [elements, frame, project.assets, project.theme, logo]);
+  const background = getTheme(project).colors.area.hvit;
+  return <div ref={host} className="drawing-thumb" style={{ background }} aria-hidden="true" />;
 }
 
 /**
@@ -652,7 +654,7 @@ function Preview({ element }: { element: Element }) {
     fitDrawings(host.current);
     // The assets decide what pictures show; the content decides the rest.
     // (`shown`: the box is first drawn when the view has been measured.)
-  }, [more, project.assets, project.meta.language, logo, shown]);
+  }, [more, project.assets, project.theme, project.meta.language, logo, shown]);
 
   // The box goes where the player will put it: beside the element, on top of the slide.
   useLayoutEffect(() => {
@@ -702,7 +704,13 @@ function Preview({ element }: { element: Element }) {
           >
             <div
               className="builder-view-inner"
-              style={{ width: VIEW.width, height: VIEW.height, transform: `scale(${fit})` }}
+              style={{
+                width: VIEW.width,
+                height: VIEW.height,
+                transform: `scale(${fit})`,
+                // The box has the colours of the project's style.
+                ...themeVars(ctx.theme),
+              }}
             >
               <div
                 className="builder-slide"

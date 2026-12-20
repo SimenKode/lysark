@@ -399,7 +399,7 @@ describe('scenes', () => {
   it('starts a scene without the logo when content lies where the logo goes', () => {
     const picture = (x: number, y: number): string =>
       pic({ embed: 'rIdImage', xfrm: xfrm(x, y, 300, 100) });
-    const result = load({
+    const spec: DeckSpec = {
       layouts: [LAYOUT_BLANK],
       media: { 'image1.png': PNG_A },
       slides: [
@@ -413,11 +413,19 @@ describe('scenes', () => {
         // A caption at the bottom left.
         { shapes: textBox(100, 960, 800, 80, txBody(para('B'))) },
       ],
-    });
+    };
+    const result = load(spec);
     expect(result.project.scenes.map((s) => s.showLogo)).toEqual([false, true, false]);
-    expect(codesOf(result, 0)).toEqual(['other']);
-    expect(result.report.warnings[0]!.message).toContain('Vis USNs logo');
-    expect(codesOf(result, 1)).toEqual([]);
+    // The neutral styles have no logo, so there is nothing to say about it.
+    expect(result.project.theme.style).toBe('lys');
+    expect(codesOf(result, 0)).toEqual([]);
+    expect(result.report.warnings).toEqual([]);
+    const usn = importPptx(buildPptx(spec), { fileName: 'a.pptx', style: 'ren' });
+    expect(usn.project.theme.style).toBe('ren');
+    expect(usn.project.scenes.map((s) => s.showLogo)).toEqual([false, true, false]);
+    expect(codesOf(usn, 0)).toEqual(['other']);
+    expect(usn.report.warnings[0]!.message).toContain('Vis USNs logo');
+    expect(codesOf(usn, 1)).toEqual([]);
   });
 
   it('takes the scene kind from the type of the layout', () => {

@@ -21,7 +21,13 @@ import {
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { unzipSync, zipSync, type Zippable } from 'fflate';
 import { newId, newProject } from '../shared/format/factory';
-import { parseProject, type Asset, type Orientation, type Project } from '../shared/format/schema';
+import {
+  parseProject,
+  type Asset,
+  type Orientation,
+  type Project,
+  type ThemeStyle,
+} from '../shared/format/schema';
 import { importHtml, type HtmlImport } from '../importer/html';
 import { importPptx, layOutFrontScenes, type ImportReport } from '../importer/pptx';
 import { PDF_PAGE_LIMIT_BYTES } from '../shared/limits';
@@ -113,9 +119,13 @@ function prepareFolder(dir: string): void {
   mkdirSync(join(dir, 'media'), { recursive: true });
 }
 
-export function createProject(dir: string, orientation: Orientation = 'landscape'): Project {
+export function createProject(
+  dir: string,
+  orientation: Orientation = 'landscape',
+  style?: ThemeStyle,
+): Project {
   prepareFolder(dir);
-  const project = newProject(basename(dir));
+  const project = newProject(basename(dir), style);
   if (orientation === 'portrait') project.orientation = 'portrait';
   writeProjectFile(dir, project);
   return project;
@@ -145,9 +155,10 @@ export function importPptxToFolder(
   pptxPath: string,
   dir: string,
   orientation: Orientation = 'landscape',
+  style?: ThemeStyle,
 ): { project: Project; report: ImportReport } {
   const bytes = new Uint8Array(readFileSync(pptxPath));
-  const result = importPptx(bytes, { fileName: basename(pptxPath), orientation });
+  const result = importPptx(bytes, { fileName: basename(pptxPath), orientation, style });
   layOutFrontScenes(result.project);
   prepareFolder(dir);
   for (const media of result.media) {

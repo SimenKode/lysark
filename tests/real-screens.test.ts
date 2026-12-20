@@ -24,8 +24,10 @@ const wantedLook = process.env.LYSARK_LOOK as 'keep' | 'theme' | undefined;
 async function chooseLook(page: Page, look: 'keep' | 'theme'): Promise<void> {
   const dialog = page.locator('dialog.look-dialog');
   await dialog.waitFor();
-  const name = look === 'keep' ? /^Behold utseendet/ : /^Gjør om til USN-stil/;
+  const name = look === 'keep' ? /^Behold utseendet/ : /^Gjør om til ny stil/;
   await dialog.getByRole('radio', { name }).check();
+  // The lectures are made in USN's template.
+  await dialog.getByRole('radio', { name: /^USN-stil/ }).check();
   await dialog.getByRole('button', { name: 'Importer' }).click();
 }
 

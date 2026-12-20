@@ -319,7 +319,8 @@ describe.skipIf(!built || !existsSync(ffmpeg))('movements, in the video', () => 
     work = mkdtempSync(join(tmpdir(), 'lysark-bevegelser-video-'));
     const projectDir = join(work, 'prosjekt');
     mkdirSync(join(projectDir, 'media'), { recursive: true });
-    const project = newProject('Testforelesning');
+    // The video is measured by the purple and orange of USN's style.
+    const project = newProject('Testforelesning', 'ren');
     const scene = newScene('content', 'Lysark A');
     scene.showLogo = false;
     scene.elements.push({

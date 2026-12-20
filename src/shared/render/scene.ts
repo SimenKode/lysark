@@ -22,18 +22,21 @@ import {
   type VideoSource,
 } from '../format/schema';
 import { isAllowedTextColor, isLargeText } from '../theme/contrast';
-import { PALETTE, isDarkSurface } from '../theme/palette';
+import { DARK_SURFACES, isDarkSurface } from '../theme/palette';
 import { GRID_UNITS, SHAPE_PAIRS, decorationColors, shapePath } from '../theme/shapes';
 import {
   defaultTextColor,
+  drawnFontSize,
   logoVariant,
   markColors,
   roleFontSize,
   sceneSurface,
+  setThemeVars,
   type Theme,
 } from '../theme/theme';
 import { labelLineStart, markNumber, markStyle, marksOf, pictureOf } from '../layout/marks';
 import { chartTable, isChart } from '../layout/charts';
+import { standsOnColor, standsOnPicture } from '../layout/pictures';
 import { barGrowsFrom, connectionList, rowOrder } from '../layout/rows';
 import { classifyLink, renderRichText } from './richtext';
 import { embedTarget, youtubeEmbedUrl, youtubeRef, youtubeWatchUrl, type YouTubeRef } from './web';
@@ -105,10 +108,10 @@ function svg<K extends keyof SVGElementTagNameMap>(
   return el;
 }
 
-function setMarkVars(el: HTMLElement, background: PaletteColor): void {
+function setMarkVars(theme: Theme, el: HTMLElement, background: PaletteColor): void {
   const mark = markColors(background);
-  el.style.setProperty('--ls-mark-field', PALETTE[mark.field]);
-  el.style.setProperty('--ls-mark-text', PALETTE[mark.text]);
+  el.style.setProperty('--ls-mark-field', theme.colors.area[mark.field]);
+  el.style.setProperty('--ls-mark-text', theme.colors.text[mark.text]);
 }
 
 function richTextInto(
@@ -144,10 +147,10 @@ function renderText(ctx: RenderContext, scene: Scene, surface: Surface, el: Text
   const box = doc.createElement('div');
   box.className = `ls-text ls-v-${el.valign} ls-role-${el.role}`;
   box.style.fontFamily = theme.fonts[role.font];
-  box.style.fontSize = `${size}px`;
+  box.style.fontSize = `${drawnFontSize(theme, el.role, size)}px`;
   box.style.fontWeight = String(role.weight);
   box.style.lineHeight = String(el.lineHeight ?? role.lineHeight);
-  box.style.color = PALETTE[color];
+  box.style.color = theme.colors.text[color];
   box.style.textAlign = el.align;
   richTextInto(ctx, box, el.content, el.levelScale, el.spaceBefore, el.indent);
   return box;
@@ -161,7 +164,7 @@ function renderImage(ctx: RenderContext, surface: Surface, el: ImageElement): No
   if (!url) {
     const missing = doc.createElement('div');
     missing.className = 'ls-missing';
-    missing.style.color = PALETTE[defaultTextColor(ctx.theme, surface, 'body', 28)];
+    missing.style.color = ctx.theme.colors.text[defaultTextColor(ctx.theme, surface, 'body', 28)];
     missing.textContent = ctx.strings.missingImage;
     frame.appendChild(missing);
     return frame;
@@ -207,7 +210,7 @@ function renderShape(ctx: RenderContext, surface: Surface, el: ShapeElement): No
   const sw = el.strokeWidth ?? theme.shape.strokeWidth;
   const root = svg(doc, 'svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none' });
   root.setAttribute('aria-hidden', 'true');
-  const lineColor = PALETTE[el.stroke ?? defaultTextColor(theme, surface, 'body', 36)];
+  const lineColor = theme.colors.line[el.stroke ?? defaultTextColor(theme, surface, 'body', 36)];
 
   const path = (el.points ?? []).filter((p): p is [number, number] => p !== null);
   if ((el.geometry === 'line' || el.geometry === 'arrow') && path.length >= 2) {
@@ -217,7 +220,11 @@ function renderShape(ctx: RenderContext, surface: Surface, el: ShapeElement): No
     const points = path.map(([fx, fy]) => ({ x: fx * w, y: fy * h }));
     const tip = points[points.length - 1]!;
     let from = points[points.length - 2]!;
-    for (let i = points.length - 2; i >= 0 && Math.hypot(tip.x - from.x, tip.y - from.y) < 1e-6; i--) {
+    for (
+      let i = points.length - 2;
+      i >= 0 && Math.hypot(tip.x - from.x, tip.y - from.y) < 1e-6;
+      i--
+    ) {
       from = points[i]!;
     }
     const last = Math.hypot(tip.x - from.x, tip.y - from.y);
@@ -336,7 +343,7 @@ function renderShape(ctx: RenderContext, surface: Surface, el: ShapeElement): No
     return wrap;
   }
 
-  const fill = el.fill ? PALETTE[el.fill] : 'none';
+  const fill = el.fill ? theme.colors.area[el.fill] : 'none';
   const outlined = !el.fill;
   const inset = outlined ? sw / 2 : 0;
   const common = {
@@ -415,8 +422,8 @@ function renderShape(ctx: RenderContext, surface: Surface, el: ShapeElement): No
     content.style.fontFamily = theme.fonts.body;
     content.style.fontSize = `${size}px`;
     content.style.lineHeight = String(el.lineHeight ?? theme.roles.body.lineHeight);
-    content.style.color = PALETTE[defaultTextColor(theme, background, 'body', size)];
-    setMarkVars(content, background);
+    content.style.color = theme.colors.text[defaultTextColor(theme, background, 'body', size)];
+    setMarkVars(theme, content, background);
     richTextInto(ctx, content, el.content, el.levelScale, el.spaceBefore, el.indent);
     wrap.appendChild(content);
   }
@@ -432,11 +439,11 @@ function renderTable(ctx: RenderContext, surface: Surface, el: TableElement): No
   table.style.fontSize = `${size}px`;
   table.style.lineHeight = String(el.lineHeight ?? 1.3);
   const text = defaultTextColor(theme, surface, 'body', size);
-  table.style.color = PALETTE[text];
+  table.style.color = theme.colors.text[text];
   const headBg: PaletteColor = surface === 'lilla' ? 'indigo' : 'lilla';
-  table.style.setProperty('--ls-th-bg', PALETTE[headBg]);
-  table.style.setProperty('--ls-th-text', PALETTE.hvit);
-  table.style.setProperty('--ls-rule', PALETTE[text]);
+  table.style.setProperty('--ls-th-bg', theme.colors.area[headBg]);
+  table.style.setProperty('--ls-th-text', theme.colors.text.hvit);
+  table.style.setProperty('--ls-rule', theme.colors.line[text]);
   if (el.cellInset) {
     const { l, t, r, b } = el.cellInset;
     table.style.setProperty('--ls-cell-pad', `${t}px ${r}px ${b}px ${l}px`);
@@ -528,10 +535,10 @@ function watchVideo(ctx: RenderContext, figure: HTMLElement, video: HTMLVideoEle
   video.addEventListener('error', () => note(ctx.strings.videoUnplayable, true));
 }
 
-function cardColors(card: HTMLElement, surface: PaletteColor): void {
+function cardColors({ theme }: RenderContext, card: HTMLElement, surface: PaletteColor): void {
   const dark = surface === 'lilla' || surface === 'indigo' || surface === 'sort';
-  card.style.setProperty('--ls-card-bg', PALETTE[dark ? 'hvit' : 'indigo']);
-  card.style.setProperty('--ls-card-text', PALETTE[dark ? 'indigo' : 'hvit']);
+  card.style.setProperty('--ls-card-bg', theme.colors.area[dark ? 'hvit' : 'indigo']);
+  card.style.setProperty('--ls-card-text', theme.colors.text[dark ? 'indigo' : 'hvit']);
 }
 
 function cardText(doc: Document, title: string, note: string): HTMLElement {
@@ -612,7 +619,7 @@ function renderWebFrame(
   const direct = play && o.kind === 'youtube' && !fromDisk;
   const card = doc.createElement('div');
   card.className = `ls-videocard ls-webvideo ls-webvideo-${o.kind}`;
-  cardColors(card, surface);
+  cardColors(ctx, card, surface);
 
   const button = doc.createElement(play && !direct ? 'button' : 'div');
   button.className = 'ls-webvideo-play';
@@ -751,7 +758,7 @@ export function renderVideo(
   const linked = resolved.kind === 'link';
   const card = doc.createElement(linked && ctx.mode === 'play' ? 'a' : 'div');
   card.className = 'ls-videocard';
-  cardColors(card, surface);
+  cardColors(ctx, card, surface);
   if (resolved.kind === 'missing') {
     card.textContent = ctx.strings.missingVideo;
     return card;
@@ -838,9 +845,9 @@ function renderMoreBadge(
   badge.style.left = `${rotated ? x : clamp(el.box.x + x, stage.width) - el.box.x}px`;
   badge.style.top = `${rotated ? y : clamp(el.box.y + y, stage.height) - el.box.y}px`;
   const dark = isDarkSurface(surface);
-  badge.style.setProperty('--ls-badge-bg', PALETTE[dark ? 'hvit' : 'lilla']);
-  badge.style.setProperty('--ls-badge-text', PALETTE[dark ? 'lilla' : 'hvit']);
-  badge.style.setProperty('--ls-badge-ring', PALETTE[dark ? 'lilla' : 'hvit']);
+  badge.style.setProperty('--ls-badge-bg', ctx.theme.colors.area[dark ? 'hvit' : 'lilla']);
+  badge.style.setProperty('--ls-badge-text', ctx.theme.colors.text[dark ? 'lilla' : 'hvit']);
+  badge.style.setProperty('--ls-badge-ring', ctx.theme.colors.area[dark ? 'lilla' : 'hvit']);
   if (play) {
     badge.setAttribute('type', 'button');
     badge.dataset.more = el.id;
@@ -864,8 +871,8 @@ function renderDeepDive(ctx: RenderContext, surface: Surface, el: DeepDiveElemen
     button.setAttribute('aria-expanded', 'false');
   }
   const dark = isDarkSurface(surface);
-  button.style.setProperty('--ls-button-bg', PALETTE[dark ? 'hvit' : 'lilla']);
-  button.style.setProperty('--ls-button-text', PALETTE[dark ? 'lilla' : 'hvit']);
+  button.style.setProperty('--ls-button-bg', ctx.theme.colors.area[dark ? 'hvit' : 'lilla']);
+  button.style.setProperty('--ls-button-text', ctx.theme.colors.text[dark ? 'lilla' : 'hvit']);
   button.style.fontFamily = ctx.theme.fonts.body;
   const label = doc.createElement('span');
   label.textContent = el.label.trim() || ctx.strings.deepDive;
@@ -1052,6 +1059,7 @@ function renderDecoration(ctx: RenderContext, scene: Scene, surface: Surface): S
   const pair = SHAPE_PAIRS[scene.shapeVariant % SHAPE_PAIRS.length]!;
   const colors = decorationColors(surface);
   const box = ctx.theme.decoration;
+  const { area } = ctx.theme.colors;
   const cell = box.w / GRID_UNITS;
   const root = svg(doc, 'svg', { viewBox: `0 0 ${box.w} ${box.h}`, width: box.w, height: box.h });
   root.setAttribute('class', 'ls-decoration');
@@ -1064,11 +1072,11 @@ function renderDecoration(ctx: RenderContext, scene: Scene, surface: Surface): S
   const clip = svg(doc, 'clipPath', { id: clipId });
   clip.appendChild(svg(doc, 'path', { d: a }));
   root.appendChild(clip);
-  root.appendChild(svg(doc, 'path', { d: a, fill: PALETTE[colors.a] }));
-  root.appendChild(svg(doc, 'path', { d: b, fill: PALETTE[colors.b] }));
+  root.appendChild(svg(doc, 'path', { d: a, fill: area[colors.a] }));
+  root.appendChild(svg(doc, 'path', { d: b, fill: area[colors.b] }));
   // The overlap is its own colour: two shapes become three.
   root.appendChild(
-    svg(doc, 'path', { d: b, fill: PALETTE[colors.overlap], 'clip-path': `url(#${clipId})` }),
+    svg(doc, 'path', { d: b, fill: area[colors.overlap], 'clip-path': `url(#${clipId})` }),
   );
   return root;
 }
@@ -1095,6 +1103,52 @@ function readingOrder(elements: SceneElement[]): SceneElement[] {
   });
 }
 
+/**
+ * How the element at `index` is drawn where it stands. On a dark style what
+ * stands on a picture has its colours from the light style, since the
+ * picture is the same on both.
+ */
+function standing(
+  ctx: RenderContext,
+  elements: readonly SceneElement[],
+  index: number,
+): RenderContext {
+  const { onPicture, ...theme } = ctx.theme;
+  if (!onPicture || !standsOnPicture(elements, index)) return ctx;
+  return { ...ctx, theme: { ...theme, colors: onPicture } };
+}
+
+/** Puts a picture on what it stands on: how it is blended, and what is seen through it. */
+function settlePicture(
+  ctx: RenderContext,
+  wrap: HTMLElement,
+  el: ImageElement,
+  elements: readonly SceneElement[],
+  index: number,
+  surface: Surface,
+): void {
+  const light = ctx.theme.onPicture;
+  if (!light) {
+    if (el.blend) wrap.style.mixBlendMode = el.blend;
+    return;
+  }
+  // On a dark style. Ink was made to darken a light slide; turned round it
+  // does the same on a dark one: black ink is white, and text under a
+  // highlighter can still be read.
+  if (el.blend) {
+    wrap.style.mixBlendMode = 'screen';
+    wrap.style.filter = 'invert(1) hue-rotate(180deg)';
+    return;
+  }
+  // A picture that can be seen through (black lines on nothing) keeps the
+  // light ground it was made for. A photo (JPEG) cannot be seen through.
+  if (ctx.project.assets[el.asset]?.mime === 'image/jpeg') return;
+  const ground = standsOnColor(elements, index, surface);
+  if (ground === 'sort' || DARK_SURFACES.some((dark) => dark === ground)) return;
+  const frame = wrap.querySelector<HTMLElement>('.ls-image');
+  if (frame) frame.style.background = light.area[ground];
+}
+
 export function renderScene(ctx: RenderContext, scene: Scene): HTMLElement {
   const { doc, theme } = ctx;
   const surface = sceneSurface(theme, scene);
@@ -1102,10 +1156,12 @@ export function renderScene(ctx: RenderContext, scene: Scene): HTMLElement {
   root.className = `ls-scene ls-kind-${scene.kind}`;
   if (theme.orientation === 'portrait') root.classList.add('ls-upright');
   root.dataset.scene = scene.id;
-  root.style.background = PALETTE[surface];
+  root.style.background = theme.colors.area[surface];
   root.style.fontFamily = theme.fonts.body;
-  root.style.color = PALETTE[defaultTextColor(theme, surface, 'body', theme.roles.body.size)];
-  setMarkVars(root, surface);
+  root.style.color =
+    theme.colors.text[defaultTextColor(theme, surface, 'body', theme.roles.body.size)];
+  setMarkVars(theme, root, surface);
+  setThemeVars(root, theme);
 
   // Everything on the slide lies in one layer, which a step that zooms makes
   // larger round the part it shows (`applySceneMoves` in ./timeline.ts). The
@@ -1114,7 +1170,7 @@ export function renderScene(ctx: RenderContext, scene: Scene): HTMLElement {
   layer.className = 'ls-zoom';
   root.appendChild(layer);
 
-  if (scene.decoration) layer.appendChild(renderDecoration(ctx, scene, surface));
+  if (scene.decoration && theme.brand) layer.appendChild(renderDecoration(ctx, scene, surface));
 
   // The brand's closing animation: a film that fills the slide, with no
   // controls and no sound. The player starts it when the slide is shown;
@@ -1148,9 +1204,11 @@ export function renderScene(ctx: RenderContext, scene: Scene): HTMLElement {
     wrap.style.width = `${el.box.w}px`;
     wrap.style.height = `${el.box.h}px`;
     wrap.style.zIndex = String(zIndex.get(el.id));
-    if (el.type === 'image' && el.blend) wrap.style.mixBlendMode = el.blend;
     if (el.box.rotation) wrap.style.transform = `rotate(${el.box.rotation}deg)`;
-    wrap.appendChild(renderElement(ctx, scene, surface, el));
+    const own = standing(ctx, scene.elements, zIndex.get(el.id)! - 1);
+    wrap.appendChild(renderElement(own, scene, surface, el));
+    if (el.type === 'image')
+      settlePicture(own, wrap, el, scene.elements, zIndex.get(el.id)! - 1, surface);
     // A bar of a diagram that grows in at a step grows from the axis.
     const grows = barGrowsFrom(scene.elements, el);
     if (grows) wrap.dataset.grows = grows;
@@ -1169,15 +1227,15 @@ export function renderScene(ctx: RenderContext, scene: Scene): HTMLElement {
         wrap.classList.add('ls-more-ring');
         wrap.style.setProperty(
           '--ls-more-ring',
-          PALETTE[isDarkSurface(surface) ? 'hvit' : 'lilla'],
+          theme.colors.line[isDarkSurface(surface) ? 'hvit' : 'lilla'],
         );
       }
-      wrap.appendChild(renderMoreBadge(ctx, surface, el, more));
+      wrap.appendChild(renderMoreBadge(own, surface, el, more));
     }
     layer.appendChild(wrap);
   }
 
-  const logoUrl = scene.showLogo ? ctx.logo[logoVariant(surface)] : undefined;
+  const logoUrl = scene.showLogo && theme.brand ? ctx.logo[logoVariant(surface)] : undefined;
   if (logoUrl) {
     const logo = doc.createElement('img');
     logo.className = 'ls-logo';
@@ -1223,8 +1281,10 @@ export function renderDrawing(
   stage.style.width = `${frame.w}px`;
   stage.style.height = `${frame.h}px`;
   stage.style.fontFamily = theme.fonts.body;
-  stage.style.color = PALETTE[defaultTextColor(theme, surface, 'body', theme.roles.body.size)];
-  setMarkVars(stage, surface);
+  stage.style.color =
+    theme.colors.text[defaultTextColor(theme, surface, 'body', theme.roles.body.size)];
+  setMarkVars(theme, stage, surface);
+  setThemeVars(stage, theme);
   const zIndex = new Map(elements.map((el, i) => [el.id, i + 1]));
   for (const el of readingOrder(elements)) {
     const wrap = doc.createElement('div');
@@ -1235,9 +1295,11 @@ export function renderDrawing(
     wrap.style.width = `${el.box.w}px`;
     wrap.style.height = `${el.box.h}px`;
     wrap.style.zIndex = String(zIndex.get(el.id));
-    if (el.type === 'image' && el.blend) wrap.style.mixBlendMode = el.blend;
     if (el.box.rotation) wrap.style.transform = `rotate(${el.box.rotation}deg)`;
-    wrap.appendChild(renderElement(ctx, scene, surface, el));
+    const own = standing(ctx, elements, zIndex.get(el.id)! - 1);
+    wrap.appendChild(renderElement(own, scene, surface, el));
+    if (el.type === 'image')
+      settlePicture(own, wrap, el, elements, zIndex.get(el.id)! - 1, surface);
     stage.appendChild(wrap);
   }
   return stage;

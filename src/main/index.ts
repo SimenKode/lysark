@@ -29,7 +29,7 @@ import type {
   PptxPdf,
   TidyResult,
 } from '../shared/api';
-import type { Project } from '../shared/format/schema';
+import { ThemeStyle, type Project } from '../shared/format/schema';
 import { orientationOf, type Orientation } from '../shared/format/constants';
 import { webPictureUrl } from '../shared/api';
 import { FETCHED_PICTURE_LIMIT_BYTES, PDF_LIMIT_BYTES } from '../shared/limits';
@@ -361,7 +361,7 @@ function showAbout(): void {
     title: `Om ${APP_NAME}`,
     message: `${APP_NAME} ${app.getVersion()}`,
     detail:
-      'Gjør PowerPoint-forelesninger om til interaktiv HTML og video med stemme, i USNs visuelle profil.\n\n' +
+      'Gjør PowerPoint-forelesninger om til interaktiv HTML og video med stemme.\n\n' +
       'Lysark er fri programvare under GNU General Public License, versjon 3 eller senere, ' +
       'og kommer uten noen garanti. Forelesningene du eksporterer, er dine egne.\n\n' +
       'Bygd med fri programvare (Electron, React, ProseMirror, Zod, fflate, fast-xml-parser, pdf.js). ' +
@@ -406,7 +406,7 @@ function buildMenu(): void {
         { label: 'Åpne HTML-fil …', click: () => send('open-html') },
         { label: 'Rydd i prosjektmappa …', click: () => send('tidy') },
         { type: 'separator' },
-        { label: 'Logo fra USN …', click: () => send('settings') },
+        { label: 'Innstillinger …', click: () => send('settings') },
         { type: 'separator' },
         { label: 'Avslutt', role: 'quit' },
       ],
@@ -575,17 +575,18 @@ function registerHandlers(): void {
   handle('lysark:initial', (): string | null => initialProjectDir());
 
   // A new, empty project goes in two: the owner says where it is to lie,
-  // and then, in the interface, which shape its slides are to have.
+  // and then, in the interface, which style and shape its slides are to have.
   handle('lysark:new-pick', async (): Promise<{ name: string } | null> => {
     newFolder = await askForNewFolder('Ny forelesning');
     return newFolder ? { name: basename(newFolder) } : null;
   });
 
-  handle('lysark:new', (orientation: Orientation): OpenedProject | null => {
+  handle('lysark:new', (orientation: Orientation, style: ThemeStyle): OpenedProject | null => {
     const dir = newFolder;
     newFolder = null;
     if (!dir) return null;
-    return opened(dir, createProject(dir, orientation === 'portrait' ? 'portrait' : 'landscape'));
+    const shape = orientation === 'portrait' ? 'portrait' : 'landscape';
+    return opened(dir, createProject(dir, shape, ThemeStyle.parse(style)));
   });
 
   handle('lysark:open', async (dir?: string): Promise<OpenedProject | null> => {
@@ -659,35 +660,39 @@ function registerHandlers(): void {
     return pptxSlides(importPptx(bytes, { fileName: basename(source) }).project);
   });
 
-  handle('lysark:import', async (orientation: Orientation): Promise<ImportedProject | null> => {
-    if (!mainWindow) return null;
-    const source = pptxSource;
-    if (!source) throw new Error('Ingen PowerPoint-fil er valgt.');
-    const dir = await askForNewFolder(basename(source, '.pptx'));
-    if (!dir) return null;
-    const imported = importPptxToFolder(
-      source,
-      dir,
-      orientation === 'portrait' ? 'portrait' : 'landscape',
-    );
-    // USN's closing animation on the last slide plays by itself from now on.
-    const adopted = adoptClosingAnimation(dir, imported.project);
-    const { project } = adopted;
-    if (project !== imported.project) saveProject(dir, project);
-    // The report said the video covered the logo's place on those slides; that is settled.
-    const report = {
-      ...imported.report,
-      warnings: imported.report.warnings.filter(
-        (w) => !(adopted.slides.includes(w.slide) && w.message.startsWith('Logoen er slått av')),
-      ),
-    };
-    return {
-      ...opened(dir, project),
-      report,
-      sourceName: basename(source),
-      ...(adopted.slides.length > 0 ? { closingSlides: adopted.slides } : {}),
-    };
-  });
+  handle(
+    'lysark:import',
+    async (orientation: Orientation, style: ThemeStyle): Promise<ImportedProject | null> => {
+      if (!mainWindow) return null;
+      const source = pptxSource;
+      if (!source) throw new Error('Ingen PowerPoint-fil er valgt.');
+      const dir = await askForNewFolder(basename(source, '.pptx'));
+      if (!dir) return null;
+      const imported = importPptxToFolder(
+        source,
+        dir,
+        orientation === 'portrait' ? 'portrait' : 'landscape',
+        ThemeStyle.parse(style),
+      );
+      // USN's closing animation on the last slide plays by itself from now on.
+      const adopted = adoptClosingAnimation(dir, imported.project);
+      const { project } = adopted;
+      if (project !== imported.project) saveProject(dir, project);
+      // The report said the video covered the logo's place on those slides; that is settled.
+      const report = {
+        ...imported.report,
+        warnings: imported.report.warnings.filter(
+          (w) => !(adopted.slides.includes(w.slide) && w.message.startsWith('Logoen er slått av')),
+        ),
+      };
+      return {
+        ...opened(dir, project),
+        report,
+        sourceName: basename(source),
+        ...(adopted.slides.length > 0 ? { closingSlides: adopted.slides } : {}),
+      };
+    },
+  );
 
   handle('lysark:save', (dir: string, project: Project): void => {
     saveProject(dir, project);

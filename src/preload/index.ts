@@ -13,10 +13,10 @@ async function call<T>(channel: string, ...args: unknown[]): Promise<T> {
 
 const api: LysarkApi = {
   pickNewFolder: () => call('lysark:new-pick'),
-  newProject: (orientation) => call('lysark:new', orientation),
+  newProject: (orientation, style) => call('lysark:new', orientation, style),
   openProject: (dir) => call('lysark:open', dir),
   pickPptx: () => call('lysark:import-pick'),
-  importPptx: (orientation) => call('lysark:import', orientation),
+  importPptx: (orientation, style) => call('lysark:import', orientation, style),
   pptxAsPdf: () => call('lysark:pptx-as-pdf'),
   pptxSlides: () => call('lysark:pptx-slides'),
   saveProject: (dir, project) => call('lysark:save', dir, project),

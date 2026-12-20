@@ -6,7 +6,7 @@ import { followMarks } from '../../shared/layout/marks';
 import { followRepeats } from '../../shared/layout/repeats';
 import { create } from 'zustand';
 import type { ImportReport, LogoStatus, VideoProgress } from '../../shared/api';
-import type { Element, Project, Scene } from '../../shared/format/schema';
+import type { Element, Project, Scene, ThemeStyle } from '../../shared/format/schema';
 import { stageOf, type Orientation, type Stage } from '../../shared/format/constants';
 
 export interface Notice {
@@ -45,13 +45,14 @@ export type ImportLook = 'keep' | 'theme';
 /** What the owner chose for the slides of a new project. */
 export interface LookChoice {
   look: ImportLook;
+  style: ThemeStyle;
   orientation: Orientation;
 }
 
 /**
  * A file has been picked for import, and the owner is asked how its slides
- * are to look and which shape they are to have; or a new, empty project is
- * being made, and only the shape is asked.
+ * are to look, which style and which shape they are to have; or a new, empty
+ * project is being made, and only the style and the shape are asked.
  */
 export interface LookRequest {
   kind: 'pptx' | 'pdf' | 'new';

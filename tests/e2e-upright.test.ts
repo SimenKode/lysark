@@ -261,7 +261,10 @@ describe.skipIf(!built)('upright slides, end to end', () => {
     await fileMenu('Nytt prosjekt …');
     const dialog = page.locator('dialog.look-dialog');
     await dialog.waitFor();
-    expect(await dialog.locator('h2').textContent()).toBe('Hvilken form skal lysarkene ha?');
+    expect(await dialog.locator('h2').textContent()).toBe('Hvordan skal lysarkene se ut?');
+    // Neutral and light is chosen until the lecturer says otherwise, and dark can be chosen.
+    expect(await dialog.getByRole('radio', { name: /^Nøytral lys/ }).isChecked()).toBe(true);
+    await dialog.getByRole('radio', { name: /^Nøytral mørk/ }).check();
     // Lying is chosen until the lecturer says otherwise, and nothing is recommended.
     expect(await dialog.getByRole('radio', { name: /^Liggende \(16:9\)/ }).isChecked()).toBe(true);
     expect(await dialog.locator('.look-recommended').count()).toBe(0);
@@ -269,6 +272,7 @@ describe.skipIf(!built)('upright slides, end to end', () => {
     await dialog.getByRole('button', { name: 'Lag prosjektet' }).click();
     await expect.poll(() => existsSync(join(dir, 'prosjekt.json'))).toBe(true);
     expect(saved(dir).orientation).toBe('portrait');
+    expect(saved(dir).theme.style).toBe('mork');
     // A new slide in it is upright.
     await page.getByRole('button', { name: 'Nytt lysark' }).click();
     await page.getByRole('menuitem', { name: 'Innhold' }).click();
@@ -289,7 +293,7 @@ describe.skipIf(!built)('the theme and "Lær mer" on an upright slide, end to en
     work = mkdtempSync(join(tmpdir(), 'lysark-staende-tema-'));
     dir = join(work, 'prosjekt');
     mkdirSync(join(dir, 'media'), { recursive: true });
-    const project = newProject('A');
+    const project = newProject('A', 'ren');
     project.orientation = 'portrait';
     const front = newScene('title', 'A');
     front.elements.push(

@@ -8,7 +8,18 @@ import {
   type SceneKind,
   type Surface,
   type TextRole,
+  type ThemeStyle,
 } from '../format/schema';
+import {
+  NEUTRAL_DARK,
+  NEUTRAL_DARK_NAMES,
+  NEUTRAL_LIGHT,
+  NEUTRAL_LIGHT_NAMES,
+  USN_COLORS,
+  USN_NAMES,
+  type ColorNames,
+  type ThemeColors,
+} from './colors';
 import { allowedTextColors, isLargeText } from './contrast';
 import { isDarkSurface } from './palette';
 
@@ -21,12 +32,29 @@ export interface RoleStyle {
 }
 
 export interface Theme {
-  id: 'ren';
+  id: ThemeStyle;
+  /** What each colour name looks like, by what it is used for. */
+  colors: ThemeColors;
+  /**
+   * On a dark style: the colours of what stands on a picture or a video.
+   * Pictures do not change with the style, so neither does what is read on them.
+   */
+  onPicture?: ThemeColors;
+  /** What the colours are called in the interface. */
+  colorNames: ColorNames;
+  /** USN's logo and brand shapes are shown where a slide asks for them. */
+  brand: boolean;
   /** The shape this theme is laid out for. */
   orientation: Orientation;
   /** The stage of that shape, in stage pixels. */
   stage: Stage;
   fonts: { title: string; body: string };
+  /**
+   * How large the title font is drawn, of the size a title says. Sizes are
+   * given for the font of USN's style; a wider font is drawn smaller, so a
+   * title takes the room it took there and breaks in the same places.
+   */
+  titleFit: number;
   /** The brand's 8 column grid. */
   grid: {
     columns: number;
@@ -58,12 +86,16 @@ export interface Theme {
 // The title font is never bold (brand manual): weight comes from size.
 export const THEME_REN: Theme = {
   id: 'ren',
+  colors: USN_COLORS,
+  colorNames: USN_NAMES,
+  brand: true,
   orientation: 'landscape',
   stage: stageFor('landscape'),
   fonts: {
     title: "'Liberation Serif', 'Times New Roman', Times, serif",
     body: "'Liberation Sans', Arial, Helvetica, sans-serif",
   },
+  titleFit: 1,
   grid: { columns: 8, marginX: 120, marginTop: 96, marginBottom: 150, gutter: 24 },
   roles: {
     title: { font: 'title', size: 80, weight: 400, lineHeight: 1.1 },
@@ -102,9 +134,99 @@ export const THEME_REN_UPRIGHT: Theme = {
   front: { title: { y: 300, h: 460 }, subtitle: { y: 800, h: 180 } },
 };
 
-/** The theme of a project, laid out for the shape of its slides. */
+/**
+ * A neutral style: USN's style without what is USN's. It has its own
+ * colours, one typeface for everything, and neither logo nor brand shapes.
+ * Where things stand, and how large, is the same, so a project can change
+ * style at any time without anything on the slides being moved.
+ */
+function neutral(
+  base: Theme,
+  style: Pick<Theme, 'id' | 'colors' | 'colorNames'> & Partial<Pick<Theme, 'onPicture'>>,
+): Theme {
+  return {
+    ...base,
+    ...style,
+    brand: false,
+    fonts: { title: base.fonts.body, body: base.fonts.body },
+    // Bold Liberation Sans is up to a fifth wider than Liberation Serif.
+    titleFit: 0.83,
+    roles: {
+      ...base.roles,
+      title: { ...base.roles.title, weight: 700 },
+      number: { ...base.roles.number, weight: 700 },
+    },
+    surfaces: { title: 'indigo', section: 'indigo', content: 'hvit', closing: 'indigo' },
+  };
+}
+
+/** What the styles are called in the interface. */
+export const STYLE_NAMES: Record<ThemeStyle, string> = {
+  lys: 'Nøytral lys',
+  mork: 'Nøytral mørk',
+  ren: 'USN-stil',
+};
+
+const LIGHT_STYLE = {
+  id: 'lys',
+  colors: NEUTRAL_LIGHT,
+  colorNames: NEUTRAL_LIGHT_NAMES,
+} as const;
+const DARK_STYLE = {
+  id: 'mork',
+  colors: NEUTRAL_DARK,
+  colorNames: NEUTRAL_DARK_NAMES,
+  onPicture: NEUTRAL_LIGHT,
+} as const;
+
+const THEMES: Record<ThemeStyle, Record<Orientation, Theme>> = {
+  ren: { landscape: THEME_REN, portrait: THEME_REN_UPRIGHT },
+  lys: {
+    landscape: neutral(THEME_REN, LIGHT_STYLE),
+    portrait: neutral(THEME_REN_UPRIGHT, LIGHT_STYLE),
+  },
+  mork: {
+    landscape: neutral(THEME_REN, DARK_STYLE),
+    portrait: neutral(THEME_REN_UPRIGHT, DARK_STYLE),
+  },
+};
+
+/** The theme of a project: its style, laid out for the shape of its slides. */
 export function getTheme(project: Pick<Project, 'theme' | 'orientation'>): Theme {
-  return orientationOf(project) === 'portrait' ? THEME_REN_UPRIGHT : THEME_REN;
+  return THEMES[project.theme.style][orientationOf(project)];
+}
+
+/**
+ * The style for what is drawn with style sheets (marks on pictures, and the
+ * "Lær mer" box). The style sheets hold the values of USN's style, so that
+ * style sets nothing.
+ */
+export function themeVars(theme: Theme): Record<string, string> {
+  if (theme.id === 'ren') return {};
+  const { area, line, text } = theme.colors;
+  // Marks stand on pictures.
+  const onPicture = (theme.onPicture ?? theme.colors).area;
+  return {
+    '--ls-point': onPicture.oransje,
+    '--ls-edge': onPicture.indigo,
+    '--ls-accent': onPicture.lilla,
+    '--ls-box': area.hvit,
+    '--ls-box-text': text.sort,
+    '--ls-box-rule': line.sort,
+    '--ls-box-accent': text.lilla,
+    '--ls-box-fill': area.lilla,
+    '--ls-box-mark': area.mediumSyregronn,
+    '--ls-box-shadow': theme.onPicture ? 'rgba(0, 0, 0, 0.6)' : 'rgba(20, 38, 58, 0.34)',
+    '--ls-box-plate': theme.onPicture ? onPicture.hvit : 'transparent',
+    '--ls-title-font': theme.fonts.title,
+    '--ls-title-weight': String(theme.roles.title.weight),
+    '--ls-title-fit': String(theme.titleFit),
+  };
+}
+
+/** Gives an element the values of `themeVars`. */
+export function setThemeVars(el: HTMLElement, theme: Theme): void {
+  for (const [name, value] of Object.entries(themeVars(theme))) el.style.setProperty(name, value);
 }
 
 export function sceneSurface(theme: Theme, scene: Pick<Scene, 'kind' | 'background'>): Surface {
@@ -115,6 +237,12 @@ export function sceneSurface(theme: Theme, scene: Pick<Scene, 'kind' | 'backgrou
 export function roleFontSize(theme: Theme, role: TextRole, kind: SceneKind): number {
   const base = theme.roles[role].size;
   return role === 'title' && kind !== 'content' ? Math.round(base * theme.titleSceneScale) : base;
+}
+
+/** The size text is drawn in, when the size it has been given is `size`. */
+export function drawnFontSize(theme: Theme, role: TextRole, size: number): number {
+  if (theme.titleFit === 1 || theme.roles[role].font !== 'title') return size;
+  return Number((size * theme.titleFit).toFixed(2));
 }
 
 const TITLE_PREFERENCE: PaletteColor[] = ['lilla', 'hvit', 'indigo', 'sort'];

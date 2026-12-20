@@ -22,7 +22,6 @@ import { MORE_CSS, POPOVER_CSS, STAGE_CSS } from '../../shared/render/css';
 import { createPopover, type SlidePopover } from '../../shared/render/popover';
 import { SCENE_STRINGS, renderScene, type RenderContext } from '../../shared/render/scene';
 import { applySceneMoves } from '../../shared/render/timeline';
-import { PALETTE } from '../../shared/theme/palette';
 import { getTheme, sceneSurface } from '../../shared/theme/theme';
 import './fonts.css';
 
@@ -273,7 +272,7 @@ window.lysarkFrame = {
     if (!job || job.scenes.length === 0) return false;
     const state = frameAt(plan, time, job.transition);
     const scene = job.scenes[state.index]!;
-    host.style.background = PALETTE[sceneSurface(context!.theme, scene)];
+    host.style.background = context!.theme.colors.area[sceneSurface(context!.theme, scene)];
     let fresh = false;
     if (state.fade) {
       const before = job.scenes[state.fade.from]!;

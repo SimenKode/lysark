@@ -101,7 +101,8 @@ describe.skipIf(!built)('figures that draw themselves from a form, end to end', 
     work = mkdtempSync(join(tmpdir(), 'lysark-maler-'));
     projectDir = join(work, 'prosjekt');
     mkdirSync(join(projectDir, 'media'), { recursive: true });
-    const project = newProject('Testforelesning');
+    // In USN's style, whose colours have the names the test asks for.
+    const project = newProject('Testforelesning', 'ren');
     for (const name of ['A', 'B', 'C']) {
       const scene = newScene('content', `Lysark ${name}`);
       scene.showLogo = false;

@@ -2,7 +2,13 @@
 // it refers to. Runs in the main process; synchronous and without any file
 // system access, so the caller decides where things are read and written.
 import { newId, newProject } from '../shared/format/factory';
-import type { ImportWarning, Orientation, Project, Scene } from '../shared/format/schema';
+import type {
+  ImportWarning,
+  Orientation,
+  Project,
+  Scene,
+  ThemeStyle,
+} from '../shared/format/schema';
 import { fitToGrid } from '../shared/layout/fitToGrid';
 import { getTheme } from '../shared/theme/theme';
 import { Deck } from './deck';
@@ -64,22 +70,24 @@ function isPlainFrontScene(scene: Scene): boolean {
   return onlyTitles && titles === 1 && subtitles <= 1;
 }
 
+function withoutLogoWarnings(warnings: ImportWarning[]): ImportWarning[] {
+  const logo = new Set([WARNINGS.logo(false).message, WARNINGS.logo(true).message]);
+  return warnings.filter((warning) => !logo.has(warning.message));
+}
+
 /**
  * Applies the theme's layout to plain title and section scenes (see above).
  * A scene that lost its logo to content that has now moved gets it back.
  */
 export function layOutFrontScenes(project: Project): void {
   const theme = getTheme(project);
-  const logoWarnings = new Set([WARNINGS.logo(false).message, WARNINGS.logo(true).message]);
   for (const scene of project.scenes) {
     if (!isPlainFrontScene(scene)) continue;
     fitToGrid(scene, theme);
     if (!scene.showLogo && !scene.elements.some((element) => coversLogoIn(theme, element))) {
       scene.showLogo = true;
       if (scene.imported) {
-        scene.imported.warnings = scene.imported.warnings.filter(
-          (warning) => !logoWarnings.has(warning.message),
-        );
+        scene.imported.warnings = withoutLogoWarnings(scene.imported.warnings);
       }
     }
   }
@@ -109,12 +117,15 @@ export function importPptx(
     fileName: string;
     /** The shape of the project's slides; lying when not given. */
     orientation?: Orientation;
+    /** The style they are made over into; a new project's when not given. */
+    style?: ThemeStyle;
   },
 ): ImportResult {
   const deck = new Deck(bytes, options.orientation);
   const corePart = deck.pkg.relatedPart('', '/metadata/core-properties') ?? 'docProps/core.xml';
   const project = newProject(
     documentTitle(deck.pkg.xml(corePart)) ?? titleFromFileName(options.fileName),
+    options.style,
   );
   if (options.orientation === 'portrait') project.orientation = 'portrait';
 
@@ -147,6 +158,10 @@ export function importPptx(
     report.shapes += counts.shapes;
     report.videos += counts.videos;
     if (scene.script !== '') report.notes += 1;
+    // A style without USN's logo has nothing to say about where it would have stood.
+    if (scene.imported && !getTheme(project).brand) {
+      scene.imported.warnings = withoutLogoWarnings(scene.imported.warnings);
+    }
     for (const warning of scene.imported?.warnings ?? []) {
       report.warnings.push({ slide: index + 1, code: warning.code, message: warning.message });
     }

@@ -86,7 +86,8 @@ describe.skipIf(!built)('marks on a picture, end to end', () => {
     mkdirSync(join(projectDir, 'media'), { recursive: true });
     const png = testPng(400, 240);
     writeFileSync(join(projectDir, 'media', 'testbilde.png'), png);
-    const project = newProject('Testforelesning');
+    // The video is measured by the purple and orange of USN's style.
+    const project = newProject('Testforelesning', 'ren');
     project.assets.a_bilde = {
       kind: 'image',
       file: 'media/testbilde.png',

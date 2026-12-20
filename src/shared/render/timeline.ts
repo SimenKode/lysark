@@ -190,7 +190,7 @@ export function sceneState(scene: Scene, stepsShown: number, elapsed: number): M
 export const STEP_RISE = 28;
 /** How far to the left of its place an element starts when it glides in. */
 export const STEP_SLIDE = 160;
-/** The colour of the frame round what is marked. */
+/** The colour of the frame round what is marked, when the style has none of its own (`--ls-point`). */
 const MARK_COLOR = PALETTE.oransje;
 
 function withAlpha(color: string, alpha: number): string {
@@ -316,6 +316,8 @@ function clearMove(el: HTMLElement): void {
  * to.
  */
 export function applySceneMoves(sceneEl: Element, moves: Moves): void {
+  const markColor =
+    (sceneEl as HTMLElement).style.getPropertyValue('--ls-point').trim() || MARK_COLOR;
   for (const el of Array.from(sceneEl.querySelectorAll<HTMLElement>('[data-el], [data-follows]'))) {
     // A row of a legend follows its mark. What belongs to a picture (a mark,
     // a legend) is never more visible than the picture.
@@ -331,7 +333,7 @@ export function applySceneMoves(sceneEl: Element, moves: Moves): void {
     // The frame round what is marked. It is an outline, so nothing moves for it.
     const marked = el.dataset.el === undefined ? 0 : (own?.marked ?? 0);
     if (marked > 0.001 && (opacity === undefined || opacity > 0)) {
-      el.style.outline = `8px solid ${withAlpha(MARK_COLOR, marked)}`;
+      el.style.outline = `8px solid ${withAlpha(markColor, marked)}`;
       el.style.outlineOffset = `${(6 + (1 - marked) * 14).toFixed(1)}px`;
       el.style.borderRadius = '10px';
       el.dataset.marked = '';

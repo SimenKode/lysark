@@ -104,5 +104,7 @@ export function migrateProject(data: unknown, currentVersion: number): unknown {
   if (project.version === 18) project.version = 19;
   // 19 -> 20 only added things (lines that bend and are fastened to points and lines, and networks).
   if (project.version === 19) project.version = 20;
+  // 20 -> 21 only added things (the neutral styles).
+  if (project.version === 20) project.version = 21;
   return project;
 }

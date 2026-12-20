@@ -56,18 +56,18 @@ const TALL = { width: 1080 * EMU_PER_PX, height: 1920 * EMU_PER_PX };
 
 describe('the stage of a project', () => {
   it('is lying unless the project says it is upright', () => {
-    const project = newProject('A');
+    const project = newProject('A', 'ren');
     expect(stageOf(project)).toEqual({ width: 1920, height: 1080 });
     expect(orientationOf(project)).toBe('landscape');
     project.orientation = 'portrait';
     expect(stageOf(project)).toEqual({ width: 1080, height: 1920 });
     expect(orientationOf(project)).toBe('portrait');
     expect(getTheme(project)).toBe(THEME_REN_UPRIGHT);
-    expect(getTheme(newProject('B'))).toBe(THEME_REN);
+    expect(getTheme(newProject('B', 'ren'))).toBe(THEME_REN);
   });
 
   it('is kept in the project file, and a file without it stays lying', () => {
-    expect(FORMAT_VERSION).toBe(20);
+    expect(FORMAT_VERSION).toBe(21);
     const upright = { ...newProject('A'), orientation: 'portrait' as const };
     expect(parseProject(JSON.parse(JSON.stringify(upright))).orientation).toBe('portrait');
     const old = { ...JSON.parse(JSON.stringify(newProject('B'))), version: 18 };
