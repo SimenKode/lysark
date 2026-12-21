@@ -50,9 +50,12 @@ import {
   GEOMETRY_NAMES,
   ROLE_NAMES,
   TEMPLATE_NAMES,
+  addAnswerStep,
+  addCopies,
   cloneElements,
   deleteElements,
   newDeepDiveElement,
+  newQuizElement,
   newShapeElement,
   newTableElement,
   newTextElement,
@@ -293,6 +296,18 @@ function InsertBar() {
     if (after) state.select(withGroups(after, [figure.id]));
     setMenu(null);
   };
+  /** A quiz: empty, with the step that shows its answer last on the slide, and its form open. */
+  const addQuiz = (): void => {
+    const quiz = newQuizElement(scene, theme);
+    const state = useStore.getState();
+    state.updateScene((s) => {
+      s.elements.push(quiz);
+      addAnswerStep(s, quiz.id);
+    });
+    state.select([quiz.id]);
+    state.askForField({ elementId: quiz.id, field: 'question' });
+    setMenu(null);
+  };
   const toggle = (name: typeof menu) => () => setMenu(menu === name ? null : name);
   return (
     <div className="insertbar" role="toolbar" aria-label="Sett inn">
@@ -423,6 +438,15 @@ function InsertBar() {
           </div>
         )}
       </div>
+      <button
+        type="button"
+        className="with-icon"
+        onClick={addQuiz}
+        title="Et spørsmål studentene svarer på i HTML-fila: flervalg, eller sant eller usant"
+      >
+        <Icon name="quiz" />
+        Quiz
+      </button>
       <button
         type="button"
         onClick={() => {
@@ -638,7 +662,7 @@ export function App() {
             24,
           );
           state.updateScene((s) => {
-            s.elements.push(...copies);
+            addCopies(s, copies);
           });
           state.select(copies.map((c) => c.id));
           return;

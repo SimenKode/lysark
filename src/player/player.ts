@@ -40,6 +40,8 @@ import {
   stepDuration,
   type Moves,
 } from '../shared/render/timeline';
+import { answerOf, quizFontsReady } from '../shared/render/quiz';
+import { clearQuizzes, endAnew, keepFocus, quizPress, renderAnswers } from './quiz';
 import { PLAYER_STRINGS } from './strings';
 
 /** How the player finds the bytes of an asset. */
@@ -384,7 +386,12 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
 
   const helpClose = h('button', { class: 'lp-btn lp-btn-light', type: 'button' }, t.close);
   const helpList = h('dl');
-  for (const [keys, what] of [...t.keys, ...(hasVoice ? [t.playKey] : [])]) {
+  const hasQuiz = scenes.some((scene) => scene.elements.some((el) => el.type === 'quiz'));
+  for (const [keys, what] of [
+    ...t.keys,
+    ...(hasQuiz ? [t.quizKey] : []),
+    ...(hasVoice ? [t.playKey] : []),
+  ]) {
     helpList.append(h('dt', {}, keys), h('dd', {}, what));
   }
   const helpBox = h(
@@ -429,6 +436,10 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
   const creditsBack = h('div', { class: 'lp-help-back', hidden: true }, creditsBox);
 
   const live = h('div', { class: 'lp-sr', 'aria-live': 'polite' });
+  /** Says something to those who hear the page, also when it is what was said last. */
+  function say(text: string): void {
+    if (text) live.textContent = live.textContent === text ? `${text}\u00a0` : text;
+  }
   const printArea = h('div', { class: 'lp-print' });
 
   root.className = 'lp-app';
@@ -494,7 +505,8 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
    * where its element is seen: a step can zoom while it is open.
    */
   function applySceneMoves(el: Element, moves: Moves): void {
-    drawMoves(el, moves);
+    // A step that shows the answer of a quiz takes away the buttons it was answered with.
+    keepFocus(el, () => drawMoves(el, moves));
     if (!panel.hidden) placePanel();
   }
 
@@ -580,6 +592,7 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
   function show(newIndex: number, newSteps: number, animate: boolean, passing = false): void {
     if (scenes.length === 0) return;
     const previous = scenes[index];
+    const stepsBefore = stepsShown;
     index = Math.max(0, Math.min(scenes.length - 1, newIndex));
     const scene = scenes[index]!;
     stepsShown = Math.max(0, Math.min(scene.timeline.length, newSteps));
@@ -603,6 +616,8 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
       closeMore(false);
       dismissedBox = null;
       voiceVideos.clear();
+      // What was answered on a slide is gone when it is left.
+      if (stage.firstElementChild) clearQuizzes(stage.firstElementChild);
       if (stage.firstElementChild !== el) stage.replaceChildren(el);
       // A YouTube video the owner has put on the slide is fetched now, when
       // the slide is shown, and never before.
@@ -642,6 +657,23 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
         } catch {
           // Some embedding frames do not allow changing the address.
         }
+      }
+    }
+
+    if (!changed && stepsShown !== stepsBefore) {
+      endAnew(el);
+      // The step that shows the answer of a quiz is told too, when one goes on by hand.
+      const step = stepsShown > stepsBefore ? scene.timeline[stepsShown - 1] : undefined;
+      if (step?.kind === 'answer' && !playing) {
+        const quizzes = step.actions.map(({ target }) =>
+          el.querySelector(`[data-el="${CSS.escape(target)}"] .ls-quiz`),
+        );
+        say(
+          quizzes
+            .map((quiz) => (quiz ? answerOf(quiz) : ''))
+            .join(' ')
+            .trim(),
+        );
       }
     }
 
@@ -815,9 +847,10 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
       }
       return false;
     }
+    const shown = stepsShownAt(scene, now);
+    if (shown !== stepsShown) endAnew(el);
     applySceneMoves(el, sceneMovesAt(scene, now, theme.stage));
     followEvents(scene, now);
-    const shown = stepsShownAt(scene, now);
     if (shown !== stepsShown) {
       stepsShown = shown;
       updateChrome();
@@ -952,6 +985,7 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
   }
 
   // ---------- Events ----------
+  let lastQuizButton: Element | null = null;
   root.addEventListener('click', (event) => {
     const target = event.target as HTMLElement;
     const sceneLink = target.closest<HTMLElement>('a[data-scene]');
@@ -959,6 +993,21 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
       event.preventDefault();
       const to = scenes.findIndex((s) => s.id === sceneLink.dataset.scene);
       if (to >= 0) show(to, 0, false);
+      return;
+    }
+    // An answer or a button of a quiz. The voice waits while the student
+    // answers, as for "Lær mer"; a press on a quiz never opens that box.
+    const press = quizPress(target);
+    if (press) {
+      // The second click of a double click does not count where another
+      // button has come in the place of the one that was pressed.
+      const twice = event.detail > 1 && target.closest('button') !== lastQuizButton;
+      lastQuizButton = target.closest('button');
+      if (press.counts && !twice) {
+        setPlaying(false);
+        say(press.run());
+      }
+      if (!panel.hidden) closeMore(false);
       return;
     }
     // The "+" mark and the "Lær mer" button open the panel; so does a click
@@ -1216,7 +1265,8 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
     { passive: true },
   );
 
-  // Print: every scene on its own page, with all steps shown.
+  // Print: every scene on its own page, with all steps shown; but a quiz is
+  // there as it is before it is answered, and the answers come last.
   window.addEventListener('beforeprint', () => {
     if (printArea.childElementCount > 0) return;
     scenes.forEach((scene) => {
@@ -1227,7 +1277,12 @@ export function mountPlayer(root: HTMLElement, data: PlayerData): void {
         h('div', { class: 'lp-print-page' }, h('div', { class: 'lp-print-scene' }, el)),
       );
     });
+    const answers = renderAnswers(ctx, project, t);
+    if (answers) printArea.append(answers);
   });
+  // The text of a quiz is made to fit: its typeface is fetched from the file
+  // at once, so it is there when a slide with a quiz is drawn, and on paper.
+  if (hasQuiz) void quizFontsReady(ctx);
 
   new ResizeObserver(fit).observe(viewport);
   // The box grows when its pictures arrive; it is then put in place again.

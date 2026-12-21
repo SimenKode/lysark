@@ -104,6 +104,11 @@ export interface TextEditorOptions {
   onChange?: (content: RichText) => void;
   onState?: (state: EditorState) => void;
   onEscape?: () => void;
+  /**
+   * The text is one line among several fields: Enter does this instead of
+   * beginning a new paragraph, and Tab goes on to the next field.
+   */
+  onEnter?: () => void;
 }
 
 export function createTextEditor(options: TextEditorOptions): TextEditor {
@@ -123,6 +128,14 @@ export function createTextEditor(options: TextEditorOptions): TextEditor {
       return true;
     },
   };
+  if (options.onEnter) {
+    keys.Enter = () => {
+      options.onEnter?.();
+      return true;
+    };
+    delete keys.Tab;
+    delete keys['Shift-Tab'];
+  }
   if (options.allowBold) keys['Mod-b'] = toggleMark(schema.marks.strong!);
 
   const state = EditorState.create({

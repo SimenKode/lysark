@@ -7,6 +7,7 @@
 // the slide they are given.
 import { stageFor } from '../format/constants';
 import type { Box, Element, Scene, ShapeElement, Step } from '../format/schema';
+import { answersAfterEntry } from './quiz';
 import { stepStands } from './steps';
 
 type Figured = Pick<Scene, 'elements' | 'timeline'>;
@@ -97,7 +98,8 @@ export function ungroupElements(scene: Pick<Scene, 'elements'>, ids: readonly st
 /**
  * One step for each part of a group, in reading order. A line or an arrow
  * that is fastened comes in together with the last of what it joins, so a
- * box and the arrow that leads to it arrive as one. Other steps stay.
+ * box and the arrow that leads to it arrive as one. Other steps stay, and so
+ * does a step that shows the answer of a quiz: it stands after the quiz.
  */
 export function stepPerPart(
   scene: Figured,
@@ -108,6 +110,7 @@ export function stepPerPart(
   const members = membersOf(scene, group).filter((el) => el.type !== 'figure');
   const ids = new Set(members.map((el) => el.id));
   for (const step of scene.timeline) {
+    if (step.kind === 'answer') continue;
     step.actions = step.actions.filter((action) => !ids.has(action.target));
   }
   scene.timeline = scene.timeline.filter(stepStands);
@@ -134,6 +137,7 @@ export function stepPerPart(
     (steps[at] ??= []).push(el.id);
   }
   for (const targets of steps) scene.timeline.push(newStep(targets));
+  answersAfterEntry(scene, [...ids]);
 }
 
 // ---------- The path of a line ----------
@@ -165,7 +169,8 @@ export function linePath(el: Pathed): Point[] {
   const own = ownPoints(el);
   // To a hundredth of a pixel: what a fraction loses is far less, so a point stays where it was put.
   const exact = (value: number): number => Math.round(value * 100) / 100;
-  if (own.length >= 2) return own.map(([fx, fy]) => ({ x: exact(x + fx * w), y: exact(y + fy * h) }));
+  if (own.length >= 2)
+    return own.map(([fx, fy]) => ({ x: exact(x + fx * w), y: exact(y + fy * h) }));
   return [
     { x: el.flipH ? x + w : x, y: el.flipV ? y + h : y },
     { x: el.flipH ? x : x + w, y: el.flipV ? y : y + h },
@@ -296,7 +301,8 @@ export function nearestOnPath(path: readonly Point[], p: Point): OnPath {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const piece2 = dx * dx + dy * dy;
-    const k = piece2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / piece2)) : 0;
+    const k =
+      piece2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / piece2)) : 0;
     const q = { x: a.x + dx * k, y: a.y + dy * k };
     const distance = Math.hypot(p.x - q.x, p.y - q.y);
     if (distance < best.distance) {
@@ -381,9 +387,7 @@ export function sidePoint(el: Pick<Element, 'box'>, side: Side, gap = LINE_GAP):
 export function covers(el: Pick<Element, 'box'>, p: Point, margin = 0): boolean {
   const mid = centre(el.box);
   const local = turn({ x: p.x - mid.x, y: p.y - mid.y }, -el.box.rotation);
-  return (
-    Math.abs(local.x) <= el.box.w / 2 + margin && Math.abs(local.y) <= el.box.h / 2 + margin
-  );
+  return Math.abs(local.x) <= el.box.w / 2 + margin && Math.abs(local.y) <= el.box.h / 2 + margin;
 }
 
 /** The element an end of a line is fastened to when it is let go at a point: the one in front there. */
@@ -513,7 +517,8 @@ export function followFigures(scene: Pick<Scene, 'elements'>): boolean {
     (el): el is ShapeElement =>
       el.type === 'shape' &&
       (['start', 'end'] as const).some(
-        (end) => el[AT[end]] !== undefined || el[SIDE[end]] !== undefined || el[ALONG[end]] !== undefined,
+        (end) =>
+          el[AT[end]] !== undefined || el[SIDE[end]] !== undefined || el[ALONG[end]] !== undefined,
       ),
   );
   if (fastened.length === 0) return changed;
@@ -524,8 +529,7 @@ export function followFigures(scene: Pick<Scene, 'elements'>): boolean {
     for (const end of ['start', 'end'] as const) {
       const id = el[AT[end]];
       const found = id === undefined ? undefined : byId.get(id);
-      const ok =
-        isLine(el) && found && found.id !== el.id && (canFasten(found) || isLine(found));
+      const ok = isLine(el) && found && found.id !== el.id && (canFasten(found) || isLine(found));
       if (!ok || !found) {
         if (letGoEnd(el, end)) changed = true;
         continue;
@@ -784,10 +788,17 @@ export function snapPathPoint(
   return result;
 }
 
-function nearestValue(value: number, targets: readonly number[], reach: number): number | undefined {
+function nearestValue(
+  value: number,
+  targets: readonly number[],
+  reach: number,
+): number | undefined {
   let best: number | undefined;
   for (const target of targets) {
-    if (Math.abs(target - value) <= reach && (best === undefined || Math.abs(target - value) < Math.abs(best - value))) {
+    if (
+      Math.abs(target - value) <= reach &&
+      (best === undefined || Math.abs(target - value) < Math.abs(best - value))
+    ) {
       best = target;
     }
   }

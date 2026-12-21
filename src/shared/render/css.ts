@@ -243,6 +243,79 @@ button.ls-mark { cursor: pointer; font-family: inherit; }
   display: flex; align-items: center; justify-content: center; text-align: center;
   border: 3px dashed currentColor; opacity: 0.55; font-size: 28px; font-style: italic;
 }
+/* A quiz (./quiz.ts). Everything in it follows the size of its text, which is made
+   smaller until it all fits. Its colours are given to it where it is drawn. */
+.ls-quiz {
+  width: 100%; height: 100%; display: flex; flex-direction: column;
+  line-height: 1.3; text-align: left; color: var(--lq-ink);
+}
+.ls-quiz > * { flex: none; }
+/* Kept out of sight, with its room: nothing moves when it comes. */
+.ls-quiz .is-off { visibility: hidden; }
+.ls-quiz-words { white-space: pre-wrap; tab-size: ${TAB_STOP}px; overflow-wrap: anywhere; }
+.ls-quiz-empty { opacity: 0.55; font-style: italic; }
+.ls-quiz-question { line-height: 1.25; }
+.ls-quiz-rule { margin-top: 0.3em; font-size: 0.85em; }
+.ls-quiz-choices { margin-top: 0.6em; display: flex; flex-direction: column; gap: 0.4em; }
+/* True and false stand beside each other, or under each other where it is narrow. */
+.ls-quiz-two { flex-direction: row; flex-wrap: wrap; }
+.ls-quiz-two > .ls-quiz-choice { flex: 1 1 12em; width: auto; }
+.ls-quiz-choice {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 0.6em;
+  width: 100%; min-height: 2.5em; margin: 0; padding: 0.4em 0.7em;
+  border: 0.1em solid var(--lq-edge); border-radius: 0.75em;
+  background: var(--lq-card); color: var(--lq-text);
+  font: inherit; text-align: left; text-rendering: inherit; letter-spacing: inherit; word-spacing: inherit;
+}
+.ls-quiz-choice > * { position: relative; }
+.ls-quiz-letter {
+  flex: none; width: 1.75em; height: 1.75em; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--lq-soft); color: var(--lq-text);
+  font-size: 0.85em; font-weight: 700; line-height: 1;
+}
+/* The sign goes under the text when there is no room for it beside. */
+.ls-quiz-text { flex: 1 1 5em; min-width: 0; }
+.ls-quiz-sign { flex: none; margin-left: auto; display: grid; font-size: 0.85em; font-weight: 700; }
+.ls-quiz-sign > * {
+  grid-area: 1 / 1; visibility: hidden; display: flex; align-items: center; justify-content: flex-end; gap: 0.35em;
+  white-space: nowrap;
+}
+.ls-quiz-sign svg {
+  flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor;
+  stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round;
+}
+.ls-quiz-choice.is-marked { border-color: var(--lq-strong); box-shadow: 0 0 0 0.06em var(--lq-strong); }
+.is-marked > .ls-quiz-letter { background: var(--lq-on); color: var(--lq-on-text); }
+/* What has been shown to be right or wrong comes on top of the card, as far as it has come. */
+.ls-quiz-choice.is-right::before, .ls-quiz-choice.is-wrong::before {
+  content: ''; position: absolute; inset: -0.1em; border: 0.13em solid var(--lq-strong);
+  border-radius: inherit; opacity: var(--lq-p, 1);
+}
+.ls-quiz-choice.is-right::before { background: var(--lq-right); }
+.ls-quiz-choice.is-wrong::before { background: var(--lq-wrong); }
+.is-right .ls-quiz-yes, .is-wrong .ls-quiz-no { visibility: inherit; opacity: var(--lq-p, 1); }
+.ls-quiz-foot { margin-top: 0.5em; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2em 1em; }
+.ls-quiz-line { flex: 1 1 10em; min-width: 0; display: grid; font-weight: 700; }
+.ls-quiz-line > * { grid-area: 1 / 1; }
+.ls-quiz-said { opacity: var(--lq-p, 1); }
+.ls-quiz-buttons { flex: none; margin-left: auto; display: grid; justify-items: end; }
+/* The rows lie on top of each other; only the buttons in them can be pressed. */
+.ls-quiz-button-row { grid-area: 1 / 1; display: flex; gap: 0.5em; pointer-events: none; }
+button.ls-quiz-button { pointer-events: auto; }
+.ls-quiz-button {
+  margin: 0; padding: 0.35em 1.1em; border: 0.1em solid var(--lq-rule); border-radius: 999px;
+  background: transparent; color: var(--lq-ink); font: inherit; font-size: 0.8em; font-weight: 700;
+  white-space: nowrap; text-rendering: inherit; letter-spacing: inherit; word-spacing: inherit;
+}
+.ls-quiz-button[data-quiz='check'] {
+  background: var(--lq-button); color: var(--lq-button-text); border-color: var(--lq-button);
+}
+.ls-quiz-why { margin-top: 0.35em; opacity: var(--lq-p, 1); }
+/* Where a quiz is measured (./quiz.ts): on the page, and neither seen nor in the way. */
+.ls-scene.ls-quiz-measure {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden;
+  visibility: hidden; pointer-events: none;
+}
 `;
 
 /**

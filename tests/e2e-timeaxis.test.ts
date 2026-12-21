@@ -270,9 +270,11 @@ describe.skipIf(!built)('the time axis, end to end', () => {
   it('leaves the HTML player without the code that checks project files', () => {
     // The player reads the rows of a form to say what is read first. That must
     // not bring the whole project format with it: every exported file holds the player.
+    // The quiz (20.12.2026) made it about 91 000; the format's checking code would
+    // add far more than the room that is left.
     const player = readFileSync(join(root, 'out/player/player.js'), 'utf8');
     expect(player).not.toContain('safeParse');
-    expect(player.length).toBeLessThan(90_000);
+    expect(player.length).toBeLessThan(100_000);
   });
 
   it('is made into a free figure: shapes and text boxes in a group', async () => {

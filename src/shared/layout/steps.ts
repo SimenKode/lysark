@@ -1,6 +1,6 @@
 // What the steps of a slide do: which movement suits an element that comes
-// in, how fast it is, and the steps that mark, take away and zoom (the
-// owner's choices, 26.11.2026). Types only from the project format: the HTML
+// in, how fast it is, and the steps that mark, take away, zoom and show the
+// answer of a quiz (the owner's choices, 26.11 and 20.12.2026). Types only from the project format: the HTML
 // player uses this file, and it must not bring the format's checking code
 // into the exported file.
 import type { Element, Scene, Step, StepAction, StepEffect, StepKind } from '../format/schema';
@@ -105,12 +105,29 @@ export function showStep(
   };
 }
 
-// ---------- Steps that mark, take away and zoom ----------
+// ---------- Steps that mark, take away, zoom and show answers ----------
 
-/** How many seconds marking and taking away take, and a zoom, at the ordinary speed. */
+/**
+ * How many seconds marking, taking away and showing the answer of a quiz
+ * take, and a zoom, at the ordinary speed.
+ */
 export const MARK_SECONDS = 0.4;
 export const HIDE_SECONDS = 0.4;
+export const ANSWER_SECONDS = 0.4;
 export const ZOOM_SECONDS = 0.9;
+
+/** How many seconds a step of a kind takes at the ordinary speed. */
+const KIND_SECONDS: Record<Exclude<StepKind, 'show'>, number> = {
+  mark: MARK_SECONDS,
+  hide: HIDE_SECONDS,
+  answer: ANSWER_SECONDS,
+  zoom: ZOOM_SECONDS,
+};
+
+/** How many seconds a step that does something else than bring elements in takes at the ordinary speed. */
+function ordinarySeconds(step: Pick<Step, 'kind'>): number {
+  return KIND_SECONDS[step.kind ?? 'hide'];
+}
 
 export interface View {
   x: number;
@@ -179,10 +196,10 @@ export function zoomedBefore(timeline: readonly Step[], index: number): boolean 
   return zoomed;
 }
 
-/** How many seconds a step that marks, takes away or zooms takes. */
+/** How many seconds a step that marks, takes away, zooms or shows answers takes. */
 export function stepSeconds(step: Pick<Step, 'kind' | 'actions' | 'seconds'>): number {
   if (step.kind === 'zoom') return step.seconds ?? ZOOM_SECONDS;
-  return step.actions[0]?.duration ?? (step.kind === 'mark' ? MARK_SECONDS : HIDE_SECONDS);
+  return step.actions[0]?.duration ?? ordinarySeconds(step);
 }
 
 /** How fast a step is: for one that brings elements in, how fast the first that moves is. */
@@ -191,9 +208,7 @@ export function stepSpeed(step: Step): Speed {
     const moving = step.actions.find((action) => EFFECT_SECONDS[action.effect] > 0);
     return moving ? speedOf(moving) : 'normal';
   }
-  const ordinary =
-    step.kind === 'zoom' ? ZOOM_SECONDS : step.kind === 'mark' ? MARK_SECONDS : HIDE_SECONDS;
-  const ratio = stepSeconds(step) / ordinary;
+  const ratio = stepSeconds(step) / ordinarySeconds(step);
   return ratio < 0.75 ? 'fast' : ratio > 1.5 ? 'slow' : 'normal';
 }
 
@@ -208,6 +223,6 @@ export function setStepSpeed(step: Step, speed: Speed): void {
     action.duration =
       stepKind(step) === 'show'
         ? effectSeconds(action.effect, speed)
-        : Number(((step.kind === 'mark' ? MARK_SECONDS : HIDE_SECONDS) * factor).toFixed(3));
+        : Number((ordinarySeconds(step) * factor).toFixed(3));
   }
 }

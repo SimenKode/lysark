@@ -39,6 +39,7 @@ import { chartTable, isChart } from '../layout/charts';
 import { standsOnColor, standsOnPicture } from '../layout/pictures';
 import { barGrowsFrom, connectionList, rowOrder } from '../layout/rows';
 import { classifyLink, renderRichText } from './richtext';
+import { QUIZ_STRINGS, renderQuiz, type QuizStrings } from './quiz';
 import { embedTarget, youtubeEmbedUrl, youtubeRef, youtubeWatchUrl, type YouTubeRef } from './web';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -72,6 +73,8 @@ export interface SceneStrings {
   markEmpty: string;
   /** Shown in the editor in a figure whose form has no rows. */
   figureEmpty: string;
+  /** What a quiz says, and what stands on its buttons. */
+  quiz: QuizStrings;
   /** A connection of a network, as it is read: with direction (an arrow) or without. */
   connection: (from: string, to: string, arrow: boolean) => string;
   creditBy: string;
@@ -88,6 +91,12 @@ export interface RenderContext {
   theme: Theme;
   /** 'edit' draws the same picture, but nothing in it can be activated. */
   mode: 'edit' | 'play';
+  /**
+   * The slide is being edited: a quiz says what is missing from it, and shows
+   * the button the students start with. Not in the recording window and the
+   * video, which are drawn in the mode 'edit' too.
+   */
+  hints?: boolean;
   assetUrl: (assetId: string) => string | undefined;
   /** URLs of USN's original logo files, when the owner has supplied them. */
   logo: { light?: string; dark?: string };
@@ -1049,6 +1058,8 @@ function renderElement(ctx: RenderContext, scene: Scene, surface: Surface, el: S
       return renderMark(ctx, scene, el);
     case 'legend':
       return renderLegend(ctx, scene, el);
+    case 'quiz':
+      return renderQuiz(ctx, surface, el);
   }
 }
 
@@ -1327,6 +1338,7 @@ export const SCENE_STRINGS: Record<Project['meta']['language'], SceneStrings> = 
     moreAbout: (title) => (title ? `Lær mer om: ${title}` : 'Lær mer'),
     markEmpty: 'Skriv hva merket peker på',
     figureEmpty: 'Figuren er tom. Legg til i skjemaet.',
+    quiz: QUIZ_STRINGS.nb,
     connection: (from, to, arrow) => (arrow ? `${from} til ${to}` : `${from} og ${to}`),
     creditBy: 'av',
     creditSource: 'Kilde',
@@ -1354,6 +1366,7 @@ export const SCENE_STRINGS: Record<Project['meta']['language'], SceneStrings> = 
     moreAbout: (title) => (title ? `Learn more about: ${title}` : 'Learn more'),
     markEmpty: 'Write what the mark points at',
     figureEmpty: 'The figure is empty. Add to it in the form.',
+    quiz: QUIZ_STRINGS.en,
     connection: (from, to, arrow) => (arrow ? `${from} to ${to}` : `${from} and ${to}`),
     creditBy: 'by',
     creditSource: 'Source',

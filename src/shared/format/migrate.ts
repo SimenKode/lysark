@@ -115,5 +115,7 @@ export function migrateProject(data: unknown, currentVersion: number): unknown {
   }
   // 22 -> 23 only added things (a style of the lecturer's own).
   if (project.version === 22) project.version = 23;
+  // 23 -> 24 only added things (the quiz, and the step that shows its answer).
+  if (project.version === 23) project.version = 24;
   return project;
 }

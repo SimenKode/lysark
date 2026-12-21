@@ -30,6 +30,16 @@ export interface Editing {
   cell?: string;
 }
 
+/**
+ * A field in the form of an element that is to get the cursor: the side
+ * panel opens the form, and the form takes the field. For a quiz: "question",
+ * "explanation", or the id of an answer.
+ */
+export interface AskedField {
+  elementId: string;
+  field: string;
+}
+
 /** The media dialog is open, and something waits for what the owner picks. */
 export interface MediaRequest {
   kind: 'image' | 'video';
@@ -96,6 +106,9 @@ interface State {
   showGrid: boolean;
   /** Step preview in the editor: how many steps are shown; null = everything. */
   previewSteps: number | null;
+  /** The steps of the slide are open in the side panel. */
+  stepsOpen: boolean;
+  askedField: AskedField | null;
   /** The step that zooms whose frame is shown on the slide, to be dragged into place. */
   zoomStep: string | null;
   /**
@@ -162,6 +175,8 @@ interface State {
   setEditing(editing: Editing | null): void;
   toggleGrid(): void;
   setPreviewSteps(steps: number | null): void;
+  setStepsOpen(open: boolean): void;
+  askForField(field: AskedField | null): void;
   setZoomStep(id: string | null): void;
   setSoundAt(at: { t: number; playing: boolean } | null): void;
   setClipboard(elements: Element[]): void;
@@ -205,6 +220,8 @@ export const useStore = create<State>((set, get) => ({
   coalesce: null,
   showGrid: false,
   previewSteps: null,
+  stepsOpen: false,
+  askedField: null,
   zoomStep: null,
   soundAt: null,
   clipboard: [],
@@ -382,6 +399,14 @@ export const useStore = create<State>((set, get) => ({
 
   setPreviewSteps(steps) {
     set({ previewSteps: steps });
+  },
+
+  setStepsOpen(open) {
+    set({ stepsOpen: open });
+  },
+
+  askForField(field) {
+    set({ askedField: field });
   },
 
   setZoomStep(id) {

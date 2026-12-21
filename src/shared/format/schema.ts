@@ -40,8 +40,9 @@ export const FORMAT_NAME = 'lysark';
  *    whether it is kept in it.
  * 23: a style of the lecturer's own: light or dark ground, two colours and
  *    the typeface of the titles ("own" in the theme).
+ * 24: the quiz, and the step that shows its answer.
  */
-export const FORMAT_VERSION = 23;
+export const FORMAT_VERSION = 24;
 
 export { stageOf, stageFor, orientationOf, type Stage, type Orientation } from './constants';
 
@@ -545,10 +546,44 @@ const deepDiveElement = z.object({
   label: z.string(),
 });
 
+export const QUIZ_FORMS = ['choice', 'trueFalse'] as const;
+export type QuizForm = (typeof QUIZ_FORMS)[number];
+
+/** One of the answers to choose from. One without text is not shown to the students. */
+export const QuizOption = z.object({
+  id: z.string().min(1),
+  content: RichText,
+  correct: z.boolean(),
+});
+export type QuizOption = z.infer<typeof QuizOption>;
+
+/**
+ * A question the students answer in the HTML file: one or more right among
+ * several answers, or true or false. How many are right decides how it is
+ * answered (src/shared/layout/quiz.ts). In the video, and when the lecturer
+ * goes on, the right answer comes at a step of the kind "answer". What a
+ * student answers is stored nowhere.
+ */
+const quizElement = z.object({
+  ...elementBase,
+  type: z.literal('quiz'),
+  form: z.enum(QUIZ_FORMS),
+  question: RichText,
+  /** For 'choice'. Kept, and not shown, while the form is 'trueFalse'. */
+  options: z.array(QuizOption),
+  /** For 'trueFalse': whether what is said is true. Absent until the lecturer has said so. */
+  answer: z.boolean().optional(),
+  /** Shown with the right answer. */
+  explanation: RichText.optional(),
+  /** The size of the answers, in stage pixels; the question is larger. `QUIZ_FONT_SIZE` when absent. */
+  fontSize: z.number().positive().optional(),
+});
+
 /**
  * An element as it is drawn inside a "Lær mer" box, as a part of a figure
  * fetched from a slide: any element that only shows something. It has no
- * "Lær mer" content of its own, and it is not a video or a "+ Lær mer" button.
+ * "Lær mer" content of its own, and it is not a video, a quiz or a
+ * "+ Lær mer" button.
  */
 export const DrawnElement = z.discriminatedUnion('type', [
   textElement,
@@ -649,6 +684,8 @@ export const FigureElement = figureElement.extend(withMore);
 export type FigureElement = z.infer<typeof FigureElement>;
 export const DeepDiveElement = deepDiveElement.extend(withMore);
 export type DeepDiveElement = z.infer<typeof DeepDiveElement>;
+export const QuizElement = quizElement.extend(withMore);
+export type QuizElement = z.infer<typeof QuizElement>;
 
 export const Element = z.discriminatedUnion('type', [
   TextElement,
@@ -660,6 +697,7 @@ export const Element = z.discriminatedUnion('type', [
   MarkElement,
   LegendElement,
   FigureElement,
+  QuizElement,
 ]);
 export type Element = z.infer<typeof Element>;
 export type ElementType = Element['type'];
@@ -689,7 +727,7 @@ export const StepAction = z.object({
 export type StepAction = z.infer<typeof StepAction>;
 
 /** What a step does, other than bringing something in. */
-export const STEP_KINDS = ['mark', 'hide', 'zoom'] as const;
+export const STEP_KINDS = ['mark', 'hide', 'zoom', 'answer'] as const;
 export type StepKind = (typeof STEP_KINDS)[number] | 'show';
 
 /**
@@ -698,12 +736,14 @@ export type StepKind = (typeof STEP_KINDS)[number] | 'show';
  * start of the scene.
  *
  * Without `kind` a step brings its elements in; elements that no such step
- * brings in are visible from the start. A step can instead do one of three
- * other things (the owner's choice, 26.11.2026):
+ * brings in are visible from the start. A step can instead do one of four
+ * other things (the owner's choices, 26.11 and 20.12.2026):
  * - "mark": its elements are marked, until the next step comes.
  * - "hide": its elements go away. A later step can bring them in again.
  * - "zoom": the picture glides in on a part of the slide (`zoom`), or out
  *   to the whole slide again (no `zoom`). Such a step has no elements.
+ * - "answer": the right answers of its quizzes are shown. It holds nothing
+ *   but quizzes.
  */
 export const Step = z.object({
   id: z.string().min(1),

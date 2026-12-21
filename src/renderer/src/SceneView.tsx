@@ -6,7 +6,7 @@ import { closingUrl, hasLogo, logoUrl, mediaUrl, type LogoStatus } from '../../s
 import type { Element, Project, Scene } from '../../shared/format/schema';
 import { stageOf } from '../../shared/format/constants';
 import { SCENE_STRINGS, renderScene, type RenderContext } from '../../shared/render/scene';
-import { applySceneMoves, sceneMoves, visibility } from '../../shared/render/timeline';
+import { applySceneMoves, sceneMoves, visibility, type Move } from '../../shared/render/timeline';
 import { standsOnColor, standsOnPicture } from '../../shared/layout/pictures';
 import { getTheme, sceneSurface } from '../../shared/theme/theme';
 
@@ -41,6 +41,10 @@ function canReuse(before: Element, after: Element): boolean {
   if (before.type !== after.type || after.type === 'shape') return false;
   const a = before as unknown as Record<string, unknown>;
   const b = after as unknown as Record<string, unknown>;
+  // The text of a quiz is fitted to its box.
+  if (after.type === 'quiz' && (before.box.w !== after.box.w || before.box.h !== after.box.h)) {
+    return false;
+  }
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   for (const key of keys) {
     if (key !== 'box' && a[key] !== b[key]) return false;
@@ -81,6 +85,10 @@ interface Props {
    * so what is chosen stands where its frame is drawn.
    */
   zoomed?: boolean;
+  /** Without `previewSteps`: show the answers of the quizzes that a step shows. */
+  answers?: boolean;
+  /** What is missing is said on the slide. Not where the lecture is read in or only shown. */
+  hints?: boolean;
 }
 
 export const SceneView = memo(function SceneView({
@@ -90,6 +98,8 @@ export const SceneView = memo(function SceneView({
   editingId = null,
   previewSteps = null,
   zoomed = false,
+  answers = false,
+  hints = true,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const kept = useRef<Kept | null>(null);
@@ -97,7 +107,7 @@ export const SceneView = memo(function SceneView({
 
   useLayoutEffect(() => {
     if (!host.current) return;
-    const root = renderScene(renderContext(project, logo), scene);
+    const root = renderScene({ ...renderContext(project, logo), hints }, scene);
     // The whole theme: an own style can change its colours and still be the same style.
     const look = JSON.stringify(theme);
     const key = [scene.kind, scene.background, look, meta.language, logo.version].join('|');
@@ -125,12 +135,18 @@ export const SceneView = memo(function SceneView({
     const moves =
       previewSteps === null ? null : sceneMoves(scene, previewSteps, Infinity, stageOf(project));
     const state = moves && visibility(moves);
-    applySceneMoves(root, {
-      elements: new Map(
-        [...(moves?.elements ?? [])].map(([id, move]) => [id, { ...move, shown: 1, gone: 0 }]),
-      ),
-      view: zoomed ? moves?.view : undefined,
-    });
+    const elements = new Map<string, Move>();
+    if (moves) {
+      for (const [id, move] of moves.elements) elements.set(id, { ...move, shown: 1, gone: 0 });
+    } else if (answers) {
+      // Everything on the slide as it is edited, save that the quizzes are answered.
+      for (const [id, { answered }] of sceneMoves(scene, scene.timeline.length, Infinity)
+        .elements) {
+        if (answered)
+          elements.set(id, { shown: 1, effect: 'appear', gone: 0, marked: 0, answered });
+      }
+    }
+    applySceneMoves(root, { elements, view: zoomed ? moves?.view : undefined });
     for (const [id, { node }] of nodes) {
       node.style.opacity = state && (state.get(id) ?? 1) < 1 ? '0.16' : '';
     }
@@ -139,7 +155,7 @@ export const SceneView = memo(function SceneView({
     kept.current = { key, editingId, nodes };
     // `project` itself is deliberately not a dependency: only these parts matter here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene, assets, theme, meta.language, logo, editingId, previewSteps, zoomed]);
+  }, [scene, assets, theme, meta.language, logo, editingId, previewSteps, zoomed, answers, hints]);
 
   return <div ref={host} className="scene-host" />;
 });

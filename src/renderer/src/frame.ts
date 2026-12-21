@@ -21,6 +21,7 @@ import {
 import { MORE_CSS, POPOVER_CSS, STAGE_CSS } from '../../shared/render/css';
 import { createPopover, type SlidePopover } from '../../shared/render/popover';
 import { SCENE_STRINGS, renderScene, type RenderContext } from '../../shared/render/scene';
+import { quizFontsReady } from '../../shared/render/quiz';
 import { applySceneMoves } from '../../shared/render/timeline';
 import { getTheme, sceneSurface } from '../../shared/theme/theme';
 import './fonts.css';
@@ -266,6 +267,10 @@ window.lysarkFrame = {
     // The picture has the shape of the slides: 1080 x 1920 for an upright project.
     host.classList.toggle('is-upright', context.theme.orientation === 'portrait');
     await document.fonts.ready;
+    // The text of a quiz is made to fit when the slide is drawn, so its typeface must be there.
+    if (next.scenes.some((scene) => scene.elements.some((el) => el.type === 'quiz'))) {
+      await quizFontsReady(context);
+    }
   },
 
   async draw(time) {

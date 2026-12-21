@@ -7,6 +7,7 @@ import type {
   More,
   MoreBlock,
   MoreBlockKind,
+  QuizOption,
   Scene,
   SceneKind,
   ShapeElement,
@@ -16,6 +17,7 @@ import type {
 import { stageFor, type Stage } from '../../shared/format/constants';
 import type { SlideFigure } from '../../shared/layout/fetch';
 import { letGoEnd } from '../../shared/layout/groups';
+import { answerStep, answersAfterEntry, isQuiz } from '../../shared/layout/quiz';
 import {
   HIDE_SECONDS,
   MARK_SECONDS,
@@ -131,6 +133,10 @@ export function describeElement(el: Element): string {
       return 'Forklaring til merkene';
     case 'figure':
       return `Figur: ${TEMPLATE_NAMES[el.template]}`;
+    case 'quiz': {
+      const question = shorten(plainText(el.question));
+      return question ? `Quiz: ${question}` : 'Quiz';
+    }
   }
 }
 
@@ -206,6 +212,25 @@ export function newDeepDiveElement(scene: Scene, theme: Theme): Element {
     label: '',
     more: { title: '', blocks: [] },
     box: placeNew(scene, theme, 320, 76),
+  };
+}
+
+/** An answer of a quiz, empty: the program never writes anything in one. */
+export function newQuizOption(): QuizOption {
+  return { id: newId('o'), content: richText(), correct: false };
+}
+
+/** A quiz with nothing in it. It has room for a question, four answers and an explanation. */
+export function newQuizElement(scene: Scene, theme: Theme): Element {
+  const { starts } = columnEdges(theme);
+  const height = theme.orientation === 'portrait' ? 800 : 600;
+  return {
+    id: newId('e'),
+    type: 'quiz',
+    form: 'choice',
+    question: richText(),
+    options: [newQuizOption(), newQuizOption()],
+    box: placeNew(scene, theme, Math.round(spanEnd(theme, theme.span.table) - starts[0]!), height),
   };
 }
 
@@ -326,6 +351,16 @@ export function cloneElements(elements: Element[], offset: number): Element[] {
   });
 }
 
+/**
+ * Puts copies of elements on a slide, on top of what is there. A copy is
+ * there from the start, whatever steps the original has; but a quiz always
+ * has a step that shows its answer, so the copy of one gets its own.
+ */
+export function addCopies(scene: Scene, copies: Element[]): void {
+  scene.elements.push(...copies);
+  for (const copy of copies) if (isQuiz(copy)) addAnswerStep(scene, copy.id);
+}
+
 export function cloneScene(scene: Scene): Scene {
   const copy = structuredClone(scene);
   copy.id = newId('s');
@@ -418,12 +453,22 @@ export function addStep(scene: Scene, ids: string[]): void {
   if (ids.length === 0) return;
   removeFromSteps(scene, ids);
   scene.timeline.push(newStep(scene, ids));
+  answersAfterEntry(scene, ids);
+}
+
+/** True when the element can be put in the step: one that shows answers holds quizzes only. */
+export function fitsInStep(step: Step, el: Element): boolean {
+  return step.kind !== 'zoom' && (step.kind !== 'answer' || isQuiz(el));
 }
 
 export function addToStep(scene: Scene, stepId: string, ids: string[]): void {
   const step = scene.timeline.find((s) => s.id === stepId);
-  if (!step || step.kind === 'zoom') return;
-  const fresh = ids.filter((id) => !step.actions.some((a) => a.target === id));
+  if (!step) return;
+  const fresh = ids.filter(
+    (id) =>
+      !step.actions.some((a) => a.target === id) &&
+      scene.elements.some((el) => el.id === id && fitsInStep(step, el)),
+  );
   // An element comes in at one step only; it can be marked or taken away at several.
   if (stepKind(step) === 'show') removeFromSteps(scene, fresh);
   for (const id of fresh) {
@@ -433,6 +478,12 @@ export function addToStep(scene: Scene, stepId: string, ids: string[]): void {
     else step.actions.push({ target: id, effect: 'fade', duration: stepSeconds(step) });
   }
   if (!scene.timeline.includes(step) && step.actions.length > 0) scene.timeline.push(step);
+  answersAfterEntry(scene, fresh);
+}
+
+/** A new step, last on the slide, that shows the right answer of a quiz. */
+export function addAnswerStep(scene: Scene, quizId: string): void {
+  scene.timeline.push(answerStep([quizId], newId('t')));
 }
 
 /** A new step that marks the elements, or takes them away. */
@@ -468,12 +519,22 @@ export function addZoomStep(
   return id;
 }
 
-/** One step per element, in reading order; titles stay visible from the start. */
+/**
+ * One step per element, in reading order; titles stay visible from the start.
+ * The answer of a quiz that had a step comes right after the quiz itself.
+ */
 export function stepPerElement(scene: Scene): void {
   const order = scene.elements
     .filter((e) => !(e.type === 'text' && e.role === 'title'))
     .sort((a, b) => (Math.abs(a.box.y - b.box.y) > 40 ? a.box.y - b.box.y : a.box.x - b.box.x));
-  scene.timeline = order.map((e) => newStep(scene, [e.id]));
+  const answers = scene.timeline.filter((step) => step.kind === 'answer');
+  scene.timeline = order.flatMap((e) => {
+    const shown = newStep(scene, [e.id]);
+    const own = answers
+      .flatMap((step) => step.actions)
+      .find((action) => action.target === e.id && isQuiz(e));
+    return own ? [shown, { ...answerStep([], newId('t')), actions: [own] }] : [shown];
+  });
 }
 
 /** The step that brings an element in; -1 when it is there from the start. */

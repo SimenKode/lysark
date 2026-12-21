@@ -5,6 +5,7 @@ import type { Scene, Step, StepEffect } from '../format/schema';
 import { stageFor, type Stage } from '../format/constants';
 import { PALETTE } from '../theme/palette';
 import {
+  ANSWER_SECONDS,
   HIDE_SECONDS,
   MARK_SECONDS,
   wholeView,
@@ -13,6 +14,7 @@ import {
   stepStands,
   type View,
 } from '../layout/steps';
+import { showAnswer } from './quiz';
 
 /** Seconds a step needs before everything in it has happened. */
 export function stepDuration(step: Step): number {
@@ -43,6 +45,8 @@ export interface Move {
   gone: number;
   /** How strongly it is marked: 0 is not, 1 is fully. */
   marked: number;
+  /** For a quiz that a step shows the answer of: how far it has come. 0 is not shown, 1 is there. */
+  answered?: number;
 }
 
 export interface Moves {
@@ -74,6 +78,7 @@ function progress(since: number, seconds: number): number {
  * - A step that marks an element marks it until the next step comes.
  * - A step that zooms lets the picture glide from what it showed to the
  *   part of the slide the step names.
+ * - A step that shows the answers of quizzes shows them for good.
  */
 export function movesFrom(
   scene: Pick<Scene, 'timeline'>,
@@ -132,6 +137,9 @@ export function movesFrom(
         move.gone = Math.max(move.gone, p);
         taken.add(action.target);
         entered.delete(action.target); // a later step can bring it in again
+      } else if (kind === 'answer') {
+        const p = easeOutCubic(progress(local, action.duration || ANSWER_SECONDS));
+        move.answered = Math.max(move.answered ?? 0, p);
       } else {
         const next = since[index + 1];
         const leaving = next === undefined ? 0 : progress(next, UNMARK_SECONDS);
@@ -312,8 +320,8 @@ function clearMove(el: HTMLElement): void {
 /**
  * Applies the moves to a rendered scene: what has not come is hidden, what
  * is on its way in moves as its step says, what is marked has a frame
- * round it, and the picture shows the part of the slide the zoom has come
- * to.
+ * round it, a quiz shows its answer as far as that has come, and the picture
+ * shows the part of the slide the zoom has come to.
  */
 export function applySceneMoves(sceneEl: Element, moves: Moves): void {
   const markColor =
@@ -322,6 +330,7 @@ export function applySceneMoves(sceneEl: Element, moves: Moves): void {
     // A row of a legend follows its mark. What belongs to a picture (a mark,
     // a legend) is never more visible than the picture.
     const own = moves.elements.get(el.dataset.el ?? el.dataset.follows!);
+    if (el.classList.contains('ls-el-quiz')) showAnswer(el, own?.answered ?? 0);
     const host = el.dataset.on === undefined ? undefined : moves.elements.get(el.dataset.on);
     const level = (move: Move | undefined): number | undefined =>
       move === undefined ? undefined : move.shown * (1 - move.gone);

@@ -69,7 +69,13 @@ export function RepeatStage() {
               className="recorder-stage-inner"
               style={{ width: stage.width, height: stage.height, transform: `scale(${scale})` }}
             >
-              <SceneView scene={scene} project={project} logo={logo} previewSteps={steps} />
+              <SceneView
+                scene={scene}
+                project={project}
+                logo={logo}
+                previewSteps={steps}
+                hints={false}
+              />
               <StageCamera scene={scene} />
             </div>
           </div>

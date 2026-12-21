@@ -15,9 +15,9 @@ export interface SlideFigure {
   ids: string[];
 }
 
-/** A video and a "+ Lær mer" button are not drawn in a box; everything else is. */
+/** A video, a quiz and a "+ Lær mer" button are not drawn in a box; everything else is. */
 function canBeDrawn(el: Element): boolean {
-  return el.type !== 'video' && el.type !== 'deepdive';
+  return el.type !== 'video' && el.type !== 'quiz' && el.type !== 'deepdive';
 }
 
 /** The figures of a slide, in the order they lie on it. */
@@ -66,7 +66,7 @@ const MARGIN = 12;
 export interface FetchedFigure {
   elements: DrawnElement[];
   frame: { x: number; y: number; w: number; h: number };
-  /** How many elements could not come along (videos and "+ Lær mer" buttons). */
+  /** How many elements could not come along (videos, quizzes and "+ Lær mer" buttons). */
   left: number;
 }
 

@@ -19,16 +19,27 @@ interface Props {
   /** Shown on the stage; the panel editors always show their toolbar. */
   onDone?: () => void;
   allowBold?: boolean;
+  /** Only how the letters look: no links, lists and levels. For a text of one line. */
+  simple?: boolean;
+  /** What is said while no text is being written. */
+  idle?: string;
 }
 
-export function TextToolbar({ editor, state, onDone, allowBold = true }: Props) {
+export function TextToolbar({
+  editor,
+  state,
+  onDone,
+  allowBold = true,
+  simple = false,
+  idle = 'Dobbeltklikk på en tekst for å redigere den',
+}: Props) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [href, setHref] = useState('');
 
   if (!state) {
     return (
       <div className="text-toolbar is-idle" aria-hidden="true">
-        <span>Dobbeltklikk på en tekst for å redigere den</span>
+        <span>{idle}</span>
       </div>
     );
   }
@@ -87,38 +98,67 @@ export function TextToolbar({ editor, state, onDone, allowBold = true }: Props) 
       <button
         type="button"
         className="tool"
-        aria-pressed={!!link}
-        disabled={!hasSelection && !link}
-        title="Lenke (merk teksten først)"
-        onMouseDown={openLink}
+        aria-pressed={markActive(state, schema.marks.sub!)}
+        aria-label="Senket skrift"
+        title="Senket skrift, som i CO₂"
+        onMouseDown={run(toggleMark(schema.marks.sub!))}
       >
-        Lenke
-      </button>
-      <span className="tool-gap" />
-      <button
-        type="button"
-        className="tool"
-        aria-pressed={list === 'bullet'}
-        title="Punktliste"
-        onMouseDown={run(setList('bullet'))}
-      >
-        • Liste
+        x<sub>2</sub>
       </button>
       <button
         type="button"
         className="tool"
-        aria-pressed={list === 'number'}
-        title="Nummerert liste"
-        onMouseDown={run(setList('number'))}
+        aria-pressed={markActive(state, schema.marks.sup!)}
+        aria-label="Hevet skrift"
+        title="Hevet skrift, som i m²"
+        onMouseDown={run(toggleMark(schema.marks.sup!))}
       >
-        1. Liste
+        x<sup>2</sup>
       </button>
-      <button type="button" className="tool" title="Nivå ut (Shift+Tab)" onMouseDown={run(outdent)}>
-        ← Nivå
-      </button>
-      <button type="button" className="tool" title="Nivå inn (Tab)" onMouseDown={run(indent)}>
-        Nivå →
-      </button>
+      {!simple && (
+        <>
+          <button
+            type="button"
+            className="tool"
+            aria-pressed={!!link}
+            disabled={!hasSelection && !link}
+            title="Lenke (merk teksten først)"
+            onMouseDown={openLink}
+          >
+            Lenke
+          </button>
+          <span className="tool-gap" />
+          <button
+            type="button"
+            className="tool"
+            aria-pressed={list === 'bullet'}
+            title="Punktliste"
+            onMouseDown={run(setList('bullet'))}
+          >
+            • Liste
+          </button>
+          <button
+            type="button"
+            className="tool"
+            aria-pressed={list === 'number'}
+            title="Nummerert liste"
+            onMouseDown={run(setList('number'))}
+          >
+            1. Liste
+          </button>
+          <button
+            type="button"
+            className="tool"
+            title="Nivå ut (Shift+Tab)"
+            onMouseDown={run(outdent)}
+          >
+            ← Nivå
+          </button>
+          <button type="button" className="tool" title="Nivå inn (Tab)" onMouseDown={run(indent)}>
+            Nivå →
+          </button>
+        </>
+      )}
       {onDone && (
         <>
           <span className="tool-gap" />

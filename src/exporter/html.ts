@@ -127,6 +127,10 @@ export function usedFonts(project: Project): FontFace[] {
       el.rows.forEach((row, i) =>
         row.forEach((cell) => visit(cell.content, false, el.headerRow && i === 0)),
       );
+    } else if (el.type === 'quiz') {
+      visit(el.question, false, true);
+      for (const option of el.options) visit(option.content, false, false);
+      if (el.explanation) visit(el.explanation, false, false);
     }
   };
   for (const scene of project.scenes) {

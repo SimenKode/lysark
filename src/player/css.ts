@@ -119,6 +119,14 @@ body { background: ${C.frame}; }
 .lp-stage .ls-more-badge:focus-visible, .lp-stage button.ls-webvideo-play:focus-visible {
   outline: 6px solid var(--ls-point, ${PALETTE.oransje}); outline-offset: 6px;
 }
+/* A quiz is answered by pressing its answers and its buttons. */
+.lp-stage .ls-quiz button:focus-visible {
+  outline: 6px solid var(--lq-rule); outline-offset: 5px;
+}
+.lp-stage button.ls-quiz-choice:not([aria-disabled]), .lp-stage button.ls-quiz-button { cursor: pointer; }
+.lp-stage button.ls-quiz-choice:not([aria-disabled]):hover { box-shadow: 0 0 0 0.1em var(--lq-edge); }
+.lp-stage button.ls-quiz-choice.is-marked:not([aria-disabled]):hover { box-shadow: 0 0 0 0.1em var(--lq-strong); }
+.lp-stage button.ls-quiz-button:hover { box-shadow: 0 0 0 0.12em var(--lq-rule); }
 /* An element with a "+" mark opens its panel wherever it is clicked. */
 .lp-stage .ls-has-more { cursor: pointer; }
 .lp-stage .ls-has-more:hover > .ls-more-badge, .lp-stage .ls-more-badge[aria-expanded='true'] {
@@ -303,6 +311,14 @@ ${roundScrollCss(['.lp-panel', '.lp-help'], C.accent)}.lp-help dl { display: gri
   .lp-stage .ls-deepdive { transition: translate 0.14s ease-out; }
   .lp-stage .ls-deepdive:hover { translate: 0 -4px; }
   .lp-stage .ls-deepdive:active { translate: 0 1px; }
+  .lp-stage button.ls-quiz-choice { transition: box-shadow 0.14s ease-out, border-color 0.14s ease-out; }
+  .lp-stage button.ls-quiz-button { transition: box-shadow 0.14s ease-out, translate 0.14s ease-out; }
+  .lp-stage button.ls-quiz-button:active { translate: 0 2px; }
+  /* What was pressed is answered: the tick or the cross pops in. */
+  .lp-stage .is-given .is-right .ls-quiz-yes svg, .lp-stage .is-given .is-wrong .ls-quiz-no svg {
+    animation: lp-sign 0.3s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  }
+  @keyframes lp-sign { from { scale: 0.2; } to { scale: 1; } }
 }
 
 @media print {
@@ -324,6 +340,19 @@ ${roundScrollCss(['.lp-panel', '.lp-help'], C.accent)}.lp-help dl { display: gri
   /* Paper cannot open a panel. */
   .lp-print .ls-more-badge { display: none; }
   .lp-print .ls-more-ring > .ls-image { outline: none; }
+  /* Nor can one press a button there: the answers to the quizzes come after the last slide. */
+  .lp-print .ls-quiz-buttons { visibility: hidden; }
+  .lp-answers { font-size: 12pt; line-height: 1.4; }
+  .lp-answers h2 { margin: 0 0 14pt; font-family: ${theme.fonts.title}; font-weight: ${title.weight}; font-size: ${Math.round(24 * theme.titleFit)}pt; line-height: 1.15; }
+  .lp-answers-list { list-style: none; margin: 0; padding: 0; }
+  .lp-answer { break-inside: avoid; padding: 9pt 0 11pt; border-top: 0.75pt solid #000000; }
+  .lp-answer .ls-p { margin: 0; }
+  .lp-answer-where { font-size: 10pt; }
+  .lp-answer-question { font-weight: 700; }
+  .lp-answer-right { display: flex; gap: 8pt; margin-top: 4pt; }
+  .lp-answer-letter { flex: none; min-width: 1.2em; font-weight: 700; }
+  .lp-answer-why { margin-top: 4pt; }
+  .lp-answer .ls-mark { background: none; color: inherit; text-decoration: underline; }
 }
 `;
 }

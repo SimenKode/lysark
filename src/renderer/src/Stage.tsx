@@ -28,13 +28,14 @@ import {
 import { markStyle, pictureOf } from '../../shared/layout/marks';
 import { takeLinkEnds } from '../../shared/layout/network';
 import { wholeFigure, writePart } from '../../shared/layout/templates';
+import { refitQuiz } from '../../shared/render/quiz';
 import { columnEdges, getTheme } from '../../shared/theme/theme';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
 import { SceneView } from './SceneView';
 import { StageCamera } from './StageCamera';
 import { ZoomFrame } from './ZoomFrame';
 import { newId } from '../../shared/format/factory';
-import { cloneElements, deleteElements, stepOf } from './ops';
+import { addCopies, cloneElements, deleteElements, stepOf } from './ops';
 import { createTextEditor, type TextEditor } from './richtext/editor';
 import { TextToolbar } from './TextToolbar';
 import { currentScene, useStore } from './store';
@@ -121,6 +122,7 @@ export function Stage() {
   const editing = useStore((s) => s.editing);
   const showGrid = useStore((s) => s.showGrid);
   const previewSteps = useStore((s) => s.previewSteps);
+  const stepsOpen = useStore((s) => s.stepsOpen);
   const logo = useStore((s) => s.logo);
   const theme = getTheme(project);
   const stage = theme.stage;
@@ -263,6 +265,7 @@ export function Stage() {
       node.style.top = `${box.y}px`;
       node.style.width = `${box.w}px`;
       node.style.height = `${box.h}px`;
+      refitQuiz(node, box);
     }
     setTransient(new Map(boxes));
   }
@@ -721,7 +724,7 @@ export function Stage() {
         run: () => {
           const copies = cloneElements(chosen, 24);
           state.updateScene((sc) => {
-            sc.elements.push(...copies);
+            addCopies(sc, copies);
           });
           state.select(copies.map((c) => c.id));
         },
@@ -814,6 +817,12 @@ export function Stage() {
         if (under?.dataset.cell) cell = under.dataset.cell;
       }
       state.setEditing({ elementId: el.id, cell });
+    } else if (el.type === 'quiz') {
+      // A quiz is written in its form: the cursor goes to the answer that was pressed, or the question.
+      const under = at && document.elementFromPoint(at.clientX, at.clientY);
+      const choice = under?.closest<HTMLElement>('[data-choice]')?.dataset.choice;
+      const field = under?.closest('.ls-quiz-why') ? 'explanation' : (choice ?? 'question');
+      state.askForField({ elementId: el.id, field });
     }
   }
 
@@ -882,7 +891,7 @@ export function Stage() {
     if (state.editing || !scene || state.clipboard.length === 0) return;
     const copies = cloneElements(state.clipboard, 24);
     state.updateScene((s) => {
-      s.elements.push(...copies);
+      addCopies(s, copies);
     });
     state.select(copies.map((c) => c.id));
     event.preventDefault();
@@ -978,6 +987,7 @@ export function Stage() {
               logo={logo}
               editingId={editing?.elementId ?? null}
               previewSteps={previewSteps}
+              answers={stepsOpen}
             />
             <StageCamera scene={scene} />
             <div className={`stage-overlay${editing ? ' is-editing' : ''}`}>

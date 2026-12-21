@@ -1,6 +1,6 @@
 // The side panel: properties of the selected element, of the scene, and
 // the scene's steps.
-import { useEffect, useState, type ClipboardEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ClipboardEvent } from 'react';
 import { hasLogo } from '../../shared/api';
 import { newId, richText } from '../../shared/format/factory';
 import {
@@ -98,7 +98,9 @@ import { SHAPE_PAIRS } from '../../shared/theme/shapes';
 import { getTheme, roleFontSize, sceneSurface } from '../../shared/theme/theme';
 import { Icon } from './Icon';
 import { CreditFields } from './MediaDialog';
+import { QuizFields } from './QuizForm';
 import { SecondsInput } from './SecondsInput';
+import { Field, NumberField, Segmented, useElementUpdate } from './fields';
 import { addAsset, fetchYouTubeStill, megabytes, replaceImage } from './actions';
 import {
   GEOMETRY_NAMES,
@@ -106,6 +108,7 @@ import {
   KIND_NAMES,
   ROLE_NAMES,
   TEMPLATE_NAMES,
+  addCopies,
   addKindStep,
   addStep,
   addToStep,
@@ -115,6 +118,7 @@ import {
   newStep,
   describeElement,
   describeMore,
+  fitsInStep,
   playClosingAnimation,
   removeFromStep,
   reorderElement,
@@ -128,49 +132,6 @@ import { currentScene, useStage, useStore } from './store';
 type Tab = 'element' | 'scene' | 'steps';
 
 // ---------- Small building blocks ----------
-
-function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
-  return (
-    <label className="field">
-      <span className="field-label">{label}</span>
-      {children}
-      {hint && <span className="field-hint">{hint}</span>}
-    </label>
-  );
-}
-
-function NumberField(props: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-  min?: number;
-  max?: number;
-}) {
-  const [text, setText] = useState(String(Math.round(props.value)));
-  useEffect(() => setText(String(Math.round(props.value))), [props.value]);
-  const commit = (raw: string): void => {
-    const n = Number(raw.replace(',', '.'));
-    if (!Number.isFinite(n)) return setText(String(Math.round(props.value)));
-    const clamped = Math.min(props.max ?? Infinity, Math.max(props.min ?? -Infinity, n));
-    if (clamped !== props.value) props.onChange(clamped);
-    setText(String(Math.round(clamped)));
-  };
-  return (
-    <label className="field field-number">
-      <span className="field-label">{props.label}</span>
-      <input
-        type="text"
-        inputMode="numeric"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={(e) => commit(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') commit((e.target as HTMLInputElement).value);
-        }}
-      />
-    </label>
-  );
-}
 
 /** A slider and a number for the thickness of lines, arrows and outlines. */
 function StrokeWidthField(props: {
@@ -247,44 +208,7 @@ function Swatches<T extends PaletteColor>(props: {
   );
 }
 
-function Segmented<T extends string>(props: {
-  label: string;
-  options: Array<[T, string]>;
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <fieldset className="segmented">
-      <legend>{props.label}</legend>
-      <div className="segmented-row">
-        {props.options.map(([value, text]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={props.value === value}
-            onClick={() => props.onChange(value)}
-          >
-            {text}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 // ---------- Element ----------
-
-function useElementUpdate(id: string) {
-  const updateScene = useStore((s) => s.updateScene);
-  return <T extends Element>(recipe: (el: T) => void, coalesce?: string): void =>
-    updateScene(
-      (scene) => {
-        const el = scene.elements.find((e) => e.id === id);
-        if (el) recipe(el as T);
-      },
-      coalesce ? `${coalesce}-${id}` : undefined,
-    );
-}
 
 function BoxFields({ el }: { el: Element }) {
   const update = useElementUpdate(el.id);
@@ -2066,7 +1990,7 @@ function ElementPanel({ scene }: { scene: Scene }) {
   const duplicate = (): void => {
     const copies = cloneElements(selected, 24);
     useStore.getState().updateScene((s) => {
-      s.elements.push(...copies);
+      addCopies(s, copies);
     });
     useStore.getState().select(copies.map((c) => c.id));
   };
@@ -2190,6 +2114,7 @@ function ElementPanel({ scene }: { scene: Scene }) {
       {el.type === 'shape' && <ShapeFields el={el} />}
       {el.type === 'table' && <TableFields el={el} />}
       {el.type === 'video' && <VideoFields el={el} />}
+      {el.type === 'quiz' && <QuizFields key={el.id} el={el} scene={scene} />}
       <MoreFields el={el} />
       <GroupFields scene={scene} selected={selected} />
       <BoxFields el={el} />
@@ -2514,6 +2439,7 @@ function stepDoes(step: Step): string | undefined {
   if (step.kind === 'mark') return 'markerer';
   if (step.kind === 'hide') return 'tar bort';
   if (step.kind === 'zoom') return step.zoom ? 'zoomer inn' : 'zoomer ut';
+  if (step.kind === 'answer') return 'viser svaret';
   return undefined;
 }
 
@@ -2534,6 +2460,11 @@ function StepsPanel({ scene }: { scene: Scene }) {
   // The frame of a zoom lies on top of the slide and takes the pointer. It is
   // put away when the steps are left, so it is never in the way of the slide.
   useEffect(() => () => useStore.getState().setZoomStep(null), []);
+  // While the steps are open and «alle steg» is said, the slide shows the answers the steps show.
+  useEffect(() => {
+    useStore.getState().setStepsOpen(true);
+    return () => useStore.getState().setStepsOpen(false);
+  }, []);
 
   const move = (index: number, delta: number) => () =>
     updateScene((s) => {
@@ -2560,9 +2491,9 @@ function StepsPanel({ scene }: { scene: Scene }) {
   return (
     <div className="panel-body">
       <p className="hint">
-        Et steg er «nå skjer dette»: noe kommer inn, blir markert eller tatt bort, eller bildet
-        zoomer. I HTML går studenten til neste steg med piltast. Elementer som ikke kommer inn i noe
-        steg, er synlige fra starten.
+        Et steg er «nå skjer dette»: noe kommer inn, blir markert eller tatt bort, bildet zoomer,
+        eller svaret på en quiz vises. I HTML går studenten til neste steg med piltast. Elementer
+        som ikke kommer inn i noe steg, er synlige fra starten.
       </p>
       <div className="button-row">
         <button
@@ -2793,14 +2724,18 @@ function StepsPanel({ scene }: { scene: Scene }) {
                       );
                     })}
                   </ul>
-                  <button
-                    type="button"
-                    className="link-button"
-                    disabled={selection.length === 0}
-                    onClick={() => updateScene((s) => addToStep(s, step.id, selection))}
-                  >
-                    Legg det som er valgt i dette steget
-                  </button>
+                  {/* A step that shows answers holds nothing but quizzes. */}
+                  {(step.kind !== 'answer' ||
+                    selection.some((id) => byId.has(id) && fitsInStep(step, byId.get(id)!))) && (
+                    <button
+                      type="button"
+                      className="link-button"
+                      disabled={selection.length === 0}
+                      onClick={() => updateScene((s) => addToStep(s, step.id, selection))}
+                    >
+                      Legg det som er valgt i dette steget
+                    </button>
+                  )}
                 </>
               )}
             </li>
@@ -2816,6 +2751,7 @@ function StepsPanel({ scene }: { scene: Scene }) {
 export function Inspector({ onLogo }: { onLogo: () => void }) {
   const scene = useStore(currentScene);
   const hasSelection = useStore((s) => s.selection.length > 0);
+  const askedField = useStore((s) => s.askedField);
   const [tab, setTab] = useState<Tab>('scene');
 
   useEffect(() => {
@@ -2829,6 +2765,10 @@ export function Inspector({ onLogo }: { onLogo: () => void }) {
           : current,
     );
   }, [hasSelection]);
+  // Something in the form of an element has been asked for: the form is opened.
+  useEffect(() => {
+    if (askedField) setTab('element');
+  }, [askedField]);
 
   if (!scene) return <aside className="inspector" />;
   const tabs: Array<[Tab, string]> = [

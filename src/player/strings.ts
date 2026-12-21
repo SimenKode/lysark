@@ -32,6 +32,10 @@ export interface PlayerStrings {
   play: string;
   pause: string;
   printNote: string;
+  /** Shown in the help only when there is a quiz in the lecture. */
+  quizKey: [string, string];
+  /** On paper: the heading over the answers to the quizzes, after the last slide. */
+  quizAnswers: string;
 }
 
 export const PLAYER_STRINGS: Record<Project['meta']['language'], PlayerStrings> = {
@@ -70,6 +74,8 @@ export const PLAYER_STRINGS: Record<Project['meta']['language'], PlayerStrings> 
     dragNote:
       'Dra i tidslinjen nederst, eller klikk på den, for å gå rett til et annet lysark. Hold pekeren over den for å se hva lysarket heter.',
     printNote: 'Skriv ut fra nettleseren for å få alle lysarkene på papir eller som PDF.',
+    quizKey: ['Tab, så Enter', 'Gå til et svar i en quiz og velg det'],
+    quizAnswers: 'Svar på quizene',
   },
   en: {
     contents: 'Contents',
@@ -106,5 +112,7 @@ export const PLAYER_STRINGS: Record<Project['meta']['language'], PlayerStrings> 
     dragNote:
       'Drag the line at the bottom, or click on it, to go straight to another slide. Hold the pointer over it to see what the slide is called.',
     printNote: 'Print from the browser to get all slides on paper or as PDF.',
+    quizKey: ['Tab, then Enter', 'Go to an answer in a quiz and choose it'],
+    quizAnswers: 'Answers to the quizzes',
   },
 };
