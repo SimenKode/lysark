@@ -119,5 +119,9 @@ export function migrateProject(data: unknown, currentVersion: number): unknown {
   if (project.version === 23) project.version = 24;
   // 24 -> 25 only added things (hints, boxes that follow the chapter, places for a picture).
   if (project.version === 24) project.version = 25;
+  // 25 -> 26 only added things (lists, text under the heading of a box, the
+  // fitted size of a figure, hints on shapes). A box of a process or a layer
+  // written on several lines reads its first line as its heading from now on.
+  if (project.version === 25) project.version = 26;
   return project;
 }

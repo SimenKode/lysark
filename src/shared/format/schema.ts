@@ -43,8 +43,11 @@ export const FORMAT_NAME = 'lysark';
  * 24: the quiz, and the step that shows its answer.
  * 25: a text box can carry a hint and can follow the chapter (its number or
  *    its name); a place for a picture that is not chosen yet.
+ * 26: the figure "list", laid out as a list, a row, a grid or a cycle; every
+ *    box of a list, a process and layers has a heading and text under it; a
+ *    figure keeps the size its text was fitted to; a shape can carry a hint.
  */
-export const FORMAT_VERSION = 25;
+export const FORMAT_VERSION = 26;
 
 export { stageOf, stageFor, orientationOf, type Stage, type Orientation } from './constants';
 
@@ -401,6 +404,12 @@ const shapeElement = z.object({
   textRotation: z.union([z.literal(90), z.literal(270)]).optional(),
   /** Margins between the shape's edge and its text, in stage pixels. When absent the theme's are used. */
   textInset: Inset.optional(),
+  /**
+   * What the shape is for, said where the slide is edited while nothing is
+   * written in it (an empty box of a list). Never shown to a student: the
+   * shape is drawn empty in the HTML file, the video and on paper.
+   */
+  hint: z.string().optional(),
 });
 
 const tableElement = z.object({
@@ -440,6 +449,7 @@ const videoElement = z.object({
 });
 
 export const FIGURE_TEMPLATES = [
+  'list',
   'process',
   'layers',
   'comparison',
@@ -451,16 +461,26 @@ export const FIGURE_TEMPLATES = [
 export type FigureTemplate = (typeof FIGURE_TEMPLATES)[number];
 
 /**
- * One row of a figure's form: a box of a process, a layer, a column of a
- * comparison, an event on a time axis.
+ * How the boxes of a list stand in its frame: below each other (as a list),
+ * side by side (a row), in rows and columns (a grid), or round an ellipse
+ * with an arrow from each to the next and from the last back to the first
+ * (a cycle).
+ */
+export const LIST_ARRANGEMENTS = ['column', 'row', 'grid', 'cycle'] as const;
+export type ListArrangement = (typeof LIST_ARRANGEMENTS)[number];
+
+/**
+ * One row of a figure's form: a box of a list or a process, a layer, a
+ * column of a comparison, an event on a time axis.
  */
 export const FigureItem = z.object({
   id: z.string().min(1),
-  /** For an event on a time axis: when it is. */
+  /** For a box of a list or a process, and a layer: its heading. For an event on a time axis: when it is. */
   text: z.string(),
   /**
-   * For a comparison: the points under the heading, one on each line. For
-   * an event on a time axis: what it is.
+   * For a box of a list or a process, and a layer: the text under its
+   * heading, one line on each line. For a comparison: the points under the
+   * heading, one on each line. For an event on a time axis: what it is.
    */
   detail: z.string().optional(),
   /**
@@ -512,12 +532,22 @@ const figureElement = z.object({
   type: z.literal('figure'),
   template: z.enum(FIGURE_TEMPLATES),
   items: z.array(FigureItem),
+  /** For a list: how its boxes stand. Below each other when absent. */
+  arrangement: z.enum(LIST_ARRANGEMENTS).optional(),
   /** For a process and a time axis: it runs across the frame, or down it. Across when absent. */
   direction: z.enum(['across', 'down']).optional(),
   /** The colour of the parts. The template's own when absent. */
   color: PaletteColor.optional(),
-  /** Stage pixels. The template's own size when absent. */
+  /** Stage pixels, as the lecturer has chosen it. Otherwise `fittedSize`, or the template's own size. */
   fontSize: z.number().positive().optional(),
+  /**
+   * For a list, a process and layers whose lecturer has chosen no size: the
+   * largest size, not above the template's own, at which the text of every
+   * box fits it. It is found by measuring where the slide is edited, after
+   * every change, and kept here, so that everything else draws the same
+   * without measuring. The template's own size when absent.
+   */
+  fittedSize: z.number().positive().optional(),
   /**
    * For a diagram (bars, line): its series. The rows of the form (`items`)
    * are the names along the axis of a bar diagram (`text`), or the points

@@ -3,6 +3,7 @@ import { newId, newScene, plainText, richText } from '../../shared/format/factor
 import type {
   Box,
   Element,
+  FigureElement,
   FigureTemplate,
   More,
   MoreBlock,
@@ -19,6 +20,7 @@ import type {
 import { stageFor, type Stage } from '../../shared/format/constants';
 import type { SlideFigure } from '../../shared/layout/fetch';
 import { letGoEnd } from '../../shared/layout/groups';
+import { arrangementOf, type Arrangement } from '../../shared/layout/lists';
 import { answerStep, answersAfterEntry, isQuiz } from '../../shared/layout/quiz';
 import {
   HIDE_SECONDS,
@@ -102,8 +104,9 @@ export function layoutScene(
 
 /** The figures that draw themselves from a form, as the lecturer knows them. */
 export const TEMPLATE_NAMES: Record<FigureTemplate, string> = {
+  list: 'Liste',
   process: 'Prosess',
-  layers: 'Lagvis oppbygging',
+  layers: 'Lag',
   comparison: 'Sammenligning',
   // Not "Tidslinje": that is the tab under the slide (the owner's choice, 26.11.2026).
   timeAxis: 'Tidsakse',
@@ -111,6 +114,23 @@ export const TEMPLATE_NAMES: Record<FigureTemplate, string> = {
   line: 'Linjediagram',
   network: 'Nettverk',
 };
+
+/** The six ways «Oppsett» offers a list, a process and layers, as the lecturer knows them. */
+export const ARRANGEMENT_NAMES: Record<Arrangement, string> = {
+  column: 'Liste',
+  row: 'Rad',
+  grid: 'Rutenett',
+  process: 'Prosess',
+  cycle: 'Syklus',
+  layers: 'Lag',
+};
+
+/** What a figure is called: a list by how its boxes stand, as it was chosen in «Figur». */
+export function figureName(figure: FigureElement): string {
+  return figure.template === 'list'
+    ? ARRANGEMENT_NAMES[arrangementOf(figure)]
+    : TEMPLATE_NAMES[figure.template];
+}
 
 /** What a figure on a slide is called where it is fetched into a "Lær mer" box. */
 export function slideFigureName(figure: SlideFigure): string {
@@ -121,6 +141,7 @@ export function slideFigureName(figure: SlideFigure): string {
 
 /** What one row of a figure's form is called: a box of a process, a layer, a column, an event. */
 export const ITEM_NAMES: Record<FigureTemplate, string> = {
+  list: 'boks',
   process: 'boks',
   layers: 'lag',
   comparison: 'kolonne',
@@ -172,7 +193,7 @@ export function describeElement(el: Element): string {
     case 'legend':
       return 'Forklaring til merkene';
     case 'figure':
-      return `Figur: ${TEMPLATE_NAMES[el.template]}`;
+      return `Figur: ${figureName(el)}`;
     case 'quiz': {
       const question = shorten(plainText(el.question));
       return question ? `Quiz: ${question}` : 'Quiz';

@@ -1,20 +1,17 @@
 // The main window: welcome screen, top bar, scene list, stage, side panel
 // and script panel.
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MenuCommand, RecentFile } from '../../shared/api';
 import { newId } from '../../shared/format/factory';
-import {
-  FIGURE_TEMPLATES,
-  type FigureTemplate,
-  type ShapeElement,
-  type TextRole,
-} from '../../shared/format/schema';
+import type { ShapeElement, TextRole } from '../../shared/format/schema';
 import { withGroups } from '../../shared/layout/groups';
-import { newFigure, newFigureSize } from '../../shared/layout/templates';
+import { isBoxForm } from '../../shared/layout/lists';
+import { newFigure, newFigureSize, partOf } from '../../shared/layout/templates';
 import { getTheme, roomWidth } from '../../shared/theme/theme';
 import { formatTime, sceneDuration } from '../../shared/render/clock';
 import { Timeline } from './Timeline';
 import { AudioPanel } from './AudioPanel';
+import { FigureGallery, type FigureChoice } from './FigureGallery';
 import { Icon } from './Icon';
 import { ImportReportDialog, LookDialog, PdfImportDialog, SettingsDialog } from './Dialogs';
 import { Inspector } from './Inspector';
@@ -49,7 +46,6 @@ import {
 import {
   GEOMETRY_NAMES,
   ROLE_NAMES,
-  TEMPLATE_NAMES,
   addAnswerStep,
   addCopies,
   cloneElements,
@@ -272,6 +268,7 @@ function InsertBar() {
   const scene = useStore(currentScene);
   const showGrid = useStore((s) => s.showGrid);
   const [menu, setMenu] = useState<'text' | 'shape' | 'figure' | 'video' | null>(null);
+  const figureButton = useRef<HTMLButtonElement>(null);
   if (!scene) return null;
   const theme = getTheme(project);
   const add = (make: () => ReturnType<typeof newTextElement>, edit: boolean): void => {
@@ -284,16 +281,28 @@ function InsertBar() {
     if (edit) state.setEditing({ elementId: element.id });
     setMenu(null);
   };
-  /** A figure that draws itself from a form: put in with an empty form, and chosen as a whole. */
-  const addFigure = (template: FigureTemplate): void => {
-    const size = newFigureSize(template, roomWidth(theme));
-    const figure = newFigure(template, placeNew(scene, theme, size.w, size.h), () => newId('e'));
+  /**
+   * A figure that draws itself from a form: put in with an empty form, and
+   * chosen as a whole. In a list, a process and layers the writing begins in
+   * the first box at once, as one would write the first line of a list.
+   */
+  const addFigure = ({ template, arrangement }: FigureChoice): void => {
+    const size = newFigureSize(template, roomWidth(theme), arrangement);
+    const figure = newFigure(
+      template,
+      placeNew(scene, theme, size.w, size.h),
+      () => newId('e'),
+      arrangement,
+    );
     const state = useStore.getState();
     state.updateScene((s) => {
       s.elements.push(figure);
     });
     const after = currentScene(useStore.getState());
     if (after) state.select(withGroups(after, [figure.id]));
+    const first = figure.items[0];
+    const box = after && first && isBoxForm(figure) && partOf(after, figure.id, `box:${first.id}`);
+    if (box) state.setEditing({ elementId: box.id });
     setMenu(null);
   };
   /** A quiz: empty, with the step that shows its answer last on the slide, and its form open. */
@@ -371,9 +380,11 @@ function InsertBar() {
       </div>
       <div className="menu-anchor">
         <button
+          ref={figureButton}
           type="button"
           className="with-icon"
           aria-expanded={menu === 'figure'}
+          aria-haspopup="menu"
           onClick={toggle('figure')}
           title="En figur som tegner seg selv fra et skjema du fyller ut"
         >
@@ -381,18 +392,11 @@ function InsertBar() {
           Figur
         </button>
         {menu === 'figure' && (
-          <div className="menu" role="menu">
-            {FIGURE_TEMPLATES.map((template) => (
-              <button
-                key={template}
-                type="button"
-                role="menuitem"
-                onClick={() => addFigure(template)}
-              >
-                {TEMPLATE_NAMES[template]}
-              </button>
-            ))}
-          </div>
+          <FigureGallery
+            anchor={figureButton.current}
+            onChoose={addFigure}
+            onClose={() => setMenu(null)}
+          />
         )}
       </div>
       <button

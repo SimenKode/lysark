@@ -466,7 +466,11 @@ function renderShape(ctx: RenderContext, surface: Surface, el: ShapeElement): No
   }
   wrap.appendChild(root);
 
-  if (el.content) {
+  // An empty box that says what it is for (a box of a list) says it where the slide
+  // is edited, quietly. A student is shown nothing, and nothing is read.
+  const hinted = !!el.hint?.trim() && (!el.content || isBlank(el.content));
+  if (hinted && !ctx.placeholders) return wrap;
+  if (el.content || hinted) {
     const background: PaletteColor = el.fill ?? surface;
     const size = el.fontSize ?? theme.roles.body.size;
     const content = doc.createElement('div');
@@ -500,7 +504,14 @@ function renderShape(ctx: RenderContext, surface: Surface, el: ShapeElement): No
     content.style.lineHeight = String(el.lineHeight ?? theme.roles.body.lineHeight);
     content.style.color = theme.colors.text[defaultTextColor(theme, background, 'body', size)];
     setMarkVars(theme, content, background);
-    richTextInto(ctx, content, el.content, el.levelScale, el.spaceBefore, el.indent);
+    if (hinted) {
+      const hint = doc.createElement('p');
+      hint.className = 'ls-p ls-hint';
+      hint.textContent = el.hint!.trim();
+      content.appendChild(hint);
+    } else {
+      richTextInto(ctx, content, el.content!, el.levelScale, el.spaceBefore, el.indent);
+    }
     wrap.appendChild(content);
   }
   return wrap;

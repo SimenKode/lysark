@@ -114,7 +114,7 @@ const whySeen = (root: Element): boolean =>
 
 describe('the quiz in the format', () => {
   it('is in the format from 24, and an older file is taken in as it is', () => {
-    expect(FORMAT_VERSION).toBe(25);
+    expect(FORMAT_VERSION).toBe(26);
     const scene = slide(quiz(3, [2]), trueFalse(false));
     scene.elements[1]!.id = 'quiz2';
     addAnswerStep(scene, 'quiz');

@@ -482,7 +482,7 @@ instead of choosing silently.
   shapes and lines, and never lays out anew where a node stands or how a
   connection runs. Only "Ordne nodene" does that. A row is a "node" or a
   "kobling".
-- A figure with a form (process, layers, comparison, time axis, bar
+- A figure with a form (list, process, layers, comparison, time axis, bar
   diagram, line diagram) is drawn by its form, not by hand (the owner's choice, 25.11.2026: "skjemaet
   styrer"). The figure element (`type: 'figure'`) holds the form and a
   frame and shows nothing; what is seen are ordinary shapes (and, for the
@@ -501,6 +501,24 @@ instead of choosing silently.
   is a "boks", a "lag", a "kolonne" or a "hendelse". The template for
   events in order is called "Tidsakse" (the owner's choice, 26.11.2026):
   "Tidslinje" is the tab under the slide.
+- A list works as SmartArt does (21.12.2026): the figure «Liste»
+  stands as «Liste», «Rad», «Rutenett» or «Syklus»
+  (`FigureElement.arrangement`), and «Oppsett» moves a figure between
+  those, «Prosess» and «Lag» without losing a box, its id or its text.
+  Where the boxes stand is worked out in `src/shared/layout/lists.ts`, all
+  of the same size. Every box of a list, a process and layers has a heading
+  and text under it (`text`, `detail`). All boxes of a figure have one size
+  of text, the largest that fits, measured where the slide is edited, in
+  fixed steps, and stored (`fittedSize`, `src/renderer/src/figureFit.ts`),
+  so the player, the video and paper never measure; a size the lecturer
+  sets wins. The lecturer writes straight in the boxes: Enter splits a box,
+  Backspace and Delete join two, Tab goes on, and each box made or taken
+  away is one step of «Angre». An empty box says «Tekst» where the slide is
+  edited only, through `RenderContext.placeholders`, like the hint of a
+  text box. «Gjør om til liste» makes loose boxes the parts of a list and
+  keeps their ids; lines between them go, from the steps too. The figures
+  are chosen in a gallery of drawings («Figur»). In the interface the words
+  are «Oppsett» and «boks», never "node" or "element".
 - A diagram is such a figure whose form is a table of numbers (the
   owner's choices, 26.11.2026: a small table in the properties that takes
   what is pasted from a spreadsheet; standing bars and lines; a line

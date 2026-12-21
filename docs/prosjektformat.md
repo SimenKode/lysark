@@ -4,7 +4,7 @@ Ett format leses av redigeringsprogrammet, HTML-spilleren og
 videoeksporten. Den bindende beskrivelsen er koden i
 `src/shared/format/schema.ts`, som også kontrollerer hver prosjektfil når
 den åpnes og lagres. Denne fila forklarer tankegangen. Formatet har
-versjonsnummer (nå 25), og eldre prosjekter løftes automatisk når de
+versjonsnummer (nå 26), og eldre prosjekter løftes automatisk når de
 åpnes (`src/shared/format/migrate.ts`).
 
 ## Tre prinsipper
@@ -67,6 +67,47 @@ En video som er en lenke til en videoside, tegnes som et kort med
 stillbildet sitt (`poster`) når det finnes.
 Figurer med skjema kom i format 11; diagrammer er ikke i formatet ennå.
 Lyd kom i format 4.
+
+## Format 26: lister, og overskrift og tekst i hver boks
+
+```ts
+type FigureElement = ElementBase & {
+  template: 'list' | 'process' | 'layers' | /* ... som før */;
+  arrangement?: 'column' | 'row' | 'grid' | 'cycle';  // bare liste; uten: under hverandre
+  fittedSize?: number;      // skriftstørrelsen boksene er tilpasset, når foreleseren ikke har valgt
+  // ... som før
+};
+type ShapeElement = ElementBase & {
+  // ... som før
+  hint?: string;            // hjelpetekst i en tom boks, vises bare i Lysark
+};
+```
+
+- Figuren «Liste» har fire oppsett: «Liste» (under hverandre), «Rad»,
+  «Rutenett» og «Syklus». I «Oppsett» står også «Prosess» og «Lag», og en
+  figur flyttes mellom de seks uten at en boks eller tekst går tapt; det er
+  figurens `template` og `arrangement` som endres. Hvor boksene står, regnes
+  ut i `src/shared/layout/lists.ts`: like store, med like mellomrom, inne i
+  rammen. Et rutenett har to kolonner for to og fire bokser og ellers opptil
+  tre, med en ufullstendig siste rad i midten. I en syklus står boksene rundt
+  en ellipse, den første øverst, med en pil fra hver boks til den neste og
+  fra den siste tilbake til den første.
+- I hver boks i en liste, en prosess og lag er `text` overskriften og
+  `detail` teksten under. Med tekst under er overskriften halvfet og teksten
+  litt mindre. En boks som er skrevet på flere linjer før format 26, leses
+  med den første linja som overskrift; ingenting skrives om ved løftingen.
+- Alle boksene i en figur har samme skriftstørrelse: den største, ikke over
+  malens egen (36 for en liste, 30 for en prosess og lag), der teksten i
+  hver boks får plass uten at et ord deles. Den måles der lysarket
+  redigeres, i faste steg, og lagres i `fittedSize`, så HTML-fila, videoen
+  og papiret tegner nøyaktig det samme uten å måle. Uten `fittedSize` brukes
+  malens egen. En størrelse foreleseren velger (`fontSize`), går foran.
+- En tom boks i en liste har `hint` («Tekst»), som vises dempet der
+  lysarket redigeres og ellers ikke, på samme måte som hjelpeteksten i en
+  tekstboks i format 25.
+- «Gjør om til liste» gjør løse bokser om til en liste: boksene blir
+  figurens deler og beholder sin id, så stegene og «Lær mer» står som før.
+  Streker og piler mellom dem tas bort, også fra stegene.
 
 ## Format 25: oppsett og maler, og kapittelsider som følger kapitlene
 

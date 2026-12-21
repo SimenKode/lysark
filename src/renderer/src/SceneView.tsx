@@ -32,6 +32,37 @@ export function renderContext(project: Project, logo: LogoStatus): RenderContext
   };
 }
 
+/** What of the text being written in follows the element while it is written in. */
+const WRITING_STYLE = [
+  'fontSize',
+  'fontFamily',
+  'fontWeight',
+  'lineHeight',
+  'color',
+  'textAlign',
+  'justifyContent',
+] as const;
+
+/**
+ * The element being written in is drawn anew while the writing goes on (a
+ * box of a list that is laid out anew when another box is made, and whose
+ * text is fitted anew): the text being written stays where it is, with its
+ * cursor, and what is around it is the new drawing.
+ */
+function keepWriting(old: HTMLElement, fresh: HTMLElement): void {
+  old.style.cssText = fresh.style.cssText;
+  const drawing = (node: HTMLElement): SVGElement | null =>
+    node.querySelector<SVGElement>(':scope > .ls-shape > svg');
+  const before = drawing(old);
+  const after = drawing(fresh);
+  if (before && after) before.replaceWith(after);
+  const text = (node: HTMLElement): HTMLElement | null =>
+    node.querySelector<HTMLElement>('.ls-shape-content, .ls-text');
+  const mount = text(old);
+  const now = text(fresh);
+  if (mount && now) for (const key of WRITING_STYLE) mount.style[key] = now.style[key];
+}
+
 /** True when the old node still shows the element correctly (only the box may differ). */
 function canReuse(before: Element, after: Element): boolean {
   // A mark shows its number and follows its picture's choice of marks, and a
@@ -142,7 +173,11 @@ export const SceneView = memo(function SceneView({
       const stands = standing(project, scene, index);
       const editingNow = element.id === editingId || element.id === before?.editingId;
       const same = old?.stands === stands && before?.key === key;
-      if (old && same && !editingNow && canReuse(old.element, element)) {
+      if (old && same && editingId === element.id && before?.editingId === editingId) {
+        keepWriting(old.node, fresh);
+        fresh.replaceWith(old.node);
+        nodes.set(element.id, { element, node: old.node, stands });
+      } else if (old && same && !editingNow && canReuse(old.element, element)) {
         old.node.style.cssText = fresh.style.cssText;
         fresh.replaceWith(old.node);
         nodes.set(element.id, { element, node: old.node, stands });

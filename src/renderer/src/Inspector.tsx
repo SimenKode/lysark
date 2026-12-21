@@ -79,6 +79,15 @@ import {
   stepPerItem,
   wholeFigure,
 } from '../../shared/layout/templates';
+import {
+  ARRANGEMENTS,
+  arrangementOf,
+  isBoxForm,
+  listable,
+  offersList,
+  setArrangement,
+  type Arrangement,
+} from '../../shared/layout/lists';
 import { setSilentSeconds } from '../../shared/audio/edit';
 import {
   SILENT_SECONDS,
@@ -110,13 +119,20 @@ import { CreditFields } from './MediaDialog';
 import { QuizFields } from './QuizForm';
 import { SecondsInput } from './SecondsInput';
 import { Field, NumberField, Segmented, useElementUpdate } from './fields';
-import { addAsset, fetchYouTubeStill, fillSlot, megabytes, replaceImage } from './actions';
 import {
+  addAsset,
+  fetchYouTubeStill,
+  fillSlot,
+  makeListOfChosen,
+  megabytes,
+  replaceImage,
+} from './actions';
+import {
+  ARRANGEMENT_NAMES,
   GEOMETRY_NAMES,
   ITEM_NAMES,
   KIND_NAMES,
   ROLE_NAMES,
-  TEMPLATE_NAMES,
   addCopies,
   addKindStep,
   addStep,
@@ -126,6 +142,7 @@ import {
   deleteElements,
   newStep,
   describeElement,
+  figureName,
   describeMore,
   fitsInStep,
   playClosingAnimation,
@@ -848,6 +865,12 @@ function useFigureChange(
 ): (recipe: (f: FigureElement) => void, coalesce?: string) => void {
   const updateScene = useStore((s) => s.updateScene);
   return (recipe, coalesce) => {
+    // What is written in a box on the slide is taken into the form first, so the two do not differ.
+    const before = useStore.getState();
+    const writing =
+      before.editing &&
+      currentScene(before)?.elements.find((e) => e.id === before.editing!.elementId);
+    if (writing?.of?.figure === figure.id) before.setEditing(null);
     updateScene(
       (s) => {
         const f = s.elements.find((e) => e.id === figure.id);
@@ -1486,6 +1509,44 @@ function NetworkFields({ figure }: { figure: FigureElement }) {
   );
 }
 
+/** The drawing of each of the six ways a list, a process and layers can stand. */
+const ARRANGEMENT_ICONS: Record<Arrangement, IconName> = {
+  column: 'figList',
+  row: 'figRow',
+  grid: 'figGrid',
+  process: 'figProcess',
+  cycle: 'figCycle',
+  layers: 'figLayers',
+};
+
+/** «Oppsett»: how the boxes stand. Every box and its text stays when it is changed. */
+function ArrangementChoice({
+  value,
+  onChange,
+}: {
+  value: Arrangement;
+  onChange: (value: Arrangement) => void;
+}) {
+  return (
+    <fieldset className="arrangement-choice">
+      <legend>Oppsett</legend>
+      <div className="arrangement-row">
+        {ARRANGEMENTS.map((one) => (
+          <button
+            key={one}
+            type="button"
+            aria-pressed={value === one}
+            onClick={() => onChange(one)}
+          >
+            <Icon name={ARRANGEMENT_ICONS[one]} />
+            <span>{ARRANGEMENT_NAMES[one]}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function FigureFields({ figure }: { figure: FigureElement }) {
   const updateScene = useStore((s) => s.updateScene);
   const stage = useStage();
@@ -1494,26 +1555,35 @@ function FigureFields({ figure }: { figure: FigureElement }) {
   const name = ITEM_NAMES[figure.template];
   const comparison = figure.template === 'comparison';
   const axis = figure.template === 'timeAxis';
-  /** What the first field of a row is, and the second where the template has two. */
+  const boxes = isBoxForm(figure);
+  const arrangement = boxes ? arrangementOf(figure) : undefined;
+  /** What the first field of a row is, and the second. A box has a heading and text under it. */
   const first = comparison
     ? { label: 'Overskrift i', hint: 'Overskrift' }
     : axis
       ? { label: 'Tidspunkt for', hint: 'Tidspunkt' }
-      : { label: 'Tekst i', hint: 'Tekst' };
+      : { label: 'Overskrift i', hint: 'Overskrift' };
   const second = comparison
     ? { label: 'Punkter i', hint: 'Punkter, ett på hver linje', rows: 3 }
     : axis
       ? { label: 'Tekst til', hint: 'Tekst', rows: 2 }
-      : undefined;
+      : { label: 'Tekst under overskriften i', hint: 'Tekst under overskriften', rows: 2 };
   const release = (): void => releaseToFree(figure);
   if (isChart(figure)) return <ChartFields figure={figure} />;
   if (figure.template === 'network') return <NetworkFields figure={figure} />;
   return (
     <div className="group">
       <p className="hint">
-        Figuren tegner seg selv fra det du skriver her. Dra i rammen rundt den for å flytte den
-        eller endre størrelsen.
+        {boxes
+          ? 'Skriv her eller rett i boksene. Enter gir en ny boks. Dra i rammen for å flytte figuren eller endre størrelsen.'
+          : 'Figuren tegner seg selv fra det du skriver her. Dra i rammen rundt den for å flytte den eller endre størrelsen.'}
       </p>
+      {arrangement && (
+        <ArrangementChoice
+          value={arrangement}
+          onChange={(to) => change((f) => setArrangement(f, to))}
+        />
+      )}
       <ol className="figure-form">
         {figure.items.map((item, index) => (
           <li key={item.id}>
@@ -1603,7 +1673,7 @@ function FigureFields({ figure }: { figure: FigureElement }) {
           <button
             type="button"
             title={
-              figure.template === 'process'
+              arrangement === 'process' || arrangement === 'cycle'
                 ? 'Boksene kommer inn én etter én, hver sammen med pila som leder til den.'
                 : axis
                   ? 'Hendelsene kommer inn én etter én. Selve aksen står der fra start.'
@@ -1650,6 +1720,25 @@ function FigureFields({ figure }: { figure: FigureElement }) {
           }, 'figure-size')
         }
       />
+      {boxes && (
+        <label
+          className="check"
+          title="Skriften blir så stor den kan, uten at noe går utenfor boksene. Alle boksene får samme størrelse."
+        >
+          <input
+            type="checkbox"
+            checked={figure.fontSize === undefined}
+            onChange={(e) => {
+              const automatic = e.target.checked;
+              change((f) => {
+                if (automatic) delete f.fontSize;
+                else f.fontSize = figureFontSize(f);
+              });
+            }}
+          />
+          Automatisk skriftstørrelse
+        </label>
+      )}
       <div className="button-row">
         <button type="button" onClick={release}>
           Gjør om til fri figur
@@ -1658,6 +1747,37 @@ function FigureFields({ figure }: { figure: FigureElement }) {
       <p className="hint">
         En fri figur kan du flytte og endre del for del. Skjemaet blir da borte for godt.
       </p>
+    </div>
+  );
+}
+
+/** For chosen boxes: «Gjør om til liste», or, when they cannot be one, why. */
+function ListFields({ scene, ids }: { scene: Scene; ids: string[] }) {
+  if (!offersList(scene, ids)) return null;
+  const can = listable(scene, ids);
+  return (
+    <div className="group">
+      <h3>Liste</h3>
+      {can.ok && (
+        <p className="hint">
+          Boksene blir én figur med like store bokser og lik avstand, som du kan skrive rett i.
+        </p>
+      )}
+      <div className="button-row">
+        <button
+          type="button"
+          disabled={!can.ok}
+          aria-describedby={can.ok ? undefined : 'list-reason'}
+          onClick={makeListOfChosen}
+        >
+          Gjør om til liste
+        </button>
+        {!can.ok && (
+          <span id="list-reason" className="button-reason">
+            {can.reason}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -2173,8 +2293,8 @@ function ElementPanel({ scene }: { scene: Scene }) {
         <h3>{describeElement(part)}</h3>
         {!network ? (
           <p className="hint">
-            Dette er en del av en figur ({TEMPLATE_NAMES[figure.template].toLowerCase()}). Tekst,
-            farge og plass styres av skjemaet til figuren. «Lær mer» og steg er delens egne.
+            Dette er en del av en figur ({figureName(figure).toLowerCase()}). Tekst, farge og plass
+            styres av skjemaet til figuren. «Lær mer» og steg er delens egne.
           </p>
         ) : link ? (
           <p className="hint">
@@ -2228,6 +2348,7 @@ function ElementPanel({ scene }: { scene: Scene }) {
           </p>
         )}
         <GroupFields scene={scene} selected={selected} />
+        <ListFields scene={scene} ids={selected.map((el) => el.id)} />
         <div className="button-row">
           <button type="button" onClick={duplicate}>
             Lag kopi

@@ -397,10 +397,11 @@ textarea {
 .scene-tools button {
   padding: 4px 10px;
 }
-/* What is made new on a row of its own; the four small tools under it. */
+/* What is made new on a row of its own, or two when the names do not fit side by side; the four small tools under it. */
 .scene-tools-new {
   flex: 1 0 100%;
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .scene-tools-new > * {
@@ -809,7 +810,8 @@ textarea {
   min-height: 48px;
   background: var(--medium-beige);
 }
-.text-toolbar.is-idle {
+.text-toolbar.is-idle,
+.text-toolbar-note {
   color: var(--dim);
 }
 .tool {
@@ -875,6 +877,43 @@ textarea {
 /* The ring lies inside the menu item, so the rounded menu never cuts it. */
 .menu button:focus-visible {
   outline-offset: -3px;
+}
+/* The gallery «Figur» opens (FigureGallery.tsx): a drawing over each name, in groups. */
+.menu.figure-gallery {
+  display: grid;
+  gap: 10px 8px;
+  width: 430px;
+  padding: 10px 12px 12px;
+}
+.figure-gallery-group {
+  min-width: 0;
+}
+.figure-gallery-heading {
+  display: block;
+  margin: 0 4px 4px;
+  font-weight: 700;
+  color: var(--indigo);
+  font-size: 0.9em;
+}
+.figure-gallery-grid {
+  display: grid;
+  gap: 4px 8px;
+}
+.menu .figure-gallery-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.2;
+  font-size: 0.92em;
+}
+.figure-gallery-item .icon {
+  width: 46px;
+  height: 46px;
+  stroke-width: 1.4;
 }
 
 /* ---------- Stage ---------- */
@@ -996,6 +1035,18 @@ textarea {
 .scene-host .is-editing {
   outline: 3px dashed var(--oransje);
   outline-offset: 4px;
+}
+/* A box of a list, a process or layers is written in as it is drawn
+   (src/shared/layout/lists.ts): the heading bold when there is text under it,
+   and that text smaller, not moved in, a little apart. */
+.ls-box-editing .ProseMirror > .ls-p {
+  margin-left: 0 !important;
+}
+.ls-box-editing .ProseMirror > .ls-p:first-child:not(:only-child) {
+  font-weight: 700;
+}
+.ls-box-editing .ProseMirror > .ls-p + .ls-p {
+  margin-top: calc(0.2em / var(--ls-lvl1, 1));
 }
 .ProseMirror {
   outline: none;
@@ -1801,6 +1852,31 @@ legend {
 .segmented-row button {
   flex: 1;
   padding: 4px 8px;
+}
+/* «Oppsett» of a list, a process and layers: a drawing over each name. */
+.arrangement-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.arrangement-row button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px 4px;
+  line-height: 1.2;
+}
+.arrangement-row .icon {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.5;
+}
+/* Why a button cannot be pressed, beside it. */
+.button-reason {
+  align-self: center;
+  color: var(--dim);
+  font-size: 0.9em;
 }
 .media-item {
   padding: 8px 10px;

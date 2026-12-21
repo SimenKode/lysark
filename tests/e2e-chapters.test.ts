@@ -588,6 +588,8 @@ describe.skipIf(!built)('chapters and the order of the slides, end to end', () =
     expect(await shown()).toBe('A [1] B C 2-igjen [2] D E [3] F G');
     expect(await page.getByRole('button', { name: 'Angre' }).isEnabled()).toBe(false);
 
+    // The buttons over the list take two rows, so the list may have scrolled B out of sight.
+    await slide('B').scrollIntoViewIfNeeded();
     const box = (await slide('B').boundingBox())!;
     await page.mouse.move(box.x + 80, box.y + 40);
     await page.mouse.down();

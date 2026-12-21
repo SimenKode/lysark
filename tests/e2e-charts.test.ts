@@ -119,8 +119,12 @@ describe.skipIf(!built)('bar and line diagrams, end to end', () => {
   it('puts in a bar diagram without numbers, which follows its table as it is filled in', async () => {
     await page.locator('.insertbar').getByRole('button', { name: 'Figur' }).click();
     expect(await page.locator('.insertbar .menu').getByRole('menuitem').allTextContents()).toEqual([
+      'Liste',
+      'Rad',
+      'Rutenett',
       'Prosess',
-      'Lagvis oppbygging',
+      'Syklus',
+      'Lag',
       'Sammenligning',
       'Tidsakse',
       'Søylediagram',

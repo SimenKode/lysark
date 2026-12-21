@@ -5,8 +5,12 @@
 // only from the format.
 import type { Box, Element, FigureElement } from '../format/schema';
 
-/** Parts that show one row of the form. An arrow leads to the row it names. A node is a row of a network. */
-const ROW_KINDS = ['box', 'head', 'body', 'arrow', 'dot', 'label', 'node'] as const;
+/**
+ * Parts that show one row of the form. An arrow leads to the row it names;
+ * in a cycle, the arrow back to the first box leaves the last box, which it
+ * names (`back`). A node is a row of a network.
+ */
+const ROW_KINDS = ['box', 'head', 'body', 'arrow', 'back', 'dot', 'label', 'node'] as const;
 /** Parts that show one series of a diagram: its curve, and its colour and name in the legend. */
 const SERIES_KINDS = ['curve', 'key', 'name'] as const;
 type PartKind = (typeof ROW_KINDS)[number] | (typeof SERIES_KINDS)[number] | 'bar' | 'link';
@@ -108,7 +112,9 @@ export function connectionList(
   figure: FigureElement,
   say: (from: string, to: string, arrow: boolean) => string,
 ): string[] {
-  const text = new Map(figure.items.map((item) => [item.id, item.text.replace(/\s+/g, ' ').trim()]));
+  const text = new Map(
+    figure.items.map((item) => [item.id, item.text.replace(/\s+/g, ' ').trim()]),
+  );
   return (figure.links ?? []).flatMap((link) => {
     const from = text.get(link.from);
     const to = text.get(link.to);

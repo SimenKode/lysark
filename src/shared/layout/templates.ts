@@ -1,6 +1,7 @@
-// Figures that draw themselves from a form: a process, layers, a comparison,
-// a time axis, bar and line diagrams (whose parts are worked out in
-// ./charts.ts), and a network (./network.ts). The figure element holds the form and a frame; what is seen
+// Figures that draw themselves from a form: a list (whose boxes stand as
+// ./lists.ts says), a process, layers, a comparison, a time axis, bar and
+// line diagrams (whose parts are worked out in ./charts.ts), and a network
+// (./network.ts). The figure element holds the form and a frame; what is seen
 // are ordinary shapes (and, on a time axis, ordinary text boxes), each an
 // element of its own (so it can come in at a step and have "Lær mer"
 // content) that carries `of`. One function makes, lays out and takes away
@@ -14,6 +15,7 @@ import type {
   Element,
   FigureElement,
   FigureTemplate,
+  ListArrangement,
   PaletteColor,
   RichText,
   Scene,
@@ -23,16 +25,27 @@ import type {
 } from '../format/schema';
 import { CHART_FONT_SIZE, chartParts, emptyRow, isChart, removeSeries } from './charts';
 import { edgePoint, fastenEnd, isLine, setLineEnds } from './groups';
+import {
+  boxLook,
+  boxText,
+  cycleArrows,
+  isBoxForm,
+  linesOf,
+  listBoxes,
+  setBoxLines,
+  type BoxLook,
+} from './lists';
 import { freePlace, linkPart, nodePart, nodeSize, removeNode, validLinks } from './network';
 import { partSource } from './rows';
-import { stepStands } from './steps';
+import { stepKind, stepStands } from './steps';
 
-export { partSource };
+export { partSource, boxText };
 
 type Templated = Pick<Scene, 'elements' | 'timeline'>;
 
 /** How many rows the form of a new figure starts with. They are empty. */
 const NEW_ITEMS: Record<FigureTemplate, number> = {
+  list: 3,
   process: 3,
   layers: 3,
   comparison: 2,
@@ -42,8 +55,9 @@ const NEW_ITEMS: Record<FigureTemplate, number> = {
   // A new network has no nodes and no connections.
   network: 0,
 };
-/** The size a new figure starts with, in stage pixels. */
+/** The size a new figure starts with, in stage pixels. A list's is that of a list below each other. */
 export const NEW_FIGURE_SIZE: Record<FigureTemplate, { w: number; h: number }> = {
+  list: { w: 1100, h: 520 },
   process: { w: 1500, h: 200 },
   layers: { w: 900, h: 480 },
   comparison: { w: 1500, h: 560 },
@@ -52,13 +66,25 @@ export const NEW_FIGURE_SIZE: Record<FigureTemplate, { w: number; h: number }> =
   line: { w: 1100, h: 620 },
   network: { w: 1200, h: 640 },
 };
+/** The size a new list starts with, by how its boxes stand. */
+export const NEW_LIST_SIZE: Record<ListArrangement, { w: number; h: number }> = {
+  column: NEW_FIGURE_SIZE.list,
+  row: { w: 1500, h: 280 },
+  grid: { w: 1300, h: 560 },
+  cycle: { w: 1000, h: 660 },
+};
 /**
  * The size a new figure starts with where `room` stage pixels of width are
  * free (between the margins): as `NEW_FIGURE_SIZE`, but never wider than
  * that, so a figure put on an upright slide fits it.
  */
-export function newFigureSize(template: FigureTemplate, room: number): { w: number; h: number } {
-  const size = NEW_FIGURE_SIZE[template];
+export function newFigureSize(
+  template: FigureTemplate,
+  room: number,
+  arrangement?: ListArrangement,
+): { w: number; h: number } {
+  const size =
+    template === 'list' && arrangement ? NEW_LIST_SIZE[arrangement] : NEW_FIGURE_SIZE[template];
   return { w: Math.round(Math.min(size.w, room)), h: size.h };
 }
 /** The one part of a time axis that belongs to no row: the line itself. */
@@ -67,6 +93,8 @@ const AXIS = 'axis:line';
 const AXIS_DOT = 26;
 const AXIS_WIDTH = 6;
 const FONT_SIZE = 30;
+/** A list's own size of text: its boxes are larger than those of a process. */
+const LIST_FONT_SIZE = 36;
 /** The colours of layers that lie on each other, when the lecturer has chosen none. */
 const LAYER_COLORS: PaletteColor[] = ['indigo', 'lilla', 'mediumLilla', 'lysLilla', 'lysIndigo'];
 const SMALLEST = 8;
@@ -104,8 +132,16 @@ export function wholeFigure(
   return all.length === chosen.length && all.every((id) => ids.includes(id)) ? figure : undefined;
 }
 
-/** A new figure with an empty form, to stand in the box given. */
-export function newFigure(template: FigureTemplate, box: Box, newId: () => string): FigureElement {
+/**
+ * A new figure with an empty form, to stand in the box given. A list starts
+ * with three empty boxes, and as a grid with four, so it is seen to be one.
+ */
+export function newFigure(
+  template: FigureTemplate,
+  box: Box,
+  newId: () => string,
+  arrangement?: ListArrangement,
+): FigureElement {
   const figure: FigureElement = {
     id: newId(),
     type: 'figure',
@@ -113,18 +149,42 @@ export function newFigure(template: FigureTemplate, box: Box, newId: () => strin
     items: [],
     box: { ...box, rotation: 0 },
   };
+  if (template === 'list' && arrangement && arrangement !== 'column') {
+    figure.arrangement = arrangement;
+  }
   // A diagram starts with one series without a name, and no numbers.
   if (isChart(figure)) figure.series = [{ id: newId(), name: '' }];
   if (template === 'network') figure.links = [];
-  figure.items = Array.from({ length: NEW_ITEMS[template] }, () =>
+  const rows = arrangement === 'grid' ? 4 : NEW_ITEMS[template];
+  figure.items = Array.from({ length: rows }, () =>
     isChart(figure) ? emptyRow(figure, newId()) : { id: newId(), text: '' },
   );
   return figure;
 }
 
-/** The size of the letters a figure has when the lecturer has chosen none. */
+/** The template's own size of letters: the largest a list, a process or layers is fitted to. */
+export function ownFontSize(figure: Pick<FigureElement, 'template'>): number {
+  if (figure.template === 'bars' || figure.template === 'line') return CHART_FONT_SIZE;
+  return figure.template === 'list' ? LIST_FONT_SIZE : FONT_SIZE;
+}
+
+/**
+ * The size of the letters a figure is drawn with: the lecturer's, or the
+ * size its boxes were fitted to (`fittedSize`), or the template's own.
+ */
 export function figureFontSize(figure: FigureElement): number {
-  return figure.fontSize ?? (isChart(figure) ? CHART_FONT_SIZE : FONT_SIZE);
+  return (
+    figure.fontSize ?? (isBoxForm(figure) ? figure.fittedSize : undefined) ?? ownFontSize(figure)
+  );
+}
+
+/** The part of a figure that is on the slide, by which part it is. */
+export function partOf(
+  scene: Pick<Scene, 'elements'>,
+  figureId: string,
+  part: string,
+): Element | undefined {
+  return scene.elements.find((el) => el.of?.figure === figureId && el.of.part === part);
 }
 
 // ---------- What a figure consists of ----------
@@ -142,6 +202,10 @@ type Look = Pick<
   | 'valign'
   | 'points'
   | 'dots'
+  | 'levelScale'
+  | 'indent'
+  | 'spaceBefore'
+  | 'hint'
 >;
 /** The same for a part that is text with nothing around it. */
 type Words = Pick<TextElement, 'content' | 'fontSize' | 'align' | 'valign'>;
@@ -201,10 +265,45 @@ function split(from: number, length: number, n: number, gap: number): Array<[num
 export function figureParts(figure: FigureElement): PartSpec[] {
   const { x, y, w, h } = figure.box;
   const n = figure.items.length;
-  const size = figure.fontSize ?? FONT_SIZE;
+  const size = figureFontSize(figure);
   const specs: PartSpec[] = [];
   if (n === 0) return specs;
   if (isChart(figure)) return chartParts(figure);
+  /** A box of a list, a process or layers: its heading and the text under it. */
+  const box = (look: BoxLook): Omit<Look, 'geometry'> => ({ ...look, fontSize: size });
+
+  if (figure.template === 'list') {
+    // Boxes of the same size, evenly spread; round a cycle with an arrow from each to the next.
+    const arrangement = figure.arrangement ?? 'column';
+    const places = listBoxes(figure.box, n, arrangement);
+    const arrows = arrangement === 'cycle' ? cycleArrows(figure.box, n) : [];
+    figure.items.forEach((item, i) => {
+      specs.push({
+        part: `box:${item.id}`,
+        look: { geometry: 'roundRect', fill: figure.color ?? 'lilla', ...box(boxLook(item)) },
+        box: places[i]!,
+      });
+      // The arrow from the box before leads to this one.
+      const into = arrows[i - 1];
+      if (into) {
+        specs.push({
+          part: `arrow:${item.id}`,
+          look: { geometry: 'arrow', points: into.points },
+          box: into.box,
+        });
+      }
+    });
+    // The arrow back to the first leaves the last box, and comes in with it.
+    const back = arrows[n - 1];
+    if (back && n > 1) {
+      specs.push({
+        part: `back:${figure.items[n - 1]!.id}`,
+        look: { geometry: 'arrow', points: back.points },
+        box: back.box,
+      });
+    }
+    return specs;
+  }
 
   if (figure.template === 'network') {
     // Each node a shape with its text, each connection a line or an arrow between two of them.
@@ -241,12 +340,7 @@ export function figureParts(figure: FigureElement): PartSpec[] {
       const [from, to] = places[i]!;
       specs.push({
         part: `box:${item.id}`,
-        look: {
-          geometry: 'roundRect',
-          fill: figure.color ?? 'lilla',
-          content: lines(item.text),
-          fontSize: size,
-        },
+        look: { geometry: 'roundRect', fill: figure.color ?? 'lilla', ...box(boxLook(item)) },
         box: down
           ? { x, y: from, w, h: to - from, rotation: 0 }
           : { x: from, y, w: to - from, h, rotation: 0 },
@@ -272,8 +366,7 @@ export function figureParts(figure: FigureElement): PartSpec[] {
         look: {
           geometry: 'rect',
           fill: figure.color ?? LAYER_COLORS[i % LAYER_COLORS.length]!,
-          content: lines(item.text),
-          fontSize: size,
+          ...box(boxLook(item)),
         },
         box: { x, y: from, w, h: to - from, rotation: 0 },
       });
@@ -387,6 +480,10 @@ const LOOK_KEYS = [
   'valign',
   'points',
   'dots',
+  'levelScale',
+  'indent',
+  'spaceBefore',
+  'hint',
 ] as const;
 
 const WORD_KEYS = ['content', 'fontSize', 'align', 'valign'] as const;
@@ -533,7 +630,9 @@ export function followTemplates(scene: Templated): boolean {
           );
           if (at.length === 2 && at.every((index) => index >= 0)) {
             const step = scene.timeline[Math.max(...at)]!;
-            const like = step.actions.find((action) => action.target === ends[at.indexOf(Math.max(...at))])!;
+            const like = step.actions.find(
+              (action) => action.target === ends[at.indexOf(Math.max(...at))],
+            )!;
             step.actions.push({ ...like, target: el.id });
           }
           continue;
@@ -648,7 +747,7 @@ export function forgetParts(scene: Pick<Scene, 'elements'>, ids: readonly string
     if (!ids.includes(el.id) || el.of === undefined || ids.includes(el.of.figure)) continue;
     const figure = figureOf(scene, el);
     const source = partSource(el.of.part);
-    if (!figure || !source || source.kind === 'arrow') continue;
+    if (!figure || !source || source.kind === 'arrow' || source.kind === 'back') continue;
     // In a network a connection deleted by itself takes its row of connections; a node takes its connections with it.
     if (source.kind === 'link') {
       figure.links = figure.links?.filter((link) => link.id !== source.link);
@@ -705,14 +804,47 @@ export function writePart(scene: Pick<Scene, 'elements'>, el: Element, content: 
     return true;
   }
   const item = figure?.items.find((row) => row.id === source?.item);
-  if (!item || !source || source.kind === 'arrow' || source.kind === 'dot' || source.kind === 'link') {
+  if (
+    !item ||
+    !source ||
+    ['arrow', 'back', 'dot', 'link'].includes(source.kind) ||
+    figure === undefined
+  ) {
     return false;
+  }
+  // A box of a list, a process or layers: the first line is its heading, the rest the text under it.
+  if (isBoxForm(figure) && source.kind === 'box') {
+    setBoxLines(item, linesOf(content));
+    return true;
   }
   if (source.kind === 'body') {
     if (text) item.detail = text;
     else delete item.detail;
   } else item.text = text;
   return true;
+}
+
+/**
+ * A box made from another while it is written in comes in at the step where
+ * that one comes in: the box, and the arrow that leads to it or back from
+ * it. When that one comes in with the figure, so does the new one.
+ */
+export function comeInWith(scene: Templated, figureId: string, from: string, made: string): void {
+  const source = partOf(scene, figureId, `box:${from}`);
+  const step =
+    source &&
+    scene.timeline.find(
+      (one) =>
+        stepKind(one) === 'show' && one.actions.some((action) => action.target === source.id),
+    );
+  if (!source || !step) return;
+  const like = step.actions.find((action) => action.target === source.id)!;
+  for (const el of partsOf(scene, figureId)) {
+    if (partSource(el.of!.part)?.item !== made) continue;
+    if (scene.timeline.some((one) => one.actions.some((action) => action.target === el.id)))
+      continue;
+    step.actions.push({ ...like, target: el.id });
+  }
 }
 
 /**
@@ -777,7 +909,8 @@ export function stepPerItem(
     const steps: string[][] = figure.items.map(() => []);
     for (const el of parts) {
       const source = partSource(el.of!.part);
-      if (source?.kind === 'node' && turn.has(source.item!)) steps[turn.get(source.item!)!]!.unshift(el.id);
+      if (source?.kind === 'node' && turn.has(source.item!))
+        steps[turn.get(source.item!)!]!.unshift(el.id);
       if (source?.kind !== 'link') continue;
       const link = figure.links?.find((one) => one.id === source.link);
       if (!link || !turn.has(link.from) || !turn.has(link.to)) continue;

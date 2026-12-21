@@ -4,7 +4,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { EditorState } from 'prosemirror-state';
 import { isEmptyRichText, plainText, richText } from '../../shared/format/factory';
-import type { Box, Element, RichText, ShapeElement } from '../../shared/format/schema';
+import type {
+  Box,
+  Element,
+  FigureElement,
+  RichText,
+  ShapeElement,
+} from '../../shared/format/schema';
 import {
   SIDES,
   addPathPoint,
@@ -23,12 +29,34 @@ import {
   snapPathPoint,
   ungroupElements,
   unionBox,
+  withGroups,
   type PathSnap,
 } from '../../shared/layout/groups';
 import { renameFromBox } from '../../shared/layout/chapters';
 import { markStyle, pictureOf } from '../../shared/layout/marks';
 import { takeLinkEnds } from '../../shared/layout/network';
-import { wholeFigure, writePart } from '../../shared/layout/templates';
+import {
+  boxText,
+  comeInWith,
+  figureOf,
+  followTemplates,
+  partOf,
+  wholeFigure,
+  writePart,
+} from '../../shared/layout/templates';
+import {
+  DETAIL_SCALE,
+  goToBox,
+  isBoxForm,
+  joinWithNext,
+  joinWithPrevious,
+  linesOf,
+  listable,
+  offersList,
+  splitBox,
+  type WriteOn,
+} from '../../shared/layout/lists';
+import { partSource } from '../../shared/layout/rows';
 import { refitQuiz } from '../../shared/render/quiz';
 import { columnEdges, getTheme } from '../../shared/theme/theme';
 import { ContextMenu, type MenuEntry } from './ContextMenu';
@@ -37,7 +65,7 @@ import { StageCamera } from './StageCamera';
 import { ZoomFrame } from './ZoomFrame';
 import { newId } from '../../shared/format/factory';
 import { NUMBER_FOLLOWS, addCopies, cloneElements, deleteElements, stepOf } from './ops';
-import { createTextEditor, type TextEditor } from './richtext/editor';
+import { createTextEditor, type BoxKeys, type TextEditor } from './richtext/editor';
 import { TextToolbar } from './TextToolbar';
 import {
   EDGES,
@@ -51,7 +79,7 @@ import {
   type Targets,
 } from './snapping';
 import { currentScene, useStore } from './store';
-import { fillSlot } from './actions';
+import { fillSlot, makeListOfChosen } from './actions';
 
 type Point = { x: number; y: number };
 /**
@@ -228,6 +256,12 @@ export function Stage() {
   // ---------- In-place text editing ----------
   const editingKey = editing ? `${editing.elementId}|${editing.cell ?? ''}` : '';
   const sceneId = scene?.id;
+  /**
+   * The writing has gone on in another box of the same figure, and what was
+   * written in this one is in the form already: it is not written again when
+   * its editor goes.
+   */
+  const handedOn = useRef(false);
   useLayoutEffect(() => {
     const state = useStore.getState();
     const current = currentScene(state);
@@ -240,6 +274,8 @@ export function Stage() {
     let mount: HTMLElement | null = null;
     let content: RichText | undefined;
     let allowBold = true;
+    /** A box of a list, a process or layers: its own keys, and its text as the form has it. */
+    let box: { figure: string; item: string } | undefined;
     if (element.type === 'text') {
       mount = host.querySelector('.ls-text');
       content = element.content;
@@ -247,6 +283,13 @@ export function Stage() {
     } else if (element.type === 'shape') {
       mount = host.querySelector('.ls-shape-content');
       content = element.content;
+      const figure = figureOf(current, element);
+      const source = element.of ? partSource(element.of.part) : undefined;
+      const item = figure?.items.find((one) => one.id === source?.item);
+      if (figure && item && isBoxForm(figure) && source?.kind === 'box') {
+        box = { figure: figure.id, item: item.id };
+        content = boxText(item);
+      }
     } else if (element.type === 'table' && target.cell) {
       mount = host.querySelector(`[data-cell="${target.cell}"]`);
       const [r, c] = target.cell.split(':').map(Number);
@@ -260,9 +303,12 @@ export function Stage() {
     const original = content;
     mount.replaceChildren();
     mount.classList.add('is-editing');
+    // A box is written in as it is drawn: the heading bold over smaller text, which is not moved in.
+    if (box) mount.classList.add('ls-box-editing');
     // List levels get the same sizes while editing as when the scene is drawn.
-    const levels =
-      (element.type === 'text' || element.type === 'shape') && element.levelScale
+    const levels = box
+      ? [1, DETAIL_SCALE, DETAIL_SCALE, DETAIL_SCALE, DETAIL_SCALE]
+      : (element.type === 'text' || element.type === 'shape') && element.levelScale
         ? element.levelScale
         : theme.levelScale;
     levels.forEach((factor, level) => mount.style.setProperty(`--ls-lvl${level}`, String(factor)));
@@ -272,8 +318,12 @@ export function Stage() {
       allowBold,
       onState: setEditorState,
       onEscape: () => useStore.getState().setEditing(null),
+      box: box && boxKeys(box.figure, box.item),
+      // What is written in a part of a figure with a form goes into the form, as plain lines.
+      plain: !!element.of && !!figureOf(current, element),
     });
     editor.current = instance;
+    if (target.caret !== undefined) instance.setCaret(target.caret);
     instance.view.focus();
 
     return () => {
@@ -281,6 +331,10 @@ export function Stage() {
       instance.destroy();
       editor.current = null;
       setEditorState(null);
+      if (handedOn.current) {
+        handedOn.current = false;
+        return;
+      }
       const changed = JSON.stringify(next) !== JSON.stringify(original);
       const empty = isEmptyRichText(next);
       useStore.getState().update((draft) => {
@@ -317,6 +371,69 @@ export function Stage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingKey, sceneId]);
+
+  // The slide is drawn anew round the text being written in (another box of
+  // its list was made, its text was fitted): the text keeps its cursor, but
+  // was out of the page for a moment and lost the keyboard. It gets it back,
+  // unless the lecturer has gone on to something else.
+  useLayoutEffect(() => {
+    const instance = editor.current;
+    const active = document.activeElement;
+    if (instance && (active === null || active === document.body)) instance.view.focus();
+  }, [scene]);
+
+  /**
+   * The keys of a box of a list, a process or layers being written in: Enter
+   * makes a new box, Backspace at the start and Delete at the end join two,
+   * and Tab goes on to the next box (and makes one after the last). Each is
+   * one change, and the writing goes on in the box it says, with the cursor
+   * where it says. A box made this way comes in where the one it came from does.
+   */
+  function boxKeys(figureId: string, itemId: string): BoxKeys {
+    const write = (how: (figure: FigureElement) => WriteOn | undefined): boolean => {
+      const state = useStore.getState();
+      // The whole figure stays chosen when it was, so its form stays in the panel.
+      const whole = wholeFigure(currentScene(state)!, state.selection)?.id === figureId;
+      let on: WriteOn | undefined;
+      handedOn.current = true;
+      state.updateScene((s) => {
+        const figure = s.elements.find((e) => e.id === figureId);
+        if (figure?.type !== 'figure') return;
+        on = how(figure);
+        if (on?.made) {
+          followTemplates(s);
+          comeInWith(s, figureId, itemId, on.item);
+        }
+      });
+      const after = currentScene(useStore.getState());
+      const el = on && after ? partOf(after, figureId, `box:${on.item}`) : undefined;
+      if (!el) {
+        handedOn.current = false;
+        return false;
+      }
+      if (el.id === state.editing?.elementId) {
+        // The writing goes on in the same box (another came into it): it shows what it holds now.
+        handedOn.current = false;
+        const figure = after!.elements.find((e) => e.id === figureId);
+        const item =
+          figure?.type === 'figure' ? figure.items.find((i) => i.id === on!.item) : undefined;
+        if (item) editor.current?.setContent(boxText(item));
+        editor.current?.setCaret(on!.caret);
+        return true;
+      }
+      state.select(whole ? withGroups(after!, [figureId]) : [el.id]);
+      state.setEditing({ elementId: el.id, caret: on!.caret });
+      return true;
+    };
+    const id = (): string => newId('e');
+    return {
+      split: (before, after) =>
+        write((f) => splitBox(f, itemId, linesOf(before), linesOf(after), id)),
+      joinBack: (content) => write((f) => joinWithPrevious(f, itemId, linesOf(content))),
+      joinNext: (content) => write((f) => joinWithNext(f, itemId, linesOf(content))),
+      go: (content, back) => write((f) => goToBox(f, itemId, linesOf(content), back, id)),
+    };
+  }
 
   // ---------- Pointer ----------
   const boxOf = (el: Element): Box => transient?.get(el.id) ?? el.box;
@@ -825,6 +942,16 @@ export function Stage() {
         run: () => state.updateScene((sc) => ungroupElements(sc, state.selection)),
       });
     }
+    if (offersList(scene, state.selection)) {
+      // What cannot be made into a list says why.
+      const can = listable(scene, state.selection);
+      entries.push({
+        label: 'Gjør om til liste',
+        disabled: !can.ok,
+        note: can.ok ? undefined : can.reason,
+        run: makeListOfChosen,
+      });
+    }
     entries.push({
       label: 'Slett',
       run: () => state.updateScene((sc) => deleteElements(sc, state.selection)),
@@ -882,7 +1009,8 @@ export function Stage() {
     } else if (el.type === 'slot') {
       void fillSlot(el.id);
     } else if (el.type === 'shape' && !isLine(el) && el.geometry !== 'curve') {
-      if (!el.content) {
+      // An empty box that says what it is for has room for the writing already.
+      if (!el.content && !el.hint) {
         state.updateScene((s) => {
           const target = s.elements.find((e) => e.id === el.id);
           if (target?.type === 'shape') target.content = richText();
@@ -1002,6 +1130,14 @@ export function Stage() {
     : undefined;
   const editingAllowsBold =
     editingElement?.type !== 'text' || theme.roles[editingElement.role].font === 'body';
+  // A part of a figure with a form keeps plain lines: the bar offers nothing that would be lost.
+  const editingFigure = editingElement?.of ? figureOf(scene, editingElement) : undefined;
+  const editingSource = editingElement?.of ? partSource(editingElement.of.part) : undefined;
+  const plainNote = !editingFigure
+    ? undefined
+    : isBoxForm(editingFigure) && editingSource?.kind === 'box'
+      ? 'Skriften i en figur følger figuren. Enter gir ny boks, Shift+Enter ny linje.'
+      : 'Skriften i en figur følger figuren.';
   const handleSize = 14 / scale;
   const border = 2 / scale;
   const { starts, ends } = columnEdges(theme);
@@ -1036,6 +1172,7 @@ export function Stage() {
         editor={editor}
         state={editorState}
         allowBold={editingAllowsBold}
+        plain={plainNote}
         onDone={() => useStore.getState().setEditing(null)}
       />
       <div

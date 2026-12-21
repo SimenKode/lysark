@@ -148,7 +148,7 @@ describe.skipIf(!built)('a figure in a "Lær mer" box, end to end', () => {
     await page.locator('.insertbar').getByRole('button', { name: 'Figur' }).click();
     await page.locator('.insertbar .menu').getByRole('menuitem', { name: 'Prosess' }).click();
     for (const [index, text] of ['A', 'B', 'C'].entries()) {
-      await page.getByLabel(`Tekst i boks ${index + 1}`).fill(text);
+      await page.getByLabel(`Overskrift i boks ${index + 1}`).fill(text);
     }
     await expect
       .poll(() => page.locator('.stage-inner .ls-shape-content').allTextContents())
@@ -223,7 +223,7 @@ describe.skipIf(!built)('a figure in a "Lær mer" box, end to end', () => {
     await page.locator('.scene-item').nth(1).click();
     await page.waitForSelector('.stage-inner .ls-el-shape');
     await page.locator('.stage-inner .ls-el-shape').first().click();
-    await page.getByLabel('Tekst i boks 1').fill('Endret');
+    await page.getByLabel('Overskrift i boks 1').fill('Endret');
     let project = await save();
     expect(blockOf(project).elements.some((el) => JSON.stringify(el).includes('Endret'))).toBe(
       false,

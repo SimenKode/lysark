@@ -89,7 +89,7 @@ describe.skipIf(!built)('figures that draw themselves from a form, end to end', 
     page.locator('.panel-body h3').first().textContent();
   const insertFigure = async (name: string): Promise<void> => {
     await page.locator('.insertbar').getByRole('button', { name: 'Figur' }).click();
-    await page.locator('.insertbar .menu').getByRole('menuitem', { name }).click();
+    await page.locator('.insertbar .menu').getByRole('menuitem', { name, exact: true }).click();
   };
   const onStage = (): Locator => page.locator('.stage-inner .ls-el-shape');
   const middle = (el: ShapeElement): { x: number; y: number } => ({
@@ -143,9 +143,13 @@ describe.skipIf(!built)('figures that draw themselves from a form, end to end', 
     // Three empty boxes and the two arrows between them; the form is what is shown.
     await expect.poll(() => onStage().count()).toBe(5);
     expect(await heading()).toBe('Figur: Prosess');
-    expect(await page.locator('.stage-inner').textContent()).toBe('Overskrift A');
+    // The empty boxes say what they are for, on the stage only.
+    await expect.poll(() => page.locator('.stage-inner .ls-hint').count()).toBeGreaterThan(0);
+    expect((await page.locator('.stage-inner').textContent())!.replaceAll('Tekst', '')).toBe(
+      'Overskrift A',
+    );
     for (const [index, text] of ['A', 'B', 'C'].entries()) {
-      await page.getByLabel(`Tekst i boks ${index + 1}`).fill(text);
+      await page.getByLabel(`Overskrift i boks ${index + 1}`).fill(text);
     }
     await expect
       .poll(() => page.locator('.stage-inner .ls-shape-content').allTextContents())
@@ -153,7 +157,7 @@ describe.skipIf(!built)('figures that draw themselves from a form, end to end', 
 
     // One more box, which is then moved one place up, and the last one is taken away.
     await page.getByRole('button', { name: 'Legg til boks' }).click();
-    await page.getByLabel('Tekst i boks 4').fill('D');
+    await page.getByLabel('Overskrift i boks 4').fill('D');
     await expect.poll(() => onStage().count()).toBe(7);
     await page.getByRole('button', { name: 'Flytt boks 4 opp' }).click();
     let scene = await save();
@@ -236,7 +240,7 @@ describe.skipIf(!built)('figures that draw themselves from a form, end to end', 
     );
     await page.getByRole('button', { name: 'Vis skjemaet' }).click();
     await expect.poll(heading).toBe('Figur: Prosess');
-    expect(await page.getByLabel('Tekst i boks 2').inputValue()).toBe('B2');
+    expect(await page.getByLabel('Overskrift i boks 2').inputValue()).toBe('B2');
     scene = await save();
     expect(figureIn(scene).items.map((item) => item.text)).toEqual(['A', 'B2', 'D']);
   }, 120_000);
@@ -296,11 +300,11 @@ describe.skipIf(!built)('figures that draw themselves from a form, end to end', 
   it('puts in layers and a comparison, each with its own form', async () => {
     await page.locator('.scene-item').nth(1).click();
     await page.waitForSelector('.stage-inner .ls-el-text');
-    await insertFigure('Lagvis oppbygging');
+    await insertFigure('Lag');
     await expect.poll(() => onStage().count()).toBe(3);
-    expect(await heading()).toBe('Figur: Lagvis oppbygging');
+    expect(await heading()).toBe('Figur: Lag');
     for (const [index, text] of ['A', 'B', 'C'].entries()) {
-      await page.getByLabel(`Tekst i lag ${index + 1}`).fill(text);
+      await page.getByLabel(`Overskrift i lag ${index + 1}`).fill(text);
     }
     expect(await page.getByRole('button', { name: 'Legg til lag' }).count()).toBe(1);
     expect(await page.locator('fieldset.segmented', { hasText: 'Retning' }).count()).toBe(0);

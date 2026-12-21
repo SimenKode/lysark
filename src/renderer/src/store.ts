@@ -16,6 +16,7 @@ import {
   type Scene,
 } from '../../shared/format/schema';
 import { stageOf, type Orientation, type Stage } from '../../shared/format/constants';
+import { applyFits, fitsFor } from './figureFit';
 
 export interface Notice {
   kind: 'info' | 'error';
@@ -29,6 +30,11 @@ export interface Editing {
   elementId: string;
   /** For tables: "row:cell". */
   cell?: string;
+  /**
+   * Where the cursor is put: this far into the text, with a line break
+   * between paragraphs. At the start when absent.
+   */
+  caret?: number;
 }
 
 /**
@@ -159,6 +165,12 @@ interface State {
    * however long after: a drag is one step even when the pointer rests in it.
    */
   update(recipe: (draft: Project) => void, coalesce?: string, held?: boolean): void;
+  /**
+   * Fits the text of the boxes of the lists, processes and layers anew,
+   * without an undo step of its own: for when the typeface could not be
+   * measured at the change that asked for it.
+   */
+  refit(): void;
   updateScene(
     recipe: (scene: Scene, draft: Project) => void,
     coalesce?: string,
@@ -207,6 +219,36 @@ interface State {
 const HISTORY_LIMIT = 100;
 const COALESCE_WINDOW = 1200;
 
+/** The project after a change, with everything that follows from it. */
+function settle(project: Project, recipe: (draft: Project) => void): Project {
+  // A slide that is shown once more shows what its slide shows, whatever was changed.
+  return followRepeats(
+    produce(project, (draft) => {
+      recipe(draft);
+      for (const scene of draft.scenes) {
+        // Marks and legends go where their pictures go,
+        followMarks(scene);
+        // a figure with a form is what its form says,
+        followTemplates(scene);
+        // and a fastened line goes where what it is fastened to goes.
+        followFigures(scene);
+      }
+      // A box that follows the chapter shows its number and its name.
+      followChapters(draft.scenes);
+    }),
+  );
+}
+
+/**
+ * The project with the text of the boxes of its lists, processes and layers
+ * fitted to them, which is measured here, where the slide is edited, and
+ * kept on each figure (./figureFit.ts). Part of the change that asked for it.
+ */
+function fitted(project: Project, later: () => void): Project {
+  const fits = fitsFor(project, later);
+  return fits.length === 0 ? project : settle(project, (draft) => applyFits(draft, fits));
+}
+
 export const useStore = create<State>((set, get) => ({
   dir: null,
   html: null,
@@ -241,7 +283,10 @@ export const useStore = create<State>((set, get) => ({
   pdfProgress: null,
   lookRequest: null,
 
-  load(dir, project, html) {
+  load(dir, opened, html) {
+    // A lecture from before format 26, or written elsewhere, has lists whose
+    // text was never fitted: they are fitted now, and that is no change of the lecturer's.
+    const project = fitted(opened, () => get().refit());
     set({
       builder: null,
       recorder: null,
@@ -282,23 +327,9 @@ export const useStore = create<State>((set, get) => ({
   update(recipe, coalesce, held) {
     const { project, past, coalesce: last, folded, sceneId } = get();
     if (!project) return;
-    // A slide that is shown once more shows what its slide shows, whatever was changed.
-    const next = followRepeats(
-      produce(project, (draft) => {
-        recipe(draft);
-        for (const scene of draft.scenes) {
-          // Marks and legends go where their pictures go,
-          followMarks(scene);
-          // A figure with a form is what its form says,
-          followTemplates(scene);
-          // and a fastened line goes where what it is fastened to goes.
-          followFigures(scene);
-        }
-        // A box that follows the chapter shows its number and its name.
-        followChapters(draft.scenes);
-      }),
-    );
-    if (next === project) return;
+    const changed = settle(project, recipe);
+    if (changed === project) return;
+    const next = fitted(changed, () => get().refit());
     const now = Date.now();
     const merge =
       !!coalesce &&
@@ -324,6 +355,14 @@ export const useStore = create<State>((set, get) => ({
       coalesce,
       held,
     );
+  },
+
+  refit() {
+    const { project, saved } = get();
+    if (!project) return;
+    const next = fitted(project, () => get().refit());
+    // Fitting is no change of the lecturer's: what was saved still is.
+    if (next !== project) set({ project: next, ...(saved === project ? { saved: next } : {}) });
   },
 
   undo() {

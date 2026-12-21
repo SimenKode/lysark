@@ -23,6 +23,11 @@ interface Props {
   simple?: boolean;
   /** What is said while no text is being written. */
   idle?: string;
+  /**
+   * The text keeps no format (a part of a figure with a form): no button
+   * that would be lost is offered, and this is said in their place.
+   */
+  plain?: string;
 }
 
 export function TextToolbar({
@@ -32,6 +37,7 @@ export function TextToolbar({
   allowBold = true,
   simple = false,
   idle = 'Dobbeltklikk på en tekst for å redigere den',
+  plain,
 }: Props) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [href, setHref] = useState('');
@@ -40,6 +46,22 @@ export function TextToolbar({
     return (
       <div className="text-toolbar is-idle" aria-hidden="true">
         <span>{idle}</span>
+      </div>
+    );
+  }
+
+  if (plain !== undefined) {
+    return (
+      <div className="text-toolbar" role="toolbar" aria-label="Tekstformat">
+        <span className="text-toolbar-note">{plain}</span>
+        {onDone && (
+          <>
+            <span className="tool-gap" />
+            <button type="button" className="tool tool-strong" onClick={onDone}>
+              Ferdig
+            </button>
+          </>
+        )}
       </div>
     );
   }

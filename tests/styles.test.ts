@@ -142,7 +142,7 @@ describe('the styles in the project file', () => {
     const old = JSON.parse(JSON.stringify(project('ren', newScene('content', 'A')))) as Project;
     (old as { version: number }).version = 20;
     const read = parseProject(old);
-    expect(read.version).toBe(25);
+    expect(read.version).toBe(26);
     expect(read.theme).toEqual({ style: 'ren' });
     expect(read.scenes).toEqual(old.scenes);
   });
@@ -151,7 +151,7 @@ describe('the styles in the project file', () => {
     for (const style of ['lys', 'mork', 'ren'] as const) {
       const old = JSON.parse(JSON.stringify(project(style, newScene('content', 'A')))) as Project;
       (old as { version: number }).version = 22;
-      expect(parseProject(old)).toEqual({ ...old, version: 25 });
+      expect(parseProject(old)).toEqual({ ...old, version: 26 });
     }
   });
 
@@ -197,7 +197,7 @@ describe('the manuscript in the HTML file', () => {
       (old as { version: number }).version = 21;
       (old as { export: unknown }).export = { showScript: shown };
       const read = parseProject(old);
-      expect(read.version).toBe(25);
+      expect(read.version).toBe(26);
       expect(read.export).toEqual({ keepScript: shown });
     }
   });

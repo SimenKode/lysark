@@ -210,8 +210,8 @@ describe('format 25', () => {
   it('reads a lecture of format 24 as it was', () => {
     const old = { ...newProject('A'), version: 24 } as unknown as Project;
     old.scenes.push(newScene('content', 'A'));
-    expect(FORMAT_VERSION).toBe(25);
-    expect(parseProject(structuredClone(old))).toEqual({ ...old, version: 25 });
+    expect(FORMAT_VERSION).toBe(26);
+    expect(parseProject(structuredClone(old))).toEqual({ ...old, version: 26 });
   });
 
   it('takes hints, boxes that follow the chapter, and places for a picture', () => {

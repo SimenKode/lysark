@@ -16,6 +16,9 @@
 //   preview, export, insert, a new slide or chapter, record, play.
 // - Text only, for choices inside a dialog and for tools whose meaning no
 //   sign carries (cutting sound, pauses, "Ferdig", "Lukk", "Avbryt").
+// - A larger drawing over its name, for the figures in the gallery «Figur»
+//   and the six choices of «Oppsett»: each is a small drawing of how its
+//   boxes stand, as the layouts for a new slide are shown as small pictures.
 import { PICTURE_ICON } from '../../shared/render/scene';
 
 const PATHS = {
@@ -67,6 +70,23 @@ const PATHS = {
   // Spreading evenly: a box between two lines, with room on both sides.
   spreadAcross: 'M4 3v18M20 3v18M10 7h4v10h-4z',
   spreadDown: 'M3 4h18M3 20h18M7 10h10v4H7z',
+  // The figures, as their boxes stand: a list, a row, a grid, a process, a cycle and layers,
+  figList: 'M4 3h16v4.5H4zM4 9.75h16v4.5H4zM4 16.5h16v4.5H4z',
+  figRow: 'M2 7h5.3v10H2zM9.35 7h5.3v10h-5.3zM16.7 7H22v10h-5.3z',
+  figGrid: 'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z',
+  figProcess:
+    'M1.5 8.5h5v7h-5zM9.5 8.5h5v7h-5zM17.5 8.5h5v7h-5zM6.5 12h2.6M7.9 10.7 9.2 12l-1.3 1.3M14.5 12h2.6M15.9 10.7l1.3 1.3-1.3 1.3',
+  figCycle:
+    'M8.5 1.5h7v5h-7zM15.5 15h7v5h-7zM1.5 15h7v5h-7zM16.3 4.2a8.5 8.5 0 0 1 4.2 8.3M19 11.4l1.5 1.3 1.3-1.6M14.6 18.8H9.4M10.8 17.4 9.4 18.8l1.4 1.4M3.5 12.6a8.5 8.5 0 0 1 4.2-8.3M5.9 3.9l1.8.4-.4 1.8',
+  figLayers: 'M3 4h18v16H3zM3 9.33h18M3 14.67h18',
+  // a comparison, a time axis, bars, a line and a network.
+  figComparison:
+    'M2.5 3.5H11v4H2.5zM13 3.5h8.5v4H13zM2.5 7.5H11v13H2.5zM13 7.5h8.5v13H13zM5 11.5h3.5M5 15h3.5M15.5 11.5H19M15.5 15H19',
+  figTimeAxis:
+    'M2 17h20M6.5 17a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM13.5 17a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM20.5 17a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0zM2.5 5h5v6h-5zM9.5 5h5v6h-5zM16.5 5h5v6h-5z',
+  figBars: 'M3 3v18h18M6.5 12h3v6h-3zM11.5 7h3v11h-3zM16.5 10h3v8h-3z',
+  figLine: 'M3 3v18h18M6 16l4-5 4 3 6-7',
+  figNetwork: 'M2 3h7v5H2zM15 3h7v5h-7zM8.5 16h7v5h-7zM5.5 8l5 8M18.5 8l-5 8M9 5.5h6',
 } as const;
 
 export type IconName = keyof typeof PATHS;

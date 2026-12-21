@@ -176,6 +176,12 @@ describe.skipIf(!built)('the time axis, end to end', () => {
     await page.waitForSelector('.stage-inner .is-editing');
     await page.keyboard.press('End');
     await page.keyboard.type('2');
+    // The text of a figure keeps no format: the bar says so, and offers nothing that would be lost.
+    const bar = page.locator('.text-toolbar');
+    expect(await bar.locator('.text-toolbar-note').textContent()).toBe(
+      'Skriften i en figur følger figuren.',
+    );
+    expect(await bar.getByRole('button').allTextContents()).toEqual(['Ferdig']);
     await page.getByRole('button', { name: 'Ferdig' }).click();
     // The text is what is chosen now: the panel says it belongs to the figure, and leads to the form.
     await expect.poll(heading).toBe('Brødtekst: A2');

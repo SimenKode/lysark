@@ -40,6 +40,9 @@ import { rememberSamples } from './audio/engine';
 import { getTheme, roomWidth } from '../../shared/theme/theme';
 import { placeNew } from './ops';
 import { pictureInSlot } from '../../shared/layout/slots';
+import { withGroups } from '../../shared/layout/groups';
+import { makeList } from '../../shared/layout/lists';
+import { SERIES_ORDER } from '../../shared/theme/palette';
 import { sceneFromTemplate, templateAssets, templateOf } from '../../shared/layout/slideTemplates';
 import {
   WAIT_FOR_SAVING,
@@ -975,6 +978,20 @@ export async function fillSlot(slotId: string): Promise<void> {
     scene.elements[at] = pictureInSlot(slot, assetId, size);
   });
   if (useStore.getState().sceneId === sceneId) state.select([slotId]);
+}
+
+/**
+ * «Gjør om til liste»: the chosen boxes become the boxes of a list (or a
+ * process), as one step in «Angre», and the whole of it is chosen after.
+ */
+export function makeListOfChosen(): void {
+  const state = useStore.getState();
+  let made: string | undefined;
+  state.updateScene((s) => {
+    made = makeList(s, state.selection, () => newId('e'), SERIES_ORDER)?.id;
+  });
+  const after = currentScene(useStore.getState());
+  if (made && after) state.select(withGroups(after, [made]));
 }
 
 export async function insertImage(): Promise<void> {
