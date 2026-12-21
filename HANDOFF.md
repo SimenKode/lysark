@@ -295,7 +295,7 @@ Hele lista står i [docs/historikk.md](docs/historikk.md), del 5.
 | Loggen: alt som er gjort, prøvd og sagt | [docs/historikk.md](docs/historikk.md) |
 | Planen | [docs/plan.md](docs/plan.md) |
 | Reglene for den som bygger | [AGENTS.md](AGENTS.md) |
-| Installert på PC-en din 21.12.2026 | «Lysark (0.9.0)» i menyen; fila ligger i `~/Applications/`. «Lysark (0.8.0)» står der fortsatt |
+| Installert på PC-en din 21.12.2026 | «Lysark (0.9.0)» i menyen; fila ligger i `~/Applications/`. 0.8.0 er fjernet |
 | I Windows-VM-en | Lysark 0.5.0 er installert (kan avinstalleres fra Innstillinger), og `C:\Users\simen\lysark-test\` ligger der fra før, nå også med mappene `diagram`, `diagram-usn` og `nytt` |
 | Prøvefila med diagrammer fra PowerPoint | `eksempler/fra-powerpoint/diagram.pptx` (ikke i git) |
 

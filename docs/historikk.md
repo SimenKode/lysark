@@ -4124,8 +4124,9 @@ installert.
   samme skjedde én gang i 6.64. At alt flytter seg like mye, tyder på at
   siden ennå ikke hadde satt seg, ikke på at quizen flytter noe.
 - Installert på eierens PC (Linux Mint) med AppImageLauncher, som før:
-  «Lysark (0.9.0)» i menyen, fila i `~/Applications/`. 0.8.0 står der
-  fortsatt. 42 tester er kjørt mot den installerte fila: festing, oppsett
+  «Lysark (0.9.0)» i menyen, fila i `~/Applications/`. Etter eierens «Ja,
+  fjern 0.8.0» ble 0.8.0 tatt ut av menyen, og programfila og byggefilene
+  for 0.8.0 lagt i papirkurven. 42 tester er kjørt mot den installerte fila: festing, oppsett
   og maler, lister og kapitler.
 - **Ikke prøvd i den utgitte utgaven:** Windows. Verken installasjonsfila
   eller zip-fila er startet der.
