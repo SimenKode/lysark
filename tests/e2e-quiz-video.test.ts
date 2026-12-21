@@ -20,6 +20,8 @@ import { OFFLINE } from './fixtures/offline';
 import { testQuiz } from './fixtures/quiz';
 
 const root = resolve(__dirname, '..');
+/** The packaged program, when the tests are run against it (LYSARK_APP). */
+const packaged = process.env.LYSARK_APP;
 const built =
   existsSync(join(root, 'out/main/index.js')) && existsSync(join(root, 'out/player/player.js'));
 const shots = process.env.LYSARK_SHOTS;
@@ -76,7 +78,7 @@ describe.skipIf(!built || !existsSync(ffmpeg))(
       writeFileSync(join(projectDir, 'prosjekt.json'), JSON.stringify(lecture(false), null, 2));
       const args = [OFFLINE, `--user-data-dir=${join(work, 'userdata')}`, projectDir];
       app = await electron.launch({
-        args: [root, ...args],
+        ...(packaged ? { executablePath: packaged, args } : { args: [root, ...args] }),
         env: { ...process.env, LYSARK_HIDDEN: '1' },
       });
       page = await app.firstWindow();

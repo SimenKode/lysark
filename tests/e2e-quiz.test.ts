@@ -15,6 +15,8 @@ import type { Project, QuizElement, Scene } from '../src/shared/format/schema';
 import { OFFLINE } from './fixtures/offline';
 
 const root = resolve(__dirname, '..');
+/** The packaged program, when the tests are run against it (LYSARK_APP). */
+const packaged = process.env.LYSARK_APP;
 const built =
   existsSync(join(root, 'out/main/index.js')) && existsSync(join(root, 'out/player/player.js'));
 
@@ -69,7 +71,7 @@ describe.skipIf(!built)('the quiz in the editor, end to end', () => {
       projectDir,
     ];
     app = await electron.launch({
-      args: [root, ...args],
+      ...(packaged ? { executablePath: packaged, args } : { args: [root, ...args] }),
       env: { ...process.env, LYSARK_HIDDEN: '1' },
     });
     page = await app.firstWindow();

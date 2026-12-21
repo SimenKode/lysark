@@ -63,8 +63,15 @@ med, og **«Lagre»** lagrer rett i den.
   stiler. Stående søylediagram og linjediagram fra PowerPoint tegnes da
   på nytt, med de samme tallene.
 
-**Stilen** er «Nøytral lys», «Nøytral mørk» eller «USN-stil». Du kan bytte
-når som helst under «Innstillinger», og ingenting på lysarkene flyttes.
+**Stilen** er «Lys», «Mørk», «USN» eller «Egen stil». Du kan bytte når som
+helst under «Innstillinger», og ingenting på lysarkene flyttes.
+
+**I «Egen stil»** velger du lys eller mørk bunn, en hovedfarge, en farge
+til å framheve med, og skriften i overskriftene. Lysark regner ut resten
+av fargene, slik at teksten alltid kan leses. Åpner du «Innstillinger» fra
+startsiden, velger du stilen nye forelesninger begynner med.
+
+![Innstillinger, med en egen stil i grønt](docs/bilder/stil.png)
 
 **Formen** er «Liggende (16:9)» for skjerm, prosjektor og vanlige
 videoer, eller «Stående (9:16)» for mobil og for videoer til TikTok,
@@ -80,6 +87,14 @@ sier fra om det som ikke kom med.
 ### 2. Rediger lysarkene
 
 Klikk for å velge, dra for å flytte, dobbeltklikk for å skrive.
+
+**Kapitler.** Stå på lysarket der kapittelet skal begynne, trykk «Nytt
+kapittel» over lysarklista, og skriv navnet. Studentene ser kapitlene i
+«Innhold». Høyreklikk på et lysark eller et kapittel for å flytte det, gi
+det nytt navn eller slette det. Lysark og hele kapitler kan også dras dit
+du vil ha dem, og pila foran et kapittel skjuler lysarkene i det.
+
+![Lysarklista med kapitler, og menyen du får når du høyreklikker](docs/bilder/kapitler.png)
 
 **Figurer.** «Sett inn» og «Figur» gir deg en prosess, en lagvis
 oppbygging, en sammenligning, en tidsakse, et søylediagram eller et
@@ -110,6 +125,14 @@ nettsider og figurer du har laget på et lysark. Bilder kan du søke fram
 i Wikimedia Commons og Openverse, og Lysark setter inn hvem som har
 laget dem. Studenten trykker på «+», og en boks spretter ut ved siden
 av.
+
+**Quiz.** «Sett inn» og «Quiz» gir deg et spørsmål studentene svarer på i
+forelesningen: flervalg med ett eller flere riktige svar, eller sant eller
+usant. Studenten får vite med en gang om svaret er riktig, ser forklaringen
+din hvis du har skrevet en, og kan prøve igjen. Svarene lagres ikke og
+sendes ingen steder. I videoen kommer riktig svar når du går videre.
+
+![En quiz på et lysark, med skjemaet til høyre](docs/bilder/quiz.png)
 
 **Merker på et bilde.** Velg et bilde og trykk «Legg til merke» for å
 peke ut det viktige i bildet, med tall og forklaring eller med
@@ -169,13 +192,16 @@ mer», og «Innhold» viser kapitlene.
 
 ## Greit å vite
 
-- **USN-stil** har de samme fargene, formene og skrifttypene som den
+- **Stilen «USN»** har de samme fargene, formene og skrifttypene som den
   visuelle profilen til Universitetet i Sørøst-Norge (USN). USNs logo
   følger ikke med; har du logopakka fra USN, peker du på den under
   «Innstillinger».
 - **Manuset ligger i HTML-fila,** selv om det ikke vises. Den som leter i
   fila, kan finne det. Vil du ikke ha det med, fjerner du haken for «Ta
   med manuset i HTML-fila» under «Innstillinger».
+- **Svarene på en quiz ligger i HTML-fila.** Studentene ser dem ikke før de
+  har svart, men den som leter i fila, kan finne dem. Bruk derfor quizen til
+  å lære av, ikke til prøver som teller.
 - **Vil du arbeide videre på en annen maskin,** holder det å ta med
   HTML-fila. Har du lest inn stemmen og vil rette på opptakene der, velger
   du «Lagre som én fil med opptakene» under «Fil» og tar med den.

@@ -1,6 +1,6 @@
 # Lysark: status og veien videre
 
-Sist oppdatert 20.12.2026. Denne fila er kort med vilje. Alt som er
+Sist oppdatert 21.12.2026. Denne fila er kort med vilje. Alt som er
 gjort og prøvd i detalj, står i [docs/historikk.md](docs/historikk.md).
 
 ## Hva Lysark er
@@ -13,55 +13,63 @@ lager også **video** med stemmen din og teksting.
 Programmet skal kunne brukes av en foreleser uten opplæring. Det styrer
 ordvalg og knapper.
 
-## Nytt i 0.7.0 (20.12.2026)
+## Nytt i 0.8.0 (21.12.2026)
 
-- **HTML-fila er det du arbeider med.** Startsiden har «Åpne HTML-fil» og
-  «Ny forelesning» først, og importen under. «Lagre» lagrer rett i fila.
-  Opptak og originale bilder holder Lysark orden på selv.
-- **Manuset vises ikke** i HTML-visningen.
-- **Tidslinja nederst** i visningen kan dras, og viser hvilket lysark og
-  kapittel du er på. Hjelpen er bare et «?».
-- **Nøytral stil,** lys eller mørk, er det du får. USN-stil velger du.
-  Programvinduet er også nøytralt, og får USNs farger når forelesningen
-  har USN-stil.
-- **Rettet:** feltet for «Tid uten lyd», en «Lær mer»-boks som kunne
-  stikke litt utenfor et stående lysark, og video på ett sekund uten lyd.
+- **Kapitler er lette å lage.** «Nytt kapittel» står over lysarklista, og
+  du skriver navnet med en gang. Høyreklikk på et lysark eller et
+  kapittel gir en meny. Lysark og hele kapitler kan dras, og et kapittel
+  kan skjules i lista.
+- **Stil i «Innstillinger»:** «Lys», «Mørk», «USN» og «Egen stil». I egen
+  stil velger du bunn, hovedfarge, farge til å framheve med og skrift i
+  overskriftene, og Lysark passer på at teksten kan leses. Fra startsiden
+  velger du stilen nye forelesninger får.
+- **Quiz:** flervalg med ett eller flere riktige svar, eller sant eller
+  usant. Studenten får svar med en gang og kan prøve igjen. Riktig svar
+  kommer som et steg i videoen. På papir kommer svarene på en egen side.
+
+**Dette valgte du kl. 17 (fire spørsmål, «Ja, følg dem»):** de fire
+anbefalingene om egen stil, quiztyper, hva studenten får vite, og quiz i
+videoen. Se historikken 6.62.
 
 **Dette valgte jeg selv. Si fra om noe er feil:**
 
-- **Manuset ligger fortsatt skjult i HTML-fila,** så du kan lese inn på en
-  annen maskin. Den som leter i fila, kan finne det. Under
-  «Innstillinger» kan du holde det utenfor.
-- **Er fila endret på en annen maskin,** er det fila som gjelder, ikke det
-  som lå her. Opptakene fra før blir liggende, men følger ikke med.
-- **Nye navn under «Fil»:** «Lagre som én fil med opptakene», «Åpne én fil
-  med opptakene» og «Åpne prosjektmappe». «Eksporter HTML» er borte, for
-  «Lagre» gjør det samme.
-- **Lys stil er forvalgt, ikke mørk.**
-- **Programmet har nytt ikon,** i de nøytrale fargene.
+- **«Seksjon» heter nå «Kapittelside»,** og en ny kapittelside begynner et
+  kapittel.
+- **Et kapittel som blir tomt, tas bort,** med beskjed og «Angre».
+- **Et lysark som slippes på et skjult kapittel,** blir liggende skjult, så
+  du kan sortere flere inn etter hverandre.
+- **Seriffer i egen stil gjelder bare overskrifter og store tall.** Det
+  følger ikke med noen halvfet skrift med seriffer.
+- **Ordet «Tema» er borte;** det heter «stil» overalt.
+- **Svarene på en quiz ligger i HTML-fila.** De vises ikke før studenten har
+  svart, men den som leter i fila, finner dem. Forsiden sier det.
+- **Knapper for senket og hevet skrift** (CO₂, m²) står nå i alle
+  tekstfelt.
 
-En forelesning lagret i 0.7.0 kan ikke åpnes i eldre utgaver.
+En forelesning lagret i 0.8.0 kan ikke åpnes i eldre utgaver.
 
 ## Dette kan du gjøre nå
 
 1. **Åpne og lagre** en forelesning som HTML-fil, lage en ny, eller
    gjøre om en PowerPoint eller PDF. Da velger du om lysarkene skal
    beholde utseendet eller gjøres om til ny stil. Kapitlene følger med.
-2. **Rette opp** lysarkene: flytte, skrive, og dele inn i kapitler.
+2. **Rette opp** lysarkene: flytte, skrive, og dele inn i kapitler med
+   knapp, høyreklikk og dra. Velge stil, også din egen.
 3. **Lage figurer:** fra en mal med skjema, søyle- og linjediagram fra
    en tabell med tall, et nettverk av noder og koblinger, eller fritt av
    bokser og streker som henger sammen.
 4. **Lage steg med bevegelse:** ting kommer inn, markeres, tas bort,
    eller bildet zoomer inn på et utsnitt.
-5. **Legge til «Lær mer»** på hva som helst, med bilder fra Wikimedia
+5. **Lage quiz** studentene svarer på i forelesningen.
+6. **Legge til «Lær mer»** på hva som helst, med bilder fra Wikimedia
    Commons og Openverse, figurer hentet fra et lysark, og **merker på
    et bilde**.
-6. **Lese inn stemmen** og ansiktet ditt i en sirkel. Gå fram og tilbake
+7. **Lese inn stemmen** og ansiktet ditt i en sirkel. Gå fram og tilbake
    som du vil; opptaket går hele tiden.
-7. **Rette på lyden:** klippe, legge inn pauser, flytte steg, ta om.
-8. **Legge musikk og lyd under forelesningen** i fanen «Tidslinje».
-9. **Avslutte med USNs logoanimasjon** (i USN-stil).
-10. **Lage video** (MP4) med teksting og kapitler, og GIF. Også en video
+8. **Rette på lyden:** klippe, legge inn pauser, flytte steg, ta om.
+9. **Legge musikk og lyd under forelesningen** i fanen «Tidslinje».
+10. **Avslutte med USNs logoanimasjon** (i USN-stil).
+11. **Lage video** (MP4) med teksting og kapitler, og GIF. Også en video
     av bare noen få lysark.
 
 ## Slik virker det nye opptaket
@@ -98,9 +106,9 @@ En forelesning lagret i 0.7.0 kan ikke åpnes i eldre utgaver.
 
 ## Det jeg trenger fra deg
 
-0. **Prøv 0.7.0:** åpne en HTML-fil, endre noe, lagre, og åpne fila i
-   nettleseren. Dra i tidslinja. Er den mørke stilen lesbar på
-   projektoren?
+0. **Prøv 0.8.0:** lag kapitler med knappen og ved å dra. Lag en egen stil
+   med fargene dine. Sett inn en quiz, lagre, og svar på den i
+   nettleseren. Er ordene og knappene lette å forstå?
 1. **Les inn med kameraet på, og bytt lysark.** Står sirkelen fortsatt
    stille? Det er målt med prøvekamera, ikke med et ekte.
 2. **Trykk «Ferdig» etter et opptak,** og rediger et lysark mens det
@@ -122,7 +130,7 @@ En forelesning lagret i 0.7.0 kan ikke åpnes i eldre utgaver.
 ## Neste steg, i rekkefølge
 
 1. **Det du melder** etter å ha prøvd.
-2. **Windows:** ingenting av det som er nytt i 0.6.0 og 0.7.0, er prøvd
+2. **Windows:** ingenting av det som er nytt i 0.6.0, 0.7.0 og 0.8.0, er prøvd
    der, heller ikke installasjonsfila. Fra før gjenstår innlesing, fritt
    opptak, PDF-import og grupper.
 3. **Ny utgivelse** når du ber om det.
@@ -136,8 +144,11 @@ En forelesning lagret i 0.7.0 kan ikke åpnes i eldre utgaver.
 
 | Hva | Linux Mint | Windows 11 (VM) |
 | --- | --- | --- |
-| Automatiske tester (743) | Ja, alle besto 20.12 på koden som er gitt ut | – |
-| **Den pakkede utgaven 0.7.0** | Ja: 180 tester mot det pakkede programmet. AppImage-fila er også startet, og et foredrag på 60 lysark er åpnet, rettet og lagret i den | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0 og 0.7.0 er startet der |
+| Automatiske tester (882) | Ja, 879 besto og 3 hoppes over, 21.12, på koden som er gitt ut | – |
+| **Den pakkede utgaven 0.8.0** | Ja: 239 ende-til-ende-tester mot det pakkede programmet. Én feilet én gang mens maskinen var travel, og besto alene. 73 tester er også kjørt mot AppImage-fila du har installert, med kapitler, egen stil og quiz | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0, 0.7.0 og 0.8.0 er startet der |
+| **Kapitler i lysarklista** (nytt i 0.8.0) | Ja, med mus og tastatur i det skjulte vinduet: knappen, menyene, dra, skjule, angre, «Innhold» i HTML-fila | **Nei** |
+| **Egen stil** (nytt i 0.8.0) | Ja: 469 fargepar regnet ut, fire egne stiler sett på, i programmet, HTML-fila og en video | **Nei** |
+| **Quiz** (nytt i 0.8.0) | Ja: med mus og tastatur i HTML-fila, utskrift til PDF, video og «Spill av», i alle stilene, liggende og stående | **Nei** |
 | **HTML-fila som dokument** (nytt i 0.7.0) | Ja: åpne, lagre, åpne igjen, flyttet fil, kopi, endret et annet sted, «Lagre som» og rydding | **Nei** |
 | **Tidslinja i visningen** (nytt i 0.7.0) | Ja, med mus og tastatur i Chromium og i Firefox 162. Ikke med finger, ikke i Safari | **Nei** |
 | Import, redigering, HTML, «Lær mer» | Ja | Ja, for hånd (0.4.0) |
@@ -178,6 +189,15 @@ med «Ja, 26.11» i tabellen. Fritt opptak, PDF-import, grupper og
 festede piler er ikke prøvd der.
 
 ## Kjente svakheter
+
+- **Quiz:** bare flervalg og sant eller usant, ikke svar med tall eller
+  fritekst. Svarene kan finnes i fila. Har en quiz svært mye tekst, kan den
+  ikke krympe mer enn til 60 prosent; skjemaet sier fra.
+- **Egen stil:** en lys framhevingsfarge blir mørkere på mørk bunn (gul blir
+  olivenfarget), fordi all tekst der er lys. I et linjediagram får
+  forklaringen da flatefargen og linja strekfargen, så de ser ulike ut.
+- **Lysarklista:** et kapittel kan ikke dras med finger; bruk knappene eller
+  menyen. Ikke prøvd med over 100 lysark.
 
 - **Maler med skjema:** teksten krymper ikke av seg selv når den er for
   lang for boksen. En del kan ikke flyttes eller få egen farge før du
@@ -258,13 +278,13 @@ Hele lista står i [docs/historikk.md](docs/historikk.md), del 5.
 
 | Hva | Hvor |
 | --- | --- |
-| Utgivelsen, gitt ut 20.12.2026 da du ba om det | <https://github.com/SimenKode/lysark/releases/tag/v0.7.0> |
-| Programmet, ferdig pakket | `release/Lysark-0.7.0-windows-installasjon.exe` og `release/Lysark-0.7.0-win.zip` (Windows), `release/Lysark-0.7.0.AppImage` (Linux) |
+| Utgivelsen, gitt ut 21.12.2026 da du ba om det | <https://github.com/SimenKode/lysark/releases/tag/v0.8.0> |
+| Programmet, ferdig pakket | `release/Lysark-0.8.0-windows-installasjon.exe` og `release/Lysark-0.8.0-win.zip` (Windows), `release/Lysark-0.8.0.AppImage` (Linux) |
 | Koden | `~/Forelesningsverktoy/lysark`, offentlig på GitHub (<https://github.com/SimenKode/lysark>) |
 | Loggen: alt som er gjort, prøvd og sagt | [docs/historikk.md](docs/historikk.md) |
 | Planen | [docs/plan.md](docs/plan.md) |
 | Reglene for den som bygger | [AGENTS.md](AGENTS.md) |
-| Installert på PC-en din 20.12.2026 | «Lysark (0.7.0)» i menyen; fila ligger i `~/Applications/` |
+| Installert på PC-en din 21.12.2026 | «Lysark (0.8.0)» i menyen; fila ligger i `~/Applications/`. «Lysark (0.7.0)» står der fortsatt |
 | I Windows-VM-en | Lysark 0.5.0 er installert (kan avinstalleres fra Innstillinger), og `C:\Users\simen\lysark-test\` ligger der fra før, nå også med mappene `diagram`, `diagram-usn` og `nytt` |
 | Prøvefila med diagrammer fra PowerPoint | `eksempler/fra-powerpoint/diagram.pptx` (ikke i git) |
 
@@ -279,8 +299,8 @@ forelesere. En forelesning er én HTML-fil som åpnes, redigeres og lagres
 i Lysark og vises i nettleseren. Lysark gjør også PowerPoint og PDF om til
 HTML, og lager video med stemmen min.
 Prosjektet ligger i ~/Forelesningsverktoy/lysark, har sitt eget git-repo
-og ligger offentlig på GitHub (SimenKode/lysark). Versjon 0.7.0 er gitt
-ut (20.12.2026; historikken 6.59 til 6.61).
+og ligger offentlig på GitHub (SimenKode/lysark). Versjon 0.8.0 er gitt
+ut (21.12.2026; historikken 6.62 og 6.63).
 
 Før du gjør noe annet:
 1. Les AGENTS.md. Reglene er bindende.
@@ -301,9 +321,9 @@ Rammer:
 - Hold HANDOFF.md kort og lettlest for meg. Det som er gjort og prøvd i
   detalj, hører hjemme i docs/historikk.md.
 
-Det jeg har funnet siden sist (versjon 0.7.0: åpne og lagre HTML-filer,
-tidslinja, stilene, opptak med ekte kamera og mikrofon, det som er nytt
-siden 0.5.0 på Windows):
+Det jeg har funnet siden sist (versjon 0.8.0: kapitler, egen stil, quiz,
+opptak med ekte kamera og mikrofon, det som er nytt siden 0.5.0 på
+Windows):
 (skriv her)
 
 Innspill til produktet:

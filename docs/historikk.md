@@ -3986,6 +3986,33 @@ forelesning (over 100 lysark) i lysarklista.
 flatefargen og linja strekfargen. Med gul på mørk bunn blir forklaringen
 olivenfarget og linja gul. Det gjelder også «Mørk».
 
+### 6.63 Versjon 0.8.0 er gitt ut (21.12.2026)
+
+Eieren ba om utgivelsen og om å installere den, i samme melding som
+endringene (6.62). Arbeidet begynte kl. 19:30 som han ba om, og sto på
+pause fra 21:20 til 01:40 på hans ønske.
+
+- Filene: `Lysark-0.8.0-windows-installasjon.exe` (161 MB),
+  `Lysark-0.8.0-win.zip` (222 MB), `Lysark-0.8.0.AppImage` (203 MB), og
+  de tre filene med FFmpegs kildekode, de samme som før (samme
+  FFmpeg-bygg). Prosjektformatet er 24; i 0.7.0 var det 22.
+- Forsiden (README) har avsnitt om kapitler, egen stil og quiz, med tre nye
+  bilder (`kapitler.png`, `stil.png`, `quiz.png`). Alle bildene er tatt på
+  nytt med `tests/front-page.test.ts` og sett på, og ingen viser USNs logo.
+- Ende-til-ende-testene er kjørt mot det pakkede Linux-programmet, i fire
+  grupper side om side: 238 besto, 1 hoppes over. Én feilet: fargen på det
+  valgte lysarket i lista ble lest midt i fargeovergangen (118, 2, 238 i
+  stedet for 120, 0, 240) mens maskinen var travel. Fila besto alene, 14 av
+  14. Overgangen er gammel.
+- Quiztestene kunne bare starte programmet fra kildekoden. De kan nå også
+  starte den pakkede utgaven (`LYSARK_APP`), som de andre.
+- Installert på eierens PC (Linux Mint) med AppImageLauncher, som 0.7.0:
+  «Lysark (0.8.0)» i menyen, fila i `~/Applications/`. 0.7.0 står der
+  fortsatt. 73 tester er kjørt mot den installerte fila: HTML-fila som
+  dokument, bevegelser, kapitler, egen stil, og alle quiztestene med video.
+- **Ikke prøvd i den utgitte utgaven:** Windows. Verken installasjonsfila
+  eller zip-fila er startet der.
+
 ## 7. Hvordan importen sammenlignes med PDF-ene
 
 Slik sammenlignes importen med PDF-ene: `tests/real-screens.test.ts`

@@ -1,6 +1,6 @@
 {
   "name": "lysark",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Make and edit lectures as one interactive HTML file, with video and voice-over",
   "private": true,
   "license": "GPL-3.0-or-later",

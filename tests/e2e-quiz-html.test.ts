@@ -18,6 +18,8 @@ import { OFFLINE } from './fixtures/offline';
 import { testQuiz, testTrueFalse } from './fixtures/quiz';
 
 const root = resolve(__dirname, '..');
+/** The packaged program, when the tests are run against it (LYSARK_APP). */
+const packaged = process.env.LYSARK_APP;
 const built =
   existsSync(join(root, 'out/main/index.js')) && existsSync(join(root, 'out/player/player.js'));
 
@@ -115,7 +117,9 @@ describe.skipIf(!built)('the quiz in the HTML file, end to end', () => {
   beforeAll(async () => {
     work = mkdtempSync(join(tmpdir(), 'lysark-quiz-html-'));
     app = await electron.launch({
-      args: [root, OFFLINE, `--user-data-dir=${join(work, 'userdata')}`],
+      ...(packaged
+        ? { executablePath: packaged, args: [OFFLINE, `--user-data-dir=${join(work, 'userdata')}`] }
+        : { args: [root, OFFLINE, `--user-data-dir=${join(work, 'userdata')}`] }),
       env: { ...process.env, LYSARK_HIDDEN: '1' },
     });
     await app.firstWindow();
