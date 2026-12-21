@@ -4093,8 +4093,8 @@ Festingen ble bestemt uten spørsmål, etter «Skal føles litt som figma».
   av dem er i git.
 
 **Prøvd på Linux Mint:** typekontrollen er ren, og hele testsamlingen
-besto på den siste koden, i fire grupper side om side: 1 042 tester, 4
-hoppes over. To filer feilet én gang under last: e2e-quiz-html (alt på
+besto på den siste koden, i fire grupper side om side: 1 031 tester, 4
+hoppes over, to av dem først ved en ny kjøring. To filer feilet én gang under last: e2e-quiz-html (alt på
 quizen lå 13 piksler høyere etter svaret; besto alene) og e2e-chapters
 (lysarket testen klikket på, var rullet ut av syne etter at knappene over
 lista fikk to rader; testen ruller det fram først, og besto). Bilder av

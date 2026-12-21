@@ -173,7 +173,7 @@ tomt. Fila slik den var, ligger ved siden av som
 | --- | --- | --- |
 | Automatiske tester (896) | Ja, 893 besto og 3 hoppes over, 21.12, på koden som er gitt ut | – |
 | **Den pakkede utgaven 0.8.0** | Ja: 239 ende-til-ende-tester mot det pakkede programmet. Én feilet én gang mens maskinen var travel, og besto alene. 73 tester er også kjørt mot AppImage-fila du har installert, med kapitler, egen stil og quiz | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0, 0.7.0 og 0.8.0 er startet der |
-| **Festing, maler, kapittelsider, lister** (bygget etter 0.8.0) | Ja, i det skjulte vinduet med mus og tastatur, og 1 042 tester i alt besto 21.12 på koden. Ikke i et pakket program | **Nei** |
+| **Festing, maler, kapittelsider, lister** (bygget etter 0.8.0) | Ja, i det skjulte vinduet med mus og tastatur, og 1 031 tester besto 21.12 på koden (4 hoppes over). Ikke i et pakket program | **Nei** |
 | **Kapitler i lysarklista** (nytt i 0.8.0) | Ja, med mus og tastatur i det skjulte vinduet: knappen, menyene, dra, skjule, angre, «Innhold» i HTML-fila | **Nei** |
 | **Egen stil** (nytt i 0.8.0) | Ja: 469 fargepar regnet ut, fire egne stiler sett på, i programmet, HTML-fila og en video | **Nei** |
 | **Quiz** (nytt i 0.8.0) | Ja: med mus og tastatur i HTML-fila, utskrift til PDF, video og «Spill av», i alle stilene, liggende og stående | **Nei** |
