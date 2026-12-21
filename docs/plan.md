@@ -634,6 +634,18 @@ og at importen blir noe man gjør én gang (historikk.md 6.60).
 - **Programvinduet** er nøytralt, og har USNs farger bare når
   forelesningen har USN-stil.
 
+## Kapitler, stil og quiz (20.12.2026, versjon 0.8.0)
+
+Eieren ba om bedre organisering av kapitler, valg av stil i
+«Innstillinger», og quiz som element (historikk.md 6.62).
+
+- **Kapitler** lages med knappen «Nytt kapittel» og fra høyreklikk.
+  Lysark og kapitler kan dras og skjules.
+- **Stil:** «Lys», «Mørk», «USN» og «Egen stil», også for nye
+  forelesninger.
+- **Quiz:** flervalg og sant eller usant, med svar som steg i videoen.
+  Svar med tall eller fritekst kan komme senere, om eieren vil.
+
 ## Rekkefølgen videre
 
 Eieren valgte anbefalingene 22.11.2026 (historikk.md 6.14). Leveranse 1,

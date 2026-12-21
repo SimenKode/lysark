@@ -3950,6 +3950,42 @@ følg dem»:
   også fra eierens egne filer, ble sammenlignet før og etter, og er like.
 - Prosjektformatet ble 23.
 
+**Quiz**
+
+- «Sett inn» → «Quiz». Skjemaet har «Type» (flervalg eller sant eller
+  usant), «Spørsmål», «Svar» med en hake for «Riktig», og «Forklaring».
+  Enter i et svar går til det neste. Senket og hevet skrift (CO₂, m²) er
+  nye knapper i alle tekstfelt.
+- Hos studenten: ett riktig svar besvares med et trykk. Flere riktige
+  merkes og sjekkes med «Svar». Feil gir «Ikke riktig. Prøv igjen.» og
+  knappen «Vis svaret». Riktig gir «Riktig!», forklaringen og «Prøv på
+  nytt». Riktig og feil vises med tegn og ord, ikke bare farge. Det virker
+  med tastatur og skjermleser.
+- Svaret kommer som et steg: når foreleseren går videre i HTML-fila, i
+  innlesingen og i videoen. Et steg tilbake skjuler det igjen. Forlater
+  studenten lysarket, er det som var svart, borte.
+- På papir står quizene ubesvart, og siste side er «Svar på quizene».
+- For mye tekst gjøres mindre, ned til 60 prosent, og skjemaet sier fra om
+  det fortsatt ikke får plass.
+- Spilleren i HTML-fila ble omtrent 1 kB større enn grensen en test satte
+  (90 000 tegn). Grensen er satt til 100 000. Det testen skal vise, at
+  kontrollkoden for prosjektfiler ikke er med, står fast.
+- Prosjektformatet ble 24.
+
+**Prøvd på Linux Mint:** typekontrollen er ren, og hele testsamlingen
+består på den siste koden, kjørt i fire grupper side om side: 879 tester,
+3 hoppes over. Av dem er 57 nye for kapitlene, 28 for stilene og 51 for
+quizen. Quizen er prøvd med mus og tastatur i den eksporterte fila, ekte
+utskrift til PDF, en video der bildet før og etter svarsteget er målt,
+«Spill av» med stemme, og innlesingsvinduet. Bilder av lysarklista,
+menyene, alle stilene, fire egne stiler og quizen i alle stilene er sett
+på. **Ikke prøvd:** Windows, finger, ekte skjermleser, og en lang
+forelesning (over 100 lysark) i lysarklista.
+
+**Funnet underveis, ikke rettet:** i et linjediagram har forklaringen
+flatefargen og linja strekfargen. Med gul på mørk bunn blir forklaringen
+olivenfarget og linja gul. Det gjelder også «Mørk».
+
 ## 7. Hvordan importen sammenlignes med PDF-ene
 
 Slik sammenlignes importen med PDF-ene: `tests/real-screens.test.ts`

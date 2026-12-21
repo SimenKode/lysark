@@ -12,6 +12,7 @@ import { encodeWav } from '../src/shared/audio/wav';
 import { newProject, newScene, richText } from '../src/shared/format/factory';
 import type { Element, Project, Scene, TextRole } from '../src/shared/format/schema';
 import { followFigures } from '../src/shared/layout/groups';
+import { answerStep } from '../src/shared/layout/quiz';
 import { proposedAction } from '../src/shared/layout/steps';
 import { followTemplates, newFigure } from '../src/shared/layout/templates';
 import { buildPdf } from './fixtures/buildPdf';
@@ -144,7 +145,21 @@ function lecture(voice: Uint8Array, music: Uint8Array): Project {
     { id: id(), from: n[3]!, to: n[0]! },
   ];
   net.elements.push(nodes);
-  add('Overskrift D');
+  const quiz = add('Overskrift D');
+  quiz.elements.push({
+    id: 'quiz',
+    type: 'quiz',
+    form: 'choice',
+    question: richText('Spørsmål 1: Hvilket svar er riktig?'),
+    options: ['Svar A', 'Svar B', 'Svar C'].map((t, i) => ({
+      id: id(),
+      content: richText(t),
+      correct: i === 1,
+    })),
+    explanation: richText('Forklaring A.'),
+    box: { x: 120, y: 260, w: 1100, h: 600, rotation: 0 },
+  });
+  quiz.timeline.push(answerStep(['quiz'], 't_svar'));
 
   for (const scene of project.scenes) {
     followTemplates(scene);
@@ -282,6 +297,19 @@ describe.skipIf(!target)('the pictures on the front page', () => {
       await page.getByRole('tab', { name: 'Element', exact: true }).click();
       await shot(page, name);
     }
+    await slide(5);
+    await page.locator('.stage-inner .ls-el-quiz').click();
+    await page.getByRole('tab', { name: 'Element', exact: true }).click();
+    await shot(page, 'quiz');
+
+    // The list of slides with its chapters, and the menu a right-click gives.
+    const list = page.locator('.scene-list ol');
+    await list.evaluate((el) => (el.scrollTop = 0));
+    const fourth = page.locator('.scene-item').nth(3);
+    await fourth.click({ button: 'right' });
+    await page.getByRole('menu', { name: 'Valg for lysarket' }).waitFor();
+    await shot(page, 'kapitler');
+    await page.keyboard.press('Escape');
 
     await slide(2);
     await page.getByRole('tab', { name: /^Lyd/ }).click();
@@ -302,6 +330,15 @@ describe.skipIf(!target)('the pictures on the front page', () => {
     await player.locator('.lp-stage button.ls-deepdive').click();
     await shot(player, 'student');
     await player.close();
+
+    // «Innstillinger» with a style of one's own, in green.
+    await page.getByRole('button', { name: 'Innstillinger' }).click();
+    const settings = page.locator('dialog[open]');
+    await settings.getByText('Egen stil', { exact: true }).click();
+    await settings.getByRole('button', { name: 'Grønn', exact: true }).click();
+    await settings.locator('.own-style').scrollIntoViewIfNeeded();
+    await shot(page, 'stil');
+    await page.keyboard.press('Escape');
     await close();
 
     await launch([]);

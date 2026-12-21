@@ -4,7 +4,7 @@ Ett format leses av redigeringsprogrammet, HTML-spilleren og
 videoeksporten. Den bindende beskrivelsen er koden i
 `src/shared/format/schema.ts`, som også kontrollerer hver prosjektfil når
 den åpnes og lagres. Denne fila forklarer tankegangen. Formatet har
-versjonsnummer (nå 22), og eldre prosjekter løftes automatisk når de
+versjonsnummer (nå 24), og eldre prosjekter løftes automatisk når de
 åpnes (`src/shared/format/migrate.ts`).
 
 ## Tre prinsipper
@@ -67,6 +67,37 @@ En video som er en lenke til en videoside, tegnes som et kort med
 stillbildet sitt (`poster`) når det finnes.
 Figurer med skjema kom i format 11; diagrammer er ikke i formatet ennå.
 Lyd kom i format 4.
+
+## Format 24: quiz
+
+```ts
+type QuizElement = ElementBase & {
+  type: 'quiz';
+  form: 'choice' | 'trueFalse';           // flervalg, eller sant eller usant
+  question: RichText;
+  options: Array<{ id: string; content: RichText; correct: boolean }>;  // flervalg
+  answer?: boolean;                        // sant eller usant: hva som er riktig
+  explanation?: RichText;                  // vises når svaret er riktig eller vises
+  fontSize?: number;                       // svarenes størrelse; spørsmålet er 1,25 ganger
+};
+interface Step { kind?: 'mark' | 'hide' | 'zoom' | 'answer'; /* ... */ }
+```
+
+- Er mer enn ett svar riktig, merker studenten alle og trykker «Svar».
+  Ellers er et trykk på et svar nok. Det er ingenting foreleseren stiller
+  inn.
+- Et svar uten tekst vises ikke for studentene, og teller ikke som riktig.
+  En quiz har fra to til seks svar.
+- Et steg av typen `answer` viser riktig svar på quizene det nevner. Det
+  kommer med når en quiz settes inn, og står etter steget quizen kommer inn
+  i. Spilleren, «Spill av», innlesingsvinduet og videoen viser svaret på
+  samme tidspunkt, etter samme klokke (`movesFrom`).
+- Det studenten svarer, lagres ikke og sendes ingen steder. Siden sier
+  ingenting om hva som er riktig før svaret vises, men svarene ligger i
+  prosjektet inne i HTML-fila.
+- En quiz kan ikke hentes inn i en «Lær mer»-boks.
+- På papir står quizene ubesvart, og etter siste lysark kommer en side med
+  svarene.
 
 ## Format 23: egen stil
 

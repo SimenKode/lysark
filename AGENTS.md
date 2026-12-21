@@ -513,6 +513,26 @@ instead of choosing silently.
   is outside that layer. Where the slide is edited it is never zoomed:
   a frame shows the part (`ZoomFrame.tsx`), so what is chosen stands
   where its handles are drawn.
+- A quiz is an element (`type: 'quiz'`; the owner asked for it on
+  20.12.2026 and chose the design the same evening): multiple choice with
+  one or more right answers, or true or false. The student answers in the
+  HTML file, learns at once whether it is right, can try again, and sees
+  the explanation. **Nothing a student answers is stored or sent**, and
+  nothing on the page says which answer is right before it is shown: the
+  right answers are kept beside the page, never in its markup, and a test
+  checks that the drawn HTML is the same whichever answer is right. That
+  the answers lie in the file is known, and the README says so. A step of
+  the kind `answer` shows the answer; `movesFrom` says how far it has come,
+  so the player, «Spill av», the recording window and the video show it
+  alike. Every quiz that is put in or copied gets its own answer step, and
+  an answer step never comes before the step that brings its quiz in.
+  Text that does not fit is made smaller by measuring a hidden copy in
+  fixed steps (`src/shared/render/quiz.ts`), so it is the same everywhere
+  it is drawn. On paper a quiz stands unanswered, with a page of answers
+  at the end. The edges of its cards are among the pairs in `pairsOf`
+  (`own.ts`). The quiz files in `src/shared/layout` and `src/player` take
+  only types from the format. In the interface the words are «Quiz»,
+  «Svar», «Forklaring» and «viser svaret».
 - A figure in a "Lær mer" box is fetched from a slide (the owner's
   choice, 25.11.2026): it is made on a slide, with the tools that are
   there, and the builder puts a copy of it in the box (a block of the
@@ -675,8 +695,8 @@ instead of choosing silently.
   remote repositories or publish anything (releases, packages) unless
   the owner asks. He asked for a release on 22.11.2026 (version 0.2.0),
   on 23.11.2026 (version 0.3.0), on 25.11.2026 (version 0.4.0) and
-  twice on 26.11.2026 (versions 0.5.0 and 0.6.0) and on 20.12.2026
-  (version 0.7.0): each is a release with the packaged
+  twice on 26.11.2026 (versions 0.5.0 and 0.6.0), on 20.12.2026
+  (version 0.7.0) and again the same evening (version 0.8.0): each is a release with the packaged
   program for Linux and Windows (from 0.4.0 the Windows installer too)
   and FFmpeg's source. Make a new
   release only when he asks for one.
