@@ -7,7 +7,10 @@
 // thought through, 22.11.2026):
 // - Icon only, for the few things everyone knows by their sign and uses all
 //   the time: undo, redo, move up and down, copy, delete, fold and unfold,
-//   and the three dots that open the choices for what they stand beside.
+//   and the three dots that open the choices for what they stand beside;
+//   and the row that lines elements up and spreads them evenly, whose signs
+//   every drawing program has (Figma, PowerPoint), and which would not fit
+//   with words.
 // - Icon and text, for the actions one looks for: open and import, save,
 //   preview, export, insert, a new slide or chapter, record, play.
 // - Text only, for choices inside a dialog and for tools whose meaning no
@@ -51,6 +54,16 @@ const PATHS = {
   open: 'm6 9 6 6 6-6',
   folded: 'm9 6 6 6-6 6',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  // Lining up: the line things are lined up on, and two boxes of different lengths.
+  alignLeft: 'M4 3v18M8 6h12v4H8zM8 14h7v4H8z',
+  alignCentre: 'M12 3v3M12 10v4M12 18v3M5 6h14v4H5zM8 14h8v4H8z',
+  alignRight: 'M20 3v18M4 6h12v4H4zM9 14h7v4H9z',
+  alignTop: 'M3 4h18M6 8h4v12H6zM14 8h4v7h-4z',
+  alignMiddle: 'M3 12h3M10 12h4M18 12h3M6 5h4v14H6zM14 8h4v8h-4z',
+  alignBottom: 'M3 20h18M6 4h4v12H6zM14 9h4v7h-4z',
+  // Spreading evenly: a box between two lines, with room on both sides.
+  spreadAcross: 'M4 3v18M20 3v18M10 7h4v10h-4z',
+  spreadDown: 'M3 4h18M3 20h18M7 10h10v4H7z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

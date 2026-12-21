@@ -1,6 +1,6 @@
 // The editing surface: the scene, drawn by the shared render code, with
-// selection, moving, resizing, snapping to the grid and in-place text
-// editing on top.
+// selection, moving, resizing, lining up with the slide and the other
+// elements (./snapping.ts) and in-place text editing on top.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { EditorState } from 'prosemirror-state';
 import { isEmptyRichText, richText } from '../../shared/format/factory';
@@ -38,6 +38,17 @@ import { newId } from '../../shared/format/factory';
 import { addCopies, cloneElements, deleteElements, stepOf } from './ops';
 import { createTextEditor, type TextEditor } from './richtext/editor';
 import { TextToolbar } from './TextToolbar';
+import {
+  EDGES,
+  marksAt,
+  snapEdge,
+  snapMove,
+  targetsFor,
+  type Edge,
+  type Marks,
+  type Rect,
+  type Targets,
+} from './snapping';
 import { currentScene, useStore } from './store';
 
 type Point = { x: number; y: number };
@@ -67,6 +78,10 @@ interface Drag {
   live: boolean;
   /** The whole group was chosen already: a click that does not drag chooses this part of it. */
   enter?: string;
+  /** What what is dragged can be lined up with, worked out when the drag begins. */
+  targets?: Targets;
+  /** For 'move': the frame round what is chosen as the drag began, which is lined up. */
+  chosen?: { id: string; frame: Rect };
   moved: boolean;
   seq: number;
 }
@@ -102,17 +117,51 @@ function hits(el: Element, p: Point, tolerance: number): boolean {
   return Math.abs(local.x) <= w / 2 + tolerance / 2 && Math.abs(local.y) <= h / 2 + tolerance / 2;
 }
 
-function snapValue(value: number, targets: number[], threshold: number): number | null {
-  let best: number | null = null;
-  for (const target of targets) {
-    if (
-      Math.abs(target - value) <= threshold &&
-      (best === null || Math.abs(target - value) < Math.abs(best - value))
-    ) {
-      best = target;
-    }
+/** The lines of a box that are lined up while it is moved: all of them. */
+const ALL_EDGES: Record<'x' | 'y', readonly Edge[]> = { x: EDGES, y: EDGES };
+
+/** The edge that a handle drags along each axis, when it drags one. */
+function draggedEdges(hx: -1 | 0 | 1, hy: -1 | 0 | 1): Record<'x' | 'y', Edge[]> {
+  const edge = (h: -1 | 0 | 1): Edge[] => (h < 0 ? ['start'] : h > 0 ? ['end'] : []);
+  return { x: edge(hx), y: edge(hy) };
+}
+
+/**
+ * The size a box comes to when a handle is dragged, from the size the
+ * pointer asks for: with the edges the handle drags lined up with what is
+ * near (`snap`), and, when it keeps its proportions, only the edge of the
+ * axis that moves most, the other following. The side opposite the handle
+ * stays where it is.
+ */
+function fitSize(
+  from: Rect,
+  asked: { w: number; h: number },
+  hx: -1 | 0 | 1,
+  hy: -1 | 0 | 1,
+  keep: boolean,
+  snap: { targets: Targets; threshold: number } | null,
+  min: number,
+): { w: number; h: number } {
+  /** The length along an axis that puts the dragged edge where it snaps, or the length asked for. */
+  const snapped = (axis: 'x' | 'y', length: number): number => {
+    const h1 = axis === 'x' ? hx : hy;
+    if (!snap || h1 === 0) return length;
+    const start = axis === 'x' ? from.x : from.y;
+    const size = axis === 'x' ? from.w : from.h;
+    const edge = h1 > 0 ? start + length : start + size - length;
+    const to = snapEdge(edge, axis, snap.targets, snap.threshold);
+    if (to === null) return length;
+    return Math.max(min, h1 > 0 ? to - start : start + size - to);
+  };
+  if (keep) {
+    const byWidth = asked.w / from.w >= asked.h / from.h;
+    const k = byWidth
+      ? snapped('x', from.w * (asked.w / from.w)) / from.w
+      : snapped('y', from.h * (asked.h / from.h)) / from.h;
+    const least = Math.max(min / from.w, min / from.h);
+    return { w: from.w * Math.max(k, least), h: from.h * Math.max(k, least) };
   }
-  return best;
+  return { w: snapped('x', asked.w), h: snapped('y', asked.h) };
 }
 
 export function Stage() {
@@ -131,7 +180,12 @@ export function Stage() {
   const inner = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
   const [transient, setTransient] = useState<Map<string, Box> | null>(null);
+  /** While an end or a point of a line is dragged: the grid lines it snaps to. */
   const [guides, setGuides] = useState<{ x?: number; y?: number }>({});
+  /** While something is moved or changed in size: what it is lined up with. */
+  const [marks, setMarks] = useState<Marks | null>(null);
+  /** Something is being moved: its handles are out of the way of what it is lined up with. */
+  const [moving, setMoving] = useState(false);
   /** While an end or a point of a line is dragged: what it snaps to. */
   const [snap, setSnap] = useState<PathSnap | null>(null);
   const drag = useRef<Drag | null>(null);
@@ -300,6 +354,15 @@ export function Stage() {
     );
   }
 
+  /** What the elements given can be lined up with while they are dragged. */
+  function targetsOf(ids: Iterable<string>): Targets {
+    const { starts, ends } = columnEdges(theme);
+    return targetsFor(scene?.elements ?? [], ids, stage, {
+      x: [...starts, ...ends],
+      y: [theme.grid.marginTop, stage.height - theme.grid.marginBottom],
+    });
+  }
+
   /** What changes size when everything that is chosen does: marks and legends follow their picture. */
   function resizable(ids: string[]): Element[] {
     return (scene?.elements ?? []).filter(
@@ -334,6 +397,7 @@ export function Stage() {
         handle: { hx: hx as -1 | 0 | 1, hy: hy as -1 | 0 | 1 },
         frame: unionBox(members.map((e) => e.box)),
         live: pullsLines(boxes),
+        targets: targetsOf(boxes.keys()),
         moved: false,
         seq: ++dragSeq.current,
       };
@@ -367,6 +431,7 @@ export function Stage() {
         boxes: new Map([[el.id, el.box]]),
         handle,
         live: 'hx' in handle && pullsLines(new Set([el.id])),
+        targets: 'hx' in handle ? targetsOf([el.id]) : undefined,
         moved: false,
         seq: ++dragSeq.current,
       };
@@ -421,11 +486,20 @@ export function Stage() {
         )
         .map((e) => [e.id, e.box]),
     );
+    // What is lined up is the frame round what is chosen, the one the lecturer sees;
+    // marks and a legend that go with a picture are not part of it.
+    const framed = resizable(ids).filter((e) => boxes.has(e.id));
+    const lead = framed[0] ?? hit;
     drag.current = {
       kind: 'move',
       start: p,
       boxes,
       live: pullsLines(boxes),
+      targets: targetsOf(boxes.keys()),
+      chosen: {
+        id: lead.id,
+        frame: unionBox((framed.length > 0 ? framed : [hit]).map((e) => e.box)),
+      },
       enter,
       moved: false,
       seq: ++dragSeq.current,
@@ -457,65 +531,67 @@ export function Stage() {
     }
     const snapping = !event.altKey;
     const threshold = 8 / scale;
-    const { starts, ends } = columnEdges(theme);
-    const xTargets = [...starts, ...ends];
-    const yTargets = [theme.grid.marginTop, stage.height - theme.grid.marginBottom];
-    const nextGuides: { x?: number; y?: number } = {};
+    let nextMarks: Marks | null = null;
 
     if (d.kind === 'move') {
+      // Shift keeps the move to one axis, and only that axis is lined up.
+      const free = { x: true, y: true };
       if (event.shiftKey) {
-        if (Math.abs(dx) > Math.abs(dy)) dy = 0;
-        else dx = 0;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          dy = 0;
+          free.y = false;
+        } else {
+          dx = 0;
+          free.x = false;
+        }
       }
-      if (snapping) {
-        const boxes = [...d.boxes.values()];
-        const left = Math.min(...boxes.map((b) => b.x)) + dx;
-        const right = Math.max(...boxes.map((b) => b.x + b.w)) + dx;
-        const top = Math.min(...boxes.map((b) => b.y)) + dy;
-        const bottom = Math.max(...boxes.map((b) => b.y + b.h)) + dy;
-        const sl = snapValue(left, starts, threshold);
-        const sr = snapValue(right, ends, threshold);
-        const sc = snapValue((left + right) / 2, [stage.width / 2], threshold);
-        if (sl !== null) {
-          dx += sl - left;
-          nextGuides.x = sl;
-        } else if (sr !== null) {
-          dx += sr - right;
-          nextGuides.x = sr;
-        } else if (sc !== null) {
-          dx += sc - (left + right) / 2;
-          nextGuides.x = sc;
-        }
-        const st = snapValue(top, yTargets, threshold);
-        const sb = snapValue(bottom, yTargets, threshold);
-        if (st !== null) {
-          dy += st - top;
-          nextGuides.y = st;
-        } else if (sb !== null) {
-          dy += sb - bottom;
-          nextGuides.y = sb;
-        }
+      const lined = snapping && d.targets && d.chosen ? d.chosen : undefined;
+      if (lined) {
+        const f = lined.frame;
+        const shift = snapMove(
+          { x: f.x + dx, y: f.y + dy, w: f.w, h: f.h },
+          d.targets!,
+          threshold,
+          free,
+        );
+        dx += shift.dx;
+        dy += shift.dy;
       }
       const boxes = new Map<string, Box>();
       for (const [id, box] of d.boxes) {
         boxes.set(id, { ...box, x: Math.round(box.x + dx), y: Math.round(box.y + dy) });
       }
+      if (lined) {
+        // What holds where the boxes came to, on whole pixels.
+        const before = d.boxes.get(lined.id)!;
+        const after = boxes.get(lined.id)!;
+        const f = lined.frame;
+        nextMarks = marksAt(
+          { x: f.x + after.x - before.x, y: f.y + after.y - before.y, w: f.w, h: f.h },
+          d.targets!,
+          ALL_EDGES,
+          true,
+        );
+      }
       place(d, boxes);
+      setMoving(true);
     } else if (d.kind === 'resize-many' && d.handle && 'hx' in d.handle && d.frame) {
       const { hx, hy } = d.handle;
       const from = d.frame;
-      let w = Math.max(16, from.w + hx * dx);
-      let h = Math.max(16, from.h + hy * dy);
       // With pictures or video among them, the corners keep the proportions; Shift turns it around.
       const proportional = [...d.boxes.keys()].some((id) => {
         const type = scene.elements.find((e) => e.id === id)?.type;
         return type === 'image' || type === 'video';
       });
-      if (hx !== 0 && hy !== 0 && proportional !== event.shiftKey) {
-        const k = Math.max(w / from.w, h / from.h);
-        w = from.w * k;
-        h = from.h * k;
-      }
+      const { w, h } = fitSize(
+        from,
+        { w: Math.max(16, from.w + hx * dx), h: Math.max(16, from.h + hy * dy) },
+        hx,
+        hy,
+        hx !== 0 && hy !== 0 && proportional !== event.shiftKey,
+        snapping && d.targets ? { targets: d.targets, threshold } : null,
+        16,
+      );
       // The opposite side stays where it is.
       const to: Box = {
         x: hx < 0 ? from.x + from.w - w : from.x,
@@ -524,6 +600,7 @@ export function Stage() {
         h,
         rotation: 0,
       };
+      if (snapping && d.targets) nextMarks = marksAt(to, d.targets, draggedEdges(hx, hy), false);
       const boxes = new Map<string, Box>();
       for (const [id, box] of d.boxes) boxes.set(id, scaleInto(box, from, to));
       place(d, boxes);
@@ -532,34 +609,19 @@ export function Stage() {
       const el = scene.elements.find((e) => e.id === id);
       const { hx, hy } = d.handle;
       const local = rotate({ x: dx, y: dy }, -box.rotation);
-      let w = Math.max(8, box.w + hx * local.x);
-      let h = Math.max(8, box.h + hy * local.y);
       // Images and video keep their proportions on the corners; Shift turns it around.
       const proportional = el?.type === 'image' || el?.type === 'video';
-      if (hx !== 0 && hy !== 0 && proportional !== event.shiftKey) {
-        const k = Math.max(w / box.w, h / box.h);
-        w = box.w * k;
-        h = box.h * k;
-      } else if (snapping && box.rotation === 0) {
-        if (hx !== 0) {
-          const edge = hx > 0 ? box.x + w : box.x + box.w - w;
-          const snapped = snapValue(edge, xTargets, threshold);
-          if (snapped !== null) {
-            w = hx > 0 ? snapped - box.x : box.x + box.w - snapped;
-            nextGuides.x = snapped;
-          }
-        }
-        if (hy !== 0) {
-          const edge = hy > 0 ? box.y + h : box.y + box.h - h;
-          const snapped = snapValue(edge, yTargets, threshold);
-          if (snapped !== null) {
-            h = hy > 0 ? snapped - box.y : box.y + box.h - snapped;
-            nextGuides.y = snapped;
-          }
-        }
-        w = Math.max(8, w);
-        h = Math.max(8, h);
-      }
+      // Only an upright box is lined up while its size changes.
+      const lining = snapping && box.rotation === 0 && d.targets ? d.targets : undefined;
+      const { w, h } = fitSize(
+        box,
+        { w: Math.max(8, box.w + hx * local.x), h: Math.max(8, box.h + hy * local.y) },
+        hx,
+        hy,
+        hx !== 0 && hy !== 0 && proportional !== event.shiftKey,
+        lining ? { targets: lining, threshold } : null,
+        8,
+      );
       // The opposite handle stays where it is.
       const centre = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
       const anchorOffset = rotate({ x: (-hx * box.w) / 2, y: (-hy * box.h) / 2 }, box.rotation);
@@ -572,12 +634,15 @@ export function Stage() {
         h: Math.round(h),
         rotation: box.rotation,
       };
+      if (lining) nextMarks = marksAt(next, lining, draggedEdges(hx, hy), false);
       place(d, new Map([[id, next]]));
     } else if (d.kind === 'path' && d.handle && 'index' in d.handle) {
       dragPathPoint(d, d.handle, p, event);
       return;
     }
-    setGuides(nextGuides);
+    setMarks(
+      nextMarks && (nextMarks.guides.length > 0 || nextMarks.gaps.length > 0) ? nextMarks : null,
+    );
   }
 
   /**
@@ -658,6 +723,8 @@ export function Stage() {
     const d = drag.current;
     drag.current = null;
     setGuides({});
+    setMarks(null);
+    setMoving(false);
     if (d && !d.moved && d.enter) useStore.getState().select([d.enter]);
     setSnap(null);
     if (d?.moved && d.kind === 'path') {
@@ -831,7 +898,8 @@ export function Stage() {
     const state = useStore.getState();
     if (state.editing || !scene) return;
     const selected = scene.elements.filter((e) => state.selection.includes(e.id));
-    const step = event.shiftKey ? 20 : 2;
+    // An arrow key moves what is chosen a pixel, ten with Shift, and lines up with nothing.
+    const step = event.shiftKey ? 10 : 1;
     const nudge = (dx: number, dy: number): void => {
       if (selected.length === 0) return;
       state.updateScene((s) => {
@@ -990,7 +1058,9 @@ export function Stage() {
               answers={stepsOpen}
             />
             <StageCamera scene={scene} />
-            <div className={`stage-overlay${editing ? ' is-editing' : ''}`}>
+            <div
+              className={`stage-overlay${editing ? ' is-editing' : ''}${moving ? ' is-moving' : ''}`}
+            >
               <ZoomFrame scene={scene} scale={scale} />
               {showGrid && (
                 <>
@@ -1020,6 +1090,7 @@ export function Stage() {
                   style={{ top: guides.y, left: 0, height: border, width: stage.width }}
                 />
               )}
+              {marks && <LineUpMarks marks={marks} scale={scale} />}
               {snap && <SnapMarks snap={snap} scene={scene} border={border} />}
               {scene.elements.map((el) => {
                 const index = stepOf(scene, el.id);
@@ -1228,6 +1299,78 @@ export function Stage() {
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * What something that is moved or changed in size is lined up with, the way
+ * Figma shows it: thin guides along the edges and middles that meet, small
+ * crosses where they meet, and each gap that is equal to another as a short
+ * bar with its size in stage pixels. Drawn in stage pixels, at sizes that
+ * stay the same on the screen however large the slide is shown.
+ */
+function LineUpMarks({ marks, scale }: { marks: Marks; scale: number }) {
+  const px = 1 / scale;
+  const arm = 3.5 * px;
+  const tick = 4 * px;
+  return (
+    <svg className="line-up-marks" aria-hidden="true">
+      {marks.guides.map((g, i) => (
+        <line
+          key={`g${i}`}
+          className="line-up-guide"
+          x1={g.axis === 'x' ? g.at : g.from}
+          y1={g.axis === 'x' ? g.from : g.at}
+          x2={g.axis === 'x' ? g.at : g.to}
+          y2={g.axis === 'x' ? g.to : g.at}
+          strokeWidth={px}
+        />
+      ))}
+      {marks.crosses.map((c, i) => (
+        <path
+          key={`c${i}`}
+          className="line-up-guide"
+          d={`M${c.x - arm} ${c.y - arm}L${c.x + arm} ${c.y + arm}M${c.x - arm} ${c.y + arm}L${c.x + arm} ${c.y - arm}`}
+          strokeWidth={px * 1.25}
+        />
+      ))}
+      {marks.gaps.map((gap, i) => {
+        const across = gap.axis === 'x';
+        const text = String(gap.size);
+        const width = (text.length * 6.6 + 10) * px;
+        const height = 16 * px;
+        const mid = (gap.from + gap.to) / 2;
+        // The size stands on the middle of its bar.
+        const cx = across ? mid : gap.across;
+        const cy = across ? gap.across : mid;
+        const bar = across
+          ? `M${gap.from} ${gap.across}H${gap.to}M${gap.from} ${gap.across - tick}v${2 * tick}M${gap.to} ${gap.across - tick}v${2 * tick}`
+          : `M${gap.across} ${gap.from}V${gap.to}M${gap.across - tick} ${gap.from}h${2 * tick}M${gap.across - tick} ${gap.to}h${2 * tick}`;
+        return (
+          <g key={`s${i}`} className="line-up-gap">
+            <path className="line-up-guide" d={bar} strokeWidth={px * 1.25} />
+            <rect
+              className="line-up-label"
+              x={cx - width / 2}
+              y={cy - height / 2}
+              width={width}
+              height={height}
+              rx={3 * px}
+            />
+            <text
+              className="line-up-size"
+              x={cx}
+              y={cy}
+              fontSize={11 * px}
+              textAnchor="middle"
+              dominantBaseline="central"
+            >
+              {text}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 

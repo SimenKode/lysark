@@ -96,7 +96,15 @@ import type { ThemeColors } from '../../shared/theme/colors';
 import { SERIES_ORDER } from '../../shared/theme/palette';
 import { SHAPE_PAIRS } from '../../shared/theme/shapes';
 import { getTheme, roleFontSize, sceneSurface } from '../../shared/theme/theme';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
+import {
+  alignMoves,
+  applyMoves,
+  spreadMoves,
+  type AlignHow,
+  type Move,
+  type SpreadHow,
+} from './align';
 import { CreditFields } from './MediaDialog';
 import { QuizFields } from './QuizForm';
 import { SecondsInput } from './SecondsInput';
@@ -210,6 +218,56 @@ function Swatches<T extends PaletteColor>(props: {
 
 // ---------- Element ----------
 
+const ALIGN_BUTTONS: ReadonlyArray<[AlignHow, IconName, string]> = [
+  ['left', 'alignLeft', 'Juster til venstre'],
+  ['centre', 'alignCentre', 'Midtstill bortover'],
+  ['right', 'alignRight', 'Juster til høyre'],
+  ['top', 'alignTop', 'Juster til toppen'],
+  ['middle', 'alignMiddle', 'Midtstill nedover'],
+  ['bottom', 'alignBottom', 'Juster til bunnen'],
+];
+const SPREAD_BUTTONS: ReadonlyArray<[SpreadHow, IconName, string]> = [
+  ['across', 'spreadAcross', 'Fordel jevnt bortover'],
+  ['down', 'spreadDown', 'Fordel jevnt nedover'],
+];
+
+/**
+ * Lines the chosen elements up, as the row of buttons in Figma: several to
+ * the frame round them all, one (or one group) to the slide; and spreads
+ * three or more evenly. A group moves as one. A button that would change
+ * nothing cannot be pressed. Each press is one step in «Angre».
+ */
+function AlignRow({ scene, selected }: { scene: Scene; selected: Element[] }) {
+  const stage = useStage();
+  const ids = selected.map((el) => el.id);
+  const run = (moves: (s: Scene) => Move[]) => (): void =>
+    useStore.getState().updateScene((s) => applyMoves(s, moves(s)));
+  const button = (icon: IconName, name: string, moves: (s: Scene) => Move[]) => (
+    <button
+      key={icon}
+      type="button"
+      className="icon-only"
+      aria-label={name}
+      title={name}
+      disabled={moves(scene).length === 0}
+      onClick={run(moves)}
+    >
+      <Icon name={icon} />
+    </button>
+  );
+  return (
+    <div className="align-row" role="toolbar" aria-label="Juster og fordel">
+      {ALIGN_BUTTONS.map(([how, icon, name]) =>
+        button(icon, name, (s) => alignMoves(s, ids, how, stage)),
+      )}
+      <span className="align-gap" />
+      {SPREAD_BUTTONS.map(([how, icon, name]) =>
+        button(icon, name, (s) => spreadMoves(s, ids, how)),
+      )}
+    </div>
+  );
+}
+
 function BoxFields({ el }: { el: Element }) {
   const update = useElementUpdate(el.id);
   const set = (key: 'x' | 'y' | 'w' | 'h' | 'rotation') => (value: number) =>
@@ -234,6 +292,10 @@ function BoxFields({ el }: { el: Element }) {
           onChange={set('rotation')}
         />
       </div>
+      <p className="hint">
+        Det du drar, festes til kantene og midten av lysarket og de andre elementene. Hold Alt nede
+        for å la være. Piltastene flytter én piksel, ti med Shift.
+      </p>
       <div className="button-row">
         <button type="button" onClick={order('front')}>
           Lengst fram
@@ -2010,6 +2072,7 @@ function ElementPanel({ scene }: { scene: Scene }) {
     return (
       <div className="panel-body">
         <h3>{describeElement(figure)}</h3>
+        <AlignRow scene={scene} selected={selected} />
         <FigureFields figure={figure} />
         <div className="button-row">
           <button type="button" onClick={duplicate}>
@@ -2079,6 +2142,7 @@ function ElementPanel({ scene }: { scene: Scene }) {
             ? `Gruppe med ${membersOf(scene, group).length} deler`
             : `${selected.length} elementer valgt`}
         </h3>
+        <AlignRow scene={scene} selected={selected} />
         {group && (
           <p className="hint">
             Klikk en gang til på en del for å velge bare den. Dobbeltklikk for å skrive i den.
@@ -2100,6 +2164,7 @@ function ElementPanel({ scene }: { scene: Scene }) {
   return (
     <div className="panel-body">
       <h3>{describeElement(el)}</h3>
+      <AlignRow scene={scene} selected={selected} />
       {el.type === 'text' && <TextFields el={el} scene={scene} />}
       {el.type === 'image' && <ImageFields el={el} />}
       {el.type === 'image' && <ImageMarks el={el} scene={scene} />}

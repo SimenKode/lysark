@@ -27,6 +27,11 @@
   --title-weight: 700;
   /* This typeface is wider than USN's: titles are drawn smaller, to take the same room. */
   --title-fit: 0.83;
+  /* What something that is moved is lined up with, as in Figma: the same on
+     every style, since it belongs to the editor, not to the slide. It stands
+     out at 3:1 or more on the light, the dark and USN's slides, and white
+     text on it reads at 4.5:1. */
+  --guide: #e6007e;
 }
 :root[data-look='usn'] {
   --lilla: #7800f0;
@@ -816,7 +821,34 @@ textarea {
 }
 .guide {
   position: absolute;
-  background: var(--oransje);
+  background: var(--guide);
+}
+/* While something is moved, its handles give way to what it is lined up with, as in Figma. */
+.stage-overlay.is-moving .handle {
+  display: none;
+}
+/* What something that is moved or changed in size is lined up with (LineUpMarks in Stage.tsx). */
+.line-up-marks {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.line-up-guide {
+  fill: none;
+  stroke: var(--guide);
+  stroke-linecap: square;
+}
+.line-up-label {
+  fill: var(--guide);
+}
+.line-up-size {
+  fill: #fff;
+  font-family: 'Liberation Sans', Arial, Helvetica, sans-serif;
+  font-weight: 700;
 }
 .grid-column {
   position: absolute;
@@ -1561,6 +1593,23 @@ input[type='text'].audio-number {
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
+}
+/* The row that lines the chosen elements up and spreads them evenly: small
+   buttons with only their sign, as in Figma, so all of them fit on one line. */
+.align-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.align-row button.icon-only {
+  min-width: 0;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+}
+.align-row .align-gap {
+  width: 8px;
 }
 .check {
   display: flex;
@@ -2590,7 +2639,7 @@ button.figure-choice:focus-visible {
   pointer-events: none;
 }
 .snap-guide {
-  stroke: var(--oransje);
+  stroke: var(--guide);
   stroke-dasharray: 6 6;
 }
 .snap-line {
