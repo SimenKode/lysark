@@ -4102,6 +4102,34 @@ festingen, alle oppsettene i fem stiler liggende og stående, og listene i
 seks oppsett er sett på. **Ikke prøvd:** et pakket program, Windows, ekte
 mus og skjermleser.
 
+### 6.65 Versjon 0.9.0 er gitt ut (21.12.2026)
+
+Eieren svarte «Ja, lag 0.9.0» da han ble spurt etter 6.64, og fikk den
+installert.
+
+- Filene: `Lysark-0.9.0-windows-installasjon.exe` (161 MB),
+  `Lysark-0.9.0-win.zip` (222 MB), `Lysark-0.9.0.AppImage` (203 MB), og de
+  tre filene med FFmpegs kildekode, de samme som før (samme FFmpeg-bygg).
+  Prosjektformatet er 26; i 0.8.0 var det 24.
+- Forsiden (README) har avsnitt om festing, oppsett og egne maler,
+  kapittelsider og lister, med to nye bilder (`maler.png`, `liste.png`).
+  Bildetesten har fått et lysark med en syklus. Alle bildene er tatt på
+  nytt og sett på, og ingen viser USNs logo.
+- Testene som ikke starter programmet: 774 besto, 2 hoppes over.
+  Ende-til-ende-testene er kjørt mot det pakkede Linux-programmet, i fire
+  grupper side om side: 258 besto, 1 hoppes over. Én feilet:
+  e2e-quiz-html («answers with the mouse, and nothing on the slide moves»)
+  fant alt på quizen 13 piksler høyere etter svaret, med de samme
+  størrelsene, mens maskinen var travel. Fila besto alene, 12 av 12. Det
+  samme skjedde én gang i 6.64. At alt flytter seg like mye, tyder på at
+  siden ennå ikke hadde satt seg, ikke på at quizen flytter noe.
+- Installert på eierens PC (Linux Mint) med AppImageLauncher, som før:
+  «Lysark (0.9.0)» i menyen, fila i `~/Applications/`. 0.8.0 står der
+  fortsatt. 42 tester er kjørt mot den installerte fila: festing, oppsett
+  og maler, lister og kapitler.
+- **Ikke prøvd i den utgitte utgaven:** Windows. Verken installasjonsfila
+  eller zip-fila er startet der.
+
 ## 7. Hvordan importen sammenlignes med PDF-ene
 
 Slik sammenlignes importen med PDF-ene: `tests/real-screens.test.ts`

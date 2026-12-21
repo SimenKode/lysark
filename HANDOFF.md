@@ -13,52 +13,14 @@ lager også **video** med stemmen din og teksting.
 Programmet skal kunne brukes av en foreleser uten opplæring. Det styrer
 ordvalg og knapper.
 
-## Nytt i 0.8.0 (21.12.2026)
-
-- **Kapitler er lette å lage.** «Nytt kapittel» står over lysarklista, og
-  du skriver navnet med en gang. Høyreklikk på et lysark eller et
-  kapittel gir en meny. Lysark og hele kapitler kan dras, og et kapittel
-  kan skjules i lista.
-- **Stil i «Innstillinger»:** «Lys», «Mørk», «USN» og «Egen stil». I egen
-  stil velger du bunn, hovedfarge, farge til å framheve med og skrift i
-  overskriftene, og Lysark passer på at teksten kan leses. Fra startsiden
-  velger du stilen nye forelesninger får.
-- **Quiz:** flervalg med ett eller flere riktige svar, eller sant eller
-  usant. Studenten får svar med en gang og kan prøve igjen. Riktig svar
-  kommer som et steg i videoen. På papir kommer svarene på en egen side.
-
-**Dette valgte du kl. 17 (fire spørsmål, «Ja, følg dem»):** de fire
-anbefalingene om egen stil, quiztyper, hva studenten får vite, og quiz i
-videoen. Se historikken 6.62.
-
-**Dette valgte jeg selv. Si fra om noe er feil:**
-
-- **«Seksjon» heter nå «Kapittelside»,** og en ny kapittelside begynner et
-  kapittel.
-- **Et kapittel som blir tomt, tas bort,** med beskjed og «Angre».
-- **Et lysark som slippes på et skjult kapittel,** blir liggende skjult, så
-  du kan sortere flere inn etter hverandre.
-- **Seriffer i egen stil gjelder bare overskrifter og store tall.** Det
-  følger ikke med noen halvfet skrift med seriffer.
-- **Ordet «Tema» er borte;** det heter «stil» overalt.
-- **Svarene på en quiz ligger i HTML-fila.** De vises ikke før studenten har
-  svart, men den som leter i fila, finner dem. Forsiden sier det.
-- **Knapper for senket og hevet skrift** (CO₂, m²) står nå i alle
-  tekstfelt.
-
-En forelesning lagret i 0.8.0 kan ikke åpnes i eldre utgaver.
-
-## Bygget etter 0.8.0, ikke gitt ut ennå (21.12.2026)
-
-Dette ligger i koden på GitHub, men ikke i et program du kan installere.
-Det kommer med neste utgivelse, når du ber om den.
+## Nytt i 0.9.0 (21.12.2026)
 
 - **Festing som i Figma:** et element festes til kantene og midten av
   andre elementer og av lysarket, og til like mellomrom. Alt slår det av.
-  Nye knapper retter inn og fordeler flere elementer.
-- **Maler:** pila ved «Nytt lysark» gir 11 oppsett, laget etter
-  KI-foredraget. «Lagre som mal» gjør et lysark til din egen mal i alle
-  forelesninger.
+  Nye knapper under «Element» retter inn og fordeler flere elementer.
+- **Oppsett og maler:** pila ved «Nytt lysark» gir 11 oppsett, laget
+  etter KI-foredraget. «Lagre som mal» gjør et lysark til din egen mal i
+  alle forelesninger.
 - **Kapittelsider som følger kapitlene:** nummer og navn holdes riktige.
   «Nytt kapittel» lager en, og «La nummer og navn følge kapitlene» gjør
   det på sidene du har fra før.
@@ -66,7 +28,18 @@ Det kommer med neste utgivelse, når du ber om den.
   gir ny boks. Oppsettet kan byttes, og løse bokser kan gjøres om til en
   liste.
 
-En forelesning lagret med neste utgave kan ikke åpnes i 0.8.0.
+**Dette valgte jeg selv. Si fra om noe er feil:**
+
+- **Festingen:** rosa linjer, Alt slår den av, og piltastene flytter én
+  piksel (ti med Shift) i stedet for to og tjue.
+- **Forside, kapittelside og avslutning** legges ut som i KI-foredraget i
+  alle stiler unntatt USN, der de gir plass til USNs former.
+- **«Lagvis oppbygging» heter nå «Lag».**
+- **Knappene over lysarklista** står på hver sin rad, fordi «Nytt lysark»
+  ble kuttet da pila kom til.
+
+En forelesning lagret i 0.9.0 kan ikke åpnes i 0.8.0 eller eldre. Det som
+kom i 0.8.0 (kapitler, stil, quiz), står i historikken 6.62.
 
 **I KI-foredraget** står et nytt lysark 46, «Bygg horisontalt: gjør én ting
 ferdig før du går videre», i kapittelet «Slop», med teksten du godtok. Det
@@ -81,21 +54,23 @@ tomt. Fila slik den var, ligger ved siden av som
    beholde utseendet eller gjøres om til ny stil. Kapitlene følger med.
 2. **Rette opp** lysarkene: flytte, skrive, og dele inn i kapitler med
    knapp, høyreklikk og dra. Velge stil, også din egen.
-3. **Lage figurer:** fra en mal med skjema, søyle- og linjediagram fra
-   en tabell med tall, et nettverk av noder og koblinger, eller fritt av
-   bokser og streker som henger sammen.
-4. **Lage steg med bevegelse:** ting kommer inn, markeres, tas bort,
+3. **Lage nye lysark** fra ferdige oppsett eller dine egne maler, med
+   kapittelsider som holder seg riktige.
+4. **Lage figurer:** lister du skriver rett i, figurer med skjema, søyle-
+   og linjediagram fra en tabell med tall, et nettverk av noder og
+   koblinger, eller fritt av bokser og streker som henger sammen.
+5. **Lage steg med bevegelse:** ting kommer inn, markeres, tas bort,
    eller bildet zoomer inn på et utsnitt.
-5. **Lage quiz** studentene svarer på i forelesningen.
-6. **Legge til «Lær mer»** på hva som helst, med bilder fra Wikimedia
+6. **Lage quiz** studentene svarer på i forelesningen.
+7. **Legge til «Lær mer»** på hva som helst, med bilder fra Wikimedia
    Commons og Openverse, figurer hentet fra et lysark, og **merker på
    et bilde**.
-7. **Lese inn stemmen** og ansiktet ditt i en sirkel. Gå fram og tilbake
+8. **Lese inn stemmen** og ansiktet ditt i en sirkel. Gå fram og tilbake
    som du vil; opptaket går hele tiden.
-8. **Rette på lyden:** klippe, legge inn pauser, flytte steg, ta om.
-9. **Legge musikk og lyd under forelesningen** i fanen «Tidslinje».
-10. **Avslutte med USNs logoanimasjon** (i USN-stil).
-11. **Lage video** (MP4) med teksting og kapitler, og GIF. Også en video
+9. **Rette på lyden:** klippe, legge inn pauser, flytte steg, ta om.
+10. **Legge musikk og lyd under forelesningen** i fanen «Tidslinje».
+11. **Avslutte med USNs logoanimasjon** (i USN-stil).
+12. **Lage video** (MP4) med teksting og kapitler, og GIF. Også en video
     av bare noen få lysark.
 
 ## Slik virker det nye opptaket
@@ -132,24 +107,25 @@ tomt. Fila slik den var, ligger ved siden av som
 
 ## Det jeg trenger fra deg
 
-0. **Se på lysark 46 i KI-foredraget.** Stemmer teksten, og står det på
+0. **Prøv 0.9.0:** flytt ting og se om festingen føles som Figma. Lag
+   nye lysark fra pila ved «Nytt lysark», lag et kapittel, og skriv en
+   liste. Er det raskere å lage et lysark nå?
+1. **Se på lysark 46 i KI-foredraget.** Stemmer teksten, og står det på
    riktig sted? Skriv manuset selv.
-1. **Si fra når du vil ha neste utgivelse,** så du kan prøve festingen,
-   malene, kapittelsidene og listene.
-1. **Les inn med kameraet på, og bytt lysark.** Står sirkelen fortsatt
+2. **Les inn med kameraet på, og bytt lysark.** Står sirkelen fortsatt
    stille? Det er målt med prøvekamera, ikke med et ekte.
-2. **Trykk «Ferdig» etter et opptak,** og rediger et lysark mens det
+3. **Trykk «Ferdig» etter et opptak,** og rediger et lysark mens det
    står «Lagrer opptaket». Kommer opptaket på plass?
-3. **Importer en stående PDF** og lag en kort video. Er 9:16 riktig, og
+4. **Importer en stående PDF** og lag en kort video. Er 9:16 riktig, og
    ser tittellysarket bra ut stående?
-4. **Sett «Tid uten lyd»** på et par lysark, og prøv «Bruk på alle
+5. **Sett «Tid uten lyd»** på et par lysark, og prøv «Bruk på alle
    lysark uten lyd». Er det lett å finne nå?
-5. **Lag et nettverk:** «Sett inn → Figur → Nettverk». Dra nodene, bøy
+6. **Lag et nettverk:** «Sett inn → Figur → Nettverk». Dra nodene, bøy
    en kobling, og dra en ende inn på en annen kobling. Er håndtakene
    lette nok å treffe?
-6. **Importer Stål, Trevirke og Praktisk HMS på nytt** og se på
+7. **Importer Stål, Trevirke og Praktisk HMS på nytt** og se på
    tabellene (Stål 4, Trevirke 17 og 19, HMS 35).
-7. **Det som sto fra før:** bevegelsene, figur i «Lær mer», et diagram
+8. **Det som sto fra før:** bevegelsene, figur i «Lær mer», et diagram
    fra en av dine egne PowerPoint-filer, «Behold utseendet» på Windows
    med en egen forelesning, installasjonsfila på en USN-PC, vilkårene
    til Openverse (historikken, 6.24), egen mikrofon og musikk.
@@ -157,10 +133,10 @@ tomt. Fila slik den var, ligger ved siden av som
 ## Neste steg, i rekkefølge
 
 1. **Det du melder** etter å ha prøvd.
-2. **Windows:** ingenting av det som er nytt i 0.6.0, 0.7.0 og 0.8.0, er prøvd
+2. **Windows:** ingenting av det som er nytt i 0.6.0 til 0.9.0, er prøvd
    der, heller ikke installasjonsfila. Fra før gjenstår innlesing, fritt
    opptak, PDF-import og grupper.
-3. **Ny utgivelse** når du ber om det, med det som er bygget etter 0.8.0.
+3. **Ny utgivelse** når du ber om det.
 4. **Håndlaget stil** (leveranse 5). Venter på USNs svar om indigo
    tavle, og på spørsmål til deg før den bygges.
 5. **Ikke bygget, fordi det er nye funksjoner:** ekte formler, flere
@@ -171,9 +147,9 @@ tomt. Fila slik den var, ligger ved siden av som
 
 | Hva | Linux Mint | Windows 11 (VM) |
 | --- | --- | --- |
-| Automatiske tester (896) | Ja, 893 besto og 3 hoppes over, 21.12, på koden som er gitt ut | – |
-| **Den pakkede utgaven 0.8.0** | Ja: 239 ende-til-ende-tester mot det pakkede programmet. Én feilet én gang mens maskinen var travel, og besto alene. 73 tester er også kjørt mot AppImage-fila du har installert, med kapitler, egen stil og quiz | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0, 0.7.0 og 0.8.0 er startet der |
-| **Festing, maler, kapittelsider, lister** (bygget etter 0.8.0) | Ja, i det skjulte vinduet med mus og tastatur, og 1 031 tester besto 21.12 på koden (4 hoppes over). Ikke i et pakket program | **Nei** |
+| Automatiske tester (1 035) | Ja, 1 032 besto og 3 hoppes over, 21.12, på 0.9.0 | – |
+| **Den pakkede utgaven 0.9.0** | Ja: 258 ende-til-ende-tester mot det pakkede programmet. Én feilet én gang mens maskinen var travel, og besto alene. 42 tester er også kjørt mot AppImage-fila du har installert, med festing, oppsett, lister og kapitler | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0 til 0.9.0 er startet der |
+| **Festing, oppsett, kapittelsider, lister** (nytt i 0.9.0) | Ja, med mus og tastatur i det skjulte vinduet, i det pakkede programmet og i den installerte fila | **Nei** |
 | **Kapitler i lysarklista** (nytt i 0.8.0) | Ja, med mus og tastatur i det skjulte vinduet: knappen, menyene, dra, skjule, angre, «Innhold» i HTML-fila | **Nei** |
 | **Egen stil** (nytt i 0.8.0) | Ja: 469 fargepar regnet ut, fire egne stiler sett på, i programmet, HTML-fila og en video | **Nei** |
 | **Quiz** (nytt i 0.8.0) | Ja: med mus og tastatur i HTML-fila, utskrift til PDF, video og «Spill av», i alle stilene, liggende og stående | **Nei** |
@@ -227,10 +203,17 @@ festede piler er ikke prøvd der.
 - **Lysarklista:** et kapittel kan ikke dras med finger; bruk knappene eller
   menyen. Ikke prøvd med over 100 lysark.
 
-- **Maler med skjema:** teksten krymper ikke av seg selv når den er for
-  lang for boksen. En del kan ikke flyttes eller få egen farge før du
-  gjør figuren om til fri figur. På tidsaksen står hendelsene med lik
-  avstand, ikke etter hvor lang tid det er mellom dem.
+- **Oppsett:** en tom boks med strek ved siden av viser fortsatt streken
+  for studentene; ta bort boksen eller streken om du ikke bruker den.
+  Forside og avslutning på stående lysark lar nedre halvdel stå tom.
+- **Lister:** et rutenett med tre bokser blir én rad. «Lag» med mer enn
+  seks lag begynner på fargene igjen.
+- **Figurer med skjema:** i en liste, en prosess og lag krymper teksten
+  til den får plass, men ikke under skriftstørrelse 12. I en
+  sammenligning og på en tidsakse krymper den ikke av seg selv. En del
+  kan ikke flyttes eller få egen farge før du gjør figuren om til fri
+  figur. På tidsaksen står hendelsene med lik avstand, ikke etter hvor
+  lang tid det er mellom dem.
 - **Diagrammer:** bare stående søyler og linjer. Linjene er rette
   mellom punktene. Radene kan ikke flyttes i tabellen. Lange navn langs
   aksen kan gå over hverandre.
@@ -306,13 +289,13 @@ Hele lista står i [docs/historikk.md](docs/historikk.md), del 5.
 
 | Hva | Hvor |
 | --- | --- |
-| Utgivelsen, gitt ut 21.12.2026 da du ba om det | <https://github.com/SimenKode/lysark/releases/tag/v0.8.0> |
-| Programmet, ferdig pakket | `release/Lysark-0.8.0-windows-installasjon.exe` og `release/Lysark-0.8.0-win.zip` (Windows), `release/Lysark-0.8.0.AppImage` (Linux) |
+| Utgivelsen, gitt ut 21.12.2026 da du ba om det | <https://github.com/SimenKode/lysark/releases/tag/v0.9.0> |
+| Programmet, ferdig pakket | `release/Lysark-0.9.0-windows-installasjon.exe` og `release/Lysark-0.9.0-win.zip` (Windows), `release/Lysark-0.9.0.AppImage` (Linux) |
 | Koden | `~/Forelesningsverktoy/lysark`, offentlig på GitHub (<https://github.com/SimenKode/lysark>) |
 | Loggen: alt som er gjort, prøvd og sagt | [docs/historikk.md](docs/historikk.md) |
 | Planen | [docs/plan.md](docs/plan.md) |
 | Reglene for den som bygger | [AGENTS.md](AGENTS.md) |
-| Installert på PC-en din 21.12.2026 | «Lysark (0.8.0)» i menyen; fila ligger i `~/Applications/`. «Lysark (0.7.0)» står der fortsatt |
+| Installert på PC-en din 21.12.2026 | «Lysark (0.9.0)» i menyen; fila ligger i `~/Applications/`. «Lysark (0.8.0)» står der fortsatt |
 | I Windows-VM-en | Lysark 0.5.0 er installert (kan avinstalleres fra Innstillinger), og `C:\Users\simen\lysark-test\` ligger der fra før, nå også med mappene `diagram`, `diagram-usn` og `nytt` |
 | Prøvefila med diagrammer fra PowerPoint | `eksempler/fra-powerpoint/diagram.pptx` (ikke i git) |
 
@@ -327,10 +310,8 @@ forelesere. En forelesning er én HTML-fil som åpnes, redigeres og lagres
 i Lysark og vises i nettleseren. Lysark gjør også PowerPoint og PDF om til
 HTML, og lager video med stemmen min.
 Prosjektet ligger i ~/Forelesningsverktoy/lysark, har sitt eget git-repo
-og ligger offentlig på GitHub (SimenKode/lysark). Versjon 0.8.0 er gitt
-ut (21.12.2026; historikken 6.62 og 6.63). Etter den er festing som i
-Figma, maler, kapittelsider og lister som SmartArt bygget (6.64), men
-ikke gitt ut.
+og ligger offentlig på GitHub (SimenKode/lysark). Versjon 0.9.0 er gitt
+ut (21.12.2026; historikken 6.64 og 6.65).
 
 Før du gjør noe annet:
 1. Les AGENTS.md. Reglene er bindende.
@@ -351,8 +332,8 @@ Rammer:
 - Hold HANDOFF.md kort og lettlest for meg. Det som er gjort og prøvd i
   detalj, hører hjemme i docs/historikk.md.
 
-Det jeg har funnet siden sist (versjon 0.8.0: kapitler, egen stil, quiz,
-opptak med ekte kamera og mikrofon, det som er nytt siden 0.5.0 på
+Det jeg har funnet siden sist (versjon 0.9.0: festing, oppsett og maler,
+kapittelsider, lister, lysark 46 i KI-foredraget, opptak med ekte kamera og mikrofon, det som er nytt siden 0.5.0 på
 Windows):
 (skriv her)
 

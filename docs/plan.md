@@ -646,7 +646,7 @@ Eieren ba om bedre organisering av kapitler, valg av stil i
 - **Quiz:** flervalg og sant eller usant, med svar som steg i videoen.
   Svar med tall eller fritekst kan komme senere, om eieren vil.
 
-## Festing, maler og lister (21.12.2026, etter 0.8.0)
+## Festing, maler og lister (21.12.2026, versjon 0.9.0)
 
 Eieren ba om festing som i Figma, maler som i PowerPoint, kapittelbytte
 som er standard, og lister som virker som SmartArt (historikk.md 6.64).
@@ -657,7 +657,7 @@ som er standard, og lister som virker som SmartArt (historikk.md 6.64).
   kapitlene (format 25).
 - **Lister:** «Liste», «Rad», «Rutenett», «Syklus», og «Oppsett» som
   bytter mellom dem, «Prosess» og «Lag» (format 26).
-- Ikke gitt ut ennå.
+- Gitt ut som 0.9.0 samme dag, da eieren ba om det.
 
 ## Rekkefølgen videre
 

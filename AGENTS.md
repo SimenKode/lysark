@@ -752,7 +752,8 @@ instead of choosing silently.
   the owner asks. He asked for a release on 22.11.2026 (version 0.2.0),
   on 23.11.2026 (version 0.3.0), on 25.11.2026 (version 0.4.0) and
   twice on 26.11.2026 (versions 0.5.0 and 0.6.0), on 20.12.2026
-  (version 0.7.0) and again the same evening (version 0.8.0): each is a release with the packaged
+  (version 0.7.0) and again the same evening (version 0.8.0), and on
+  21.12.2026 (version 0.9.0): each is a release with the packaged
   program for Linux and Windows (from 0.4.0 the Windows installer too)
   and FFmpeg's source. Make a new
   release only when he asks for one.
