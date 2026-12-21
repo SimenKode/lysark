@@ -86,20 +86,38 @@ sier fra om det som ikke kom med.
 
 ### 2. Rediger lysarkene
 
-Klikk for å velge, dra for å flytte, dobbeltklikk for å skrive.
+Klikk for å velge, dra for å flytte, dobbeltklikk for å skrive. Det du
+flytter, fester seg til kantene og midten av de andre elementene og av
+lysarket, og til like mellomrom. Hold Alt nede for å la være. Under
+«Element» retter knappene inn og fordeler flere elementer jevnt.
+
+**Nye lysark.** «Nytt lysark» gir et lysark med tittel og tekst. Pila ved
+siden av viser flere oppsett: forside, kapittelside, to kolonner, tre
+punkter, bilde og tekst, store tall, spørsmål til salen og flere. Boksene
+har en grå hjelpetekst som bare vises i Lysark. Høyreklikk på et lysark og
+velg «Lagre som mal» for å bruke det igjen, også i andre forelesninger.
+
+![Oppsettene du kan velge når du lager et nytt lysark](docs/bilder/maler.png)
 
 **Kapitler.** Stå på lysarket der kapittelet skal begynne, trykk «Nytt
-kapittel» over lysarklista, og skriv navnet. Studentene ser kapitlene i
+kapittel» over lysarklista, og skriv navnet. Du får en kapittelside med
+nummer og navn, og Lysark holder dem riktige når du flytter kapitler eller
+gir dem nytt navn. Studentene ser kapitlene i
 «Innhold». Høyreklikk på et lysark eller et kapittel for å flytte det, gi
 det nytt navn eller slette det. Lysark og hele kapitler kan også dras dit
 du vil ha dem, og pila foran et kapittel skjuler lysarkene i det.
 
 ![Lysarklista med kapitler, og menyen du får når du høyreklikker](docs/bilder/kapitler.png)
 
-**Figurer.** «Sett inn» og «Figur» gir deg en prosess, en lagvis
-oppbygging, en sammenligning, en tidsakse, et søylediagram eller et
-linjediagram. Du fyller ut et skjema, og figuren tegner seg selv. Tall
-til et diagram kan du lime rett inn fra et regneark.
+**Lister og figurer.** «Sett inn» og «Figur» gir deg en liste, en rad, et
+rutenett, en prosess, en syklus, lag, en sammenligning, en tidsakse, et
+søylediagram eller et linjediagram. I en liste skriver du rett i boksene:
+Enter gir en ny boks, og resten ordner seg jevnt. Under «Oppsett» bytter du
+mellom liste, rad, rutenett, prosess, syklus og lag uten at teksten blir
+borte. Har du løse bokser fra før, merker du dem og velger «Gjør om til
+liste». Tall til et diagram kan du lime rett inn fra et regneark.
+
+![En syklus med tre bokser, mens det skrives i den ene](docs/bilder/liste.png)
 
 ![Et søylediagram, med tabellen for tallene til høyre](docs/bilder/figur.png)
 

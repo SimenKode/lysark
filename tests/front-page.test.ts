@@ -160,6 +160,11 @@ function lecture(voice: Uint8Array, music: Uint8Array): Project {
     box: { x: 120, y: 260, w: 1100, h: 600, rotation: 0 },
   });
   quiz.timeline.push(answerStep(['quiz'], 't_svar'));
+  const listed = add('Overskrift E');
+  const list = newFigure('list', { x: 360, y: 260, w: 1200, h: 680, rotation: 0 }, id);
+  list.arrangement = 'cycle';
+  list.items = ['A', 'B', 'C'].map((t) => ({ id: id(), text: `Boks ${t}`, detail: `Tekst ${t}` }));
+  listed.elements.push(list);
 
   for (const scene of project.scenes) {
     followTemplates(scene);
@@ -309,6 +314,19 @@ describe.skipIf(!target)('the pictures on the front page', () => {
     await fourth.click({ button: 'right' });
     await page.getByRole('menu', { name: 'Valg for lysarket' }).waitFor();
     await shot(page, 'kapitler');
+    await page.keyboard.press('Escape');
+
+    // The gallery of layouts beside «Nytt lysark».
+    await page.getByRole('button', { name: 'Velg oppsett for nytt lysark' }).click();
+    await page.getByRole('dialog').waitFor();
+    await shot(page, 'maler');
+    await page.keyboard.press('Escape');
+
+    // A list, written in straight on the slide.
+    await slide(6);
+    await page.locator('.stage-inner .ls-el-shape', { hasText: 'Boks B' }).dblclick();
+    await page.keyboard.press('End');
+    await shot(page, 'liste');
     await page.keyboard.press('Escape');
 
     await slide(2);
