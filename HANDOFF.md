@@ -144,7 +144,7 @@ En forelesning lagret i 0.8.0 kan ikke åpnes i eldre utgaver.
 
 | Hva | Linux Mint | Windows 11 (VM) |
 | --- | --- | --- |
-| Automatiske tester (882) | Ja, 879 besto og 3 hoppes over, 21.12, på koden som er gitt ut | – |
+| Automatiske tester (896) | Ja, 893 besto og 3 hoppes over, 21.12, på koden som er gitt ut | – |
 | **Den pakkede utgaven 0.8.0** | Ja: 239 ende-til-ende-tester mot det pakkede programmet. Én feilet én gang mens maskinen var travel, og besto alene. 73 tester er også kjørt mot AppImage-fila du har installert, med kapitler, egen stil og quiz | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0, 0.7.0 og 0.8.0 er startet der |
 | **Kapitler i lysarklista** (nytt i 0.8.0) | Ja, med mus og tastatur i det skjulte vinduet: knappen, menyene, dra, skjule, angre, «Innhold» i HTML-fila | **Nei** |
 | **Egen stil** (nytt i 0.8.0) | Ja: 469 fargepar regnet ut, fire egne stiler sett på, i programmet, HTML-fila og en video | **Nei** |

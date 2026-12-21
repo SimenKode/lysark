@@ -3973,8 +3973,9 @@ følg dem»:
 - Prosjektformatet ble 24.
 
 **Prøvd på Linux Mint:** typekontrollen er ren, og hele testsamlingen
-består på den siste koden, kjørt i fire grupper side om side: 879 tester,
-3 hoppes over. Av dem er 57 nye for kapitlene, 28 for stilene og 51 for
+består på den siste koden, kjørt i grupper side om side: 654 tester uten
+programvindu, og 239 ende-til-ende-tester mot det pakkede programmet
+(6.63); 3 hoppes over. Av dem er 57 nye for kapitlene, 28 for stilene og 51 for
 quizen. Quizen er prøvd med mus og tastatur i den eksporterte fila, ekte
 utskrift til PDF, en video der bildet før og etter svarsteget er målt,
 «Spill av» med stemme, og innlesingsvinduet. Bilder av lysarklista,
