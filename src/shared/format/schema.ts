@@ -41,8 +41,10 @@ export const FORMAT_NAME = 'lysark';
  * 23: a style of the lecturer's own: light or dark ground, two colours and
  *    the typeface of the titles ("own" in the theme).
  * 24: the quiz, and the step that shows its answer.
+ * 25: a text box can carry a hint and can follow the chapter (its number or
+ *    its name); a place for a picture that is not chosen yet.
  */
-export const FORMAT_VERSION = 24;
+export const FORMAT_VERSION = 25;
 
 export { stageOf, stageFor, orientationOf, type Stage, type Orientation } from './constants';
 
@@ -215,6 +217,13 @@ export const TEXT_ROLES = ['title', 'subtitle', 'heading', 'body', 'caption', 'n
 export const TextRole = z.enum(TEXT_ROLES);
 export type TextRole = z.infer<typeof TextRole>;
 
+/**
+ * What a text box can follow: the number of the chapter its slide stands in,
+ * or the chapter's name (`followChapters` in src/shared/layout/chapters.ts).
+ */
+export const TEXT_FIELDS = ['chapterNumber', 'chapterName'] as const;
+export type TextField = (typeof TEXT_FIELDS)[number];
+
 const textElement = z.object({
   ...elementBase,
   type: z.literal('text'),
@@ -229,6 +238,18 @@ const textElement = z.object({
   valign: z.enum(['top', 'middle', 'bottom']),
   /** Optional override; must be allowed on the surface by the contrast table. */
   color: PaletteColor.optional(),
+  /**
+   * What the box is for, said where the slide is edited while nothing is
+   * written in it (as in a layout or a template). Never shown to a student:
+   * an empty box draws nothing in the HTML file, the video or on paper.
+   */
+  hint: z.string().optional(),
+  /**
+   * The box shows the number or the name of the chapter its slide stands
+   * in, as a chapter page does. Its text is written by `followChapters`
+   * after every change; what is drawn is only the text.
+   */
+  field: z.enum(TEXT_FIELDS).optional(),
 });
 
 export const Crop = z.object({ l: z.number(), t: z.number(), r: z.number(), b: z.number() });
@@ -536,6 +557,19 @@ const figureElement = z.object({
 });
 
 /**
+ * A place for a picture that is not chosen yet, as in a layout or a
+ * template. Where the slide is edited it is a frame that asks for a
+ * picture; the picture that is chosen takes its place and its id, so steps
+ * that brought the place in bring the picture in. A student sees nothing.
+ */
+const slotElement = z.object({
+  ...elementBase,
+  type: z.literal('slot'),
+  /** What the picture is to show, said in the frame. */
+  hint: z.string().optional(),
+});
+
+/**
  * The "+ Lær mer" button: an element whose only job is to open its `more`
  * content. The simple way in; any other element can carry `more` too.
  */
@@ -686,6 +720,8 @@ export const DeepDiveElement = deepDiveElement.extend(withMore);
 export type DeepDiveElement = z.infer<typeof DeepDiveElement>;
 export const QuizElement = quizElement.extend(withMore);
 export type QuizElement = z.infer<typeof QuizElement>;
+export const SlotElement = slotElement.extend(withMore);
+export type SlotElement = z.infer<typeof SlotElement>;
 
 export const Element = z.discriminatedUnion('type', [
   TextElement,
@@ -698,6 +734,7 @@ export const Element = z.discriminatedUnion('type', [
   LegendElement,
   FigureElement,
   QuizElement,
+  SlotElement,
 ]);
 export type Element = z.infer<typeof Element>;
 export type ElementType = Element['type'];

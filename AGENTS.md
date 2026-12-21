@@ -313,6 +313,44 @@ instead of choosing silently.
   That a chapter is folded in the list is the editor's own state, never
   stored. The kind of slide `section` is called «Kapittelside», never
   «Seksjon».
+- A chapter page follows its chapter (the owner, 21.12.2026: «Siden følger
+  kapittelet»). A text box can show the number or the name of the chapter
+  it stands in (`TextElement.field`); one function writes them after every
+  change (`followChapters` in `src/shared/layout/chapters.ts`, called from
+  the store's `update`), and what is drawn knows only the text. Typing in
+  the name box renames the chapter; the number box cannot be typed in, and
+  says why. «Skriv selv» makes either an ordinary box. «Nytt kapittel» puts
+  in such a page where the chapter begins; «Start kapittel her» puts in
+  none. Pages made before are changed only on the lecturer's word («La
+  nummer og navn følge kapitlene»), all of them in one step.
+- A new slide is made from a layout or from one of the lecturer's own
+  templates (the owner, 21.12.2026: «Med maler mener jeg som i PP»).
+  «Nytt lysark» gives «Tittel og tekst» at once; the arrow beside it opens
+  the gallery. The layouts are code (`src/shared/layout/layouts.ts`), take
+  only types from the format, refer to roles and palette names only, and
+  have no box across USN's brand shapes or the logo, lying or upright; a
+  new layout must pass `tests/maler.test.ts`. The front, chapter and
+  closing pages are chosen by the lecture's style when the slide is put in,
+  and are never changed after: in USN's style they leave room for the brand
+  shapes, in every other style they are laid out as in the owner's talk and
+  ask for none (`layoutDecoration`). A slide made from one is ordinary
+  elements. In the interface the words are «oppsett» (built in),
+  «mal» and «Dine maler» (the lecturer's own), «hjelpetekst» and «Velg
+  bilde»; never "template", "layout" or "placeholder".
+  - What a box is for (`TextElement.hint`) and a place for a picture
+    (`type: 'slot'`) are shown only where the slide is edited
+    (`RenderContext.placeholders`, set by the editor's stage and the
+    gallery, never by the HTML file, the video, paper, the list or
+    «Forhåndsvis»). Students are shown nothing of them and nothing is read
+    out. A picture chosen for a place takes its id and is put in whole.
+  - Own templates lie in the program's settings folder (`maler/`, their
+    pictures and films in `maler/media/` under names made from their
+    content; `src/main/slideTemplates.ts`), never in a project or in git.
+    They are files the lecturer has not checked: each is read like a
+    project and left out quietly when it cannot be. A template is used only
+    for slides of its own shape. «Slett malen» asks first, and says that it
+    cannot be undone. The interface shows their pictures through the
+    `lysark-media` scheme's host `maler`, which serves that folder only.
 - The camera circle is the lecturer's face in a circle on the slide. One
   film runs through a whole recording, however the lecturer moves between
   the slides: it is made in a thread of its own

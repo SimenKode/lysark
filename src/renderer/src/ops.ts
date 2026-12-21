@@ -1,5 +1,5 @@
 // Operations on scenes and elements used by the interface.
-import { newId, plainText, richText } from '../../shared/format/factory';
+import { newId, newScene, plainText, richText } from '../../shared/format/factory';
 import type {
   Box,
   Element,
@@ -12,7 +12,9 @@ import type {
   SceneKind,
   ShapeElement,
   Step,
+  TextField,
   TextRole,
+  ThemeStyle,
 } from '../../shared/format/schema';
 import { stageFor, type Stage } from '../../shared/format/constants';
 import type { SlideFigure } from '../../shared/layout/fetch';
@@ -31,6 +33,12 @@ import {
   type View,
 } from '../../shared/layout/steps';
 import { forgetParts } from '../../shared/layout/templates';
+import {
+  LAYOUT_KINDS,
+  layoutDecoration,
+  layoutElements,
+  type Layout,
+} from '../../shared/layout/layouts';
 import { pruneTimeline } from '../../shared/render/timeline';
 import { columnEdges, spanEnd, type Theme } from '../../shared/theme/theme';
 
@@ -41,6 +49,16 @@ export const ROLE_NAMES: Record<TextRole, string> = {
   body: 'Brødtekst',
   caption: 'Bildetekst',
   number: 'Stort tall',
+};
+
+/** What is said when the number of a chapter page is to be typed in. */
+export const NUMBER_FOLLOWS =
+  'Nummeret følger kapitlene. Vil du skrive det selv, trykker du «Skriv selv» i fanen «Element».';
+
+/** What a text box that follows the chapter is called. */
+export const FIELD_NAMES: Record<TextField, string> = {
+  chapterNumber: 'Kapittelnummer',
+  chapterName: 'Kapittelnavn',
 };
 
 export const KIND_NAMES: Record<SceneKind, string> = {
@@ -61,6 +79,25 @@ export function playClosingAnimation(scene: Scene, seconds: number): void {
   scene.background = 'hvit';
   scene.showLogo = false;
   scene.decoration = false;
+}
+
+/**
+ * A new slide made from a layout, for the stage and the style of the
+ * lecture. A closing slide plays USN's closing animation when the owner has
+ * supplied it (`closingSeconds` is its length), as a new closing slide
+ * always has.
+ */
+export function layoutScene(
+  layout: Layout,
+  stage: Stage,
+  style: ThemeStyle,
+  closingSeconds?: number,
+): Scene {
+  const scene = newScene(LAYOUT_KINDS[layout]);
+  scene.decoration = layoutDecoration(layout, style);
+  scene.elements = layoutElements(layout, stage, style, newId);
+  if (scene.kind === 'closing' && closingSeconds) playClosingAnimation(scene, closingSeconds);
+  return scene;
 }
 
 /** The figures that draw themselves from a form, as the lecturer knows them. */
@@ -112,8 +149,11 @@ function shorten(text: string, max = 40): string {
 export function describeElement(el: Element): string {
   switch (el.type) {
     case 'text': {
-      const text = shorten(plainText(el.content));
-      return text ? `${ROLE_NAMES[el.role]}: ${text}` : ROLE_NAMES[el.role];
+      const name = el.field ? FIELD_NAMES[el.field] : ROLE_NAMES[el.role];
+      // An empty box is known by what it is for.
+      const hint = shorten(el.hint ?? '');
+      const text = shorten(plainText(el.content)) || (hint !== name ? hint : '');
+      return text ? `${name}: ${text}` : name;
     }
     case 'image':
       return el.alt ? `Bilde: ${shorten(el.alt)}` : 'Bilde';
@@ -137,6 +177,8 @@ export function describeElement(el: Element): string {
       const question = shorten(plainText(el.question));
       return question ? `Quiz: ${question}` : 'Quiz';
     }
+    case 'slot':
+      return el.hint?.trim() ? `Sted for bilde: ${shorten(el.hint)}` : 'Sted for bilde';
   }
 }
 

@@ -67,7 +67,7 @@ describe('the stage of a project', () => {
   });
 
   it('is kept in the project file, and a file without it stays lying', () => {
-    expect(FORMAT_VERSION).toBe(24);
+    expect(FORMAT_VERSION).toBe(25);
     const upright = { ...newProject('A'), orientation: 'portrait' as const };
     expect(parseProject(JSON.parse(JSON.stringify(upright))).orientation).toBe('portrait');
     const old = { ...JSON.parse(JSON.stringify(newProject('B'))), version: 18 };

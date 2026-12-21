@@ -15,6 +15,7 @@ import {
   type RichText,
   type Scene,
   type ShapeElement,
+  type SlotElement,
   type Surface,
   type TableElement,
   type TextElement,
@@ -73,6 +74,8 @@ export interface SceneStrings {
   markEmpty: string;
   /** Shown in the editor in a figure whose form has no rows. */
   figureEmpty: string;
+  /** Shown in the editor in a place for a picture. */
+  pictureSlot: string;
   /** What a quiz says, and what stands on its buttons. */
   quiz: QuizStrings;
   /** A connection of a network, as it is read: with direction (an arrow) or without. */
@@ -97,6 +100,13 @@ export interface RenderContext {
    * video, which are drawn in the mode 'edit' too.
    */
   hints?: boolean;
+  /**
+   * The slide is being edited, or shown as a layout to choose: an empty text
+   * box says what it is for, and a place for a picture asks for one. Not on
+   * the small pictures of the slides, in the recording window, the video or
+   * anything a student sees.
+   */
+  placeholders?: boolean;
   assetUrl: (assetId: string) => string | undefined;
   /** URLs of USN's original logo files, when the owner has supplied them. */
   logo: { light?: string; dark?: string };
@@ -106,6 +116,19 @@ export interface RenderContext {
 }
 
 let clipCounter = 0;
+
+/** The program's own picture icon (also in src/renderer/src/Icon.tsx), drawn in a place for a picture. */
+export const PICTURE_ICON = 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01';
+
+/** True when nothing is written in a text: no run holds more than spaces. */
+function isBlank(content: RichText): boolean {
+  return content.paragraphs.every((p) => p.runs.every((run) => run.text.trim() === ''));
+}
+
+/** A text box with nothing in it that says what it is for: a student is shown nothing. */
+function isHintOnly(el: SceneElement): boolean {
+  return el.type === 'text' && !!el.hint?.trim() && isBlank(el.content);
+}
 
 function svg<K extends keyof SVGElementTagNameMap>(
   doc: Document,
@@ -161,8 +184,52 @@ function renderText(ctx: RenderContext, scene: Scene, surface: Surface, el: Text
   box.style.lineHeight = String(el.lineHeight ?? role.lineHeight);
   box.style.color = theme.colors.text[color];
   box.style.textAlign = el.align;
+  if (isHintOnly(el)) {
+    // Where the slide is edited, an empty box says what it is for, quietly, in its own
+    // size. A student is shown nothing, and nothing is read: not even the bullet of an
+    // empty list. (On the box itself: the steps take what is on its wrapper.)
+    if (!ctx.placeholders) {
+      box.setAttribute('aria-hidden', 'true');
+      return box;
+    }
+    box.classList.add('ls-hinted');
+    const hint = doc.createElement('p');
+    hint.className = 'ls-p ls-hint';
+    hint.textContent = el.hint!.trim();
+    box.appendChild(hint);
+    return box;
+  }
   richTextInto(ctx, box, el.content, el.levelScale, el.spaceBefore, el.indent);
   return box;
+}
+
+/**
+ * A place for a picture: where the slide is edited, a frame with the
+ * picture icon that asks for a picture. Anywhere else it draws nothing.
+ */
+function renderSlot(ctx: RenderContext, el: SlotElement): Node {
+  const { doc } = ctx;
+  const frame = doc.createElement('div');
+  frame.className = 'ls-slot';
+  if (!ctx.placeholders) {
+    frame.setAttribute('aria-hidden', 'true');
+    return frame;
+  }
+  frame.classList.add('ls-slot-shown');
+  frame.style.fontFamily = ctx.theme.fonts.body;
+  const icon = svg(doc, 'svg', { viewBox: '0 0 24 24' });
+  icon.appendChild(svg(doc, 'path', { d: PICTURE_ICON }));
+  const label = doc.createElement('span');
+  label.className = 'ls-slot-label';
+  label.textContent = ctx.strings.pictureSlot;
+  frame.append(icon, label);
+  if (el.hint?.trim()) {
+    const hint = doc.createElement('span');
+    hint.className = 'ls-slot-hint';
+    hint.textContent = el.hint.trim();
+    frame.appendChild(hint);
+  }
+  return frame;
 }
 
 function renderImage(ctx: RenderContext, surface: Surface, el: ImageElement): Node {
@@ -1060,6 +1127,8 @@ function renderElement(ctx: RenderContext, scene: Scene, surface: Surface, el: S
       return renderLegend(ctx, scene, el);
     case 'quiz':
       return renderQuiz(ctx, surface, el);
+    case 'slot':
+      return renderSlot(ctx, el);
   }
 }
 
@@ -1338,6 +1407,7 @@ export const SCENE_STRINGS: Record<Project['meta']['language'], SceneStrings> = 
     moreAbout: (title) => (title ? `Lær mer om: ${title}` : 'Lær mer'),
     markEmpty: 'Skriv hva merket peker på',
     figureEmpty: 'Figuren er tom. Legg til i skjemaet.',
+    pictureSlot: 'Velg bilde',
     quiz: QUIZ_STRINGS.nb,
     connection: (from, to, arrow) => (arrow ? `${from} til ${to}` : `${from} og ${to}`),
     creditBy: 'av',
@@ -1366,6 +1436,7 @@ export const SCENE_STRINGS: Record<Project['meta']['language'], SceneStrings> = 
     moreAbout: (title) => (title ? `Learn more about: ${title}` : 'Learn more'),
     markEmpty: 'Write what the mark points at',
     figureEmpty: 'The figure is empty. Add to it in the form.',
+    pictureSlot: 'Choose a picture',
     quiz: QUIZ_STRINGS.en,
     connection: (from, to, arrow) => (arrow ? `${from} to ${to}` : `${from} and ${to}`),
     creditBy: 'by',

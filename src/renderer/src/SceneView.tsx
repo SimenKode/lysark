@@ -89,6 +89,14 @@ interface Props {
   answers?: boolean;
   /** What is missing is said on the slide. Not where the lecture is read in or only shown. */
   hints?: boolean;
+  /**
+   * Empty text boxes say what they are for, and places for a picture ask for
+   * one: where the slide is edited, and in the gallery of layouts. Never on
+   * the small pictures of the slides.
+   */
+  placeholders?: boolean;
+  /** Where the pictures are found, when they are not the lecture's own (a template's). */
+  assetUrl?: (assetId: string) => string | undefined;
 }
 
 export const SceneView = memo(function SceneView({
@@ -100,6 +108,8 @@ export const SceneView = memo(function SceneView({
   zoomed = false,
   answers = false,
   hints = true,
+  placeholders = false,
+  assetUrl,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const kept = useRef<Kept | null>(null);
@@ -107,10 +117,21 @@ export const SceneView = memo(function SceneView({
 
   useLayoutEffect(() => {
     if (!host.current) return;
-    const root = renderScene({ ...renderContext(project, logo), hints }, scene);
+    const context = renderContext(project, logo);
+    const root = renderScene(
+      { ...context, hints, placeholders, assetUrl: assetUrl ?? context.assetUrl },
+      scene,
+    );
     // The whole theme: an own style can change its colours and still be the same style.
     const look = JSON.stringify(theme);
-    const key = [scene.kind, scene.background, look, meta.language, logo.version].join('|');
+    const key = [
+      scene.kind,
+      scene.background,
+      look,
+      meta.language,
+      logo.version,
+      placeholders,
+    ].join('|');
     const before = kept.current;
     const nodes: Kept['nodes'] = new Map();
 
@@ -155,7 +176,20 @@ export const SceneView = memo(function SceneView({
     kept.current = { key, editingId, nodes };
     // `project` itself is deliberately not a dependency: only these parts matter here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scene, assets, theme, meta.language, logo, editingId, previewSteps, zoomed, answers, hints]);
+  }, [
+    scene,
+    assets,
+    theme,
+    meta.language,
+    logo,
+    editingId,
+    previewSteps,
+    zoomed,
+    answers,
+    hints,
+    placeholders,
+    assetUrl,
+  ]);
 
   return <div ref={host} className="scene-host" />;
 });

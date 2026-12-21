@@ -127,8 +127,11 @@ describe.skipIf(!built || !existsSync(ffmpeg))('the closing animation, end to en
     expect(Object.values(saved().assets).some((a) => a.kind === 'video')).toBe(false);
 
     // A new closing slide suggests the animation from the start.
-    await page.getByRole('button', { name: 'Nytt lysark' }).click();
-    await page.getByRole('menuitem', { name: 'Avslutning' }).click();
+    await page.getByRole('button', { name: 'Velg oppsett for nytt lysark' }).click();
+    await page
+      .getByRole('dialog', { name: 'Velg oppsett for nytt lysark' })
+      .getByRole('button', { name: 'Avslutning', exact: true })
+      .click();
     await expect.poll(() => page.locator('.scene-item').count()).toBe(4);
     await shown.waitFor();
     expect(await choice.isChecked()).toBe(true);

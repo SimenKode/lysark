@@ -233,15 +233,16 @@ describe.skipIf(!built)('chapters and the order of the slides, end to end', () =
     expect(await shown()).toBe('A [1] B C 2-igjen [2] D E [3] F G');
   });
 
-  it('begins a chapter on the slide one is on, and the name is typed straight away', async () => {
+  it('begins a chapter with a chapter page in front of the slide one is on, and the name is typed straight away', async () => {
     await slide('E').click(AT_ONCE);
     await shot('liste');
     const button = page.getByRole('button', { name: 'Nytt kapittel' });
     expect(await button.getAttribute('title')).toBe(
-      'Kapittelet begynner på lysarket du står på. Studentene ser kapitlene i «Innhold».',
+      'Setter inn en kapittelside der det nye kapittelet begynner, foran lysarket du står på. Studentene ser kapitlene i «Innhold».',
     );
     await button.click(AT_ONCE);
-    expect(await shown()).toBe('A [1] B C 2-igjen [2] D [Nytt kapittel] E [3] F G');
+    // The page's name follows the chapter's, and the slide one was on follows the page.
+    expect(await shown()).toBe('A [1] B C 2-igjen [2] D [Nytt kapittel] Nytt kapittel E [3] F G');
     expect(await focused()).toBe('Navn på kapittelet');
     expect(
       await name(2).evaluate((el) => {
@@ -252,11 +253,11 @@ describe.skipIf(!built)('chapters and the order of the slides, end to end', () =
     await shot('nytt-kapittel');
     await page.keyboard.type('Navn 4');
     await page.keyboard.press('Enter');
-    expect(await focused()).toBe('E');
-    expect(await save()).toBe('A [1] B C B-igjen [2] D [Navn 4] E [3] F G');
+    expect(await focused()).toBe('Navn 4');
+    expect(await save()).toBe('A [1] B C B-igjen [2] D [Navn 4] Navn 4 E [3] F G');
     // The name is one undo step, and the chapter another.
     await undo();
-    expect(await shown()).toBe('A [1] B C 2-igjen [2] D [Nytt kapittel] E [3] F G');
+    expect(await shown()).toBe('A [1] B C 2-igjen [2] D [Nytt kapittel] Nytt kapittel E [3] F G');
     await undo();
     expect(await save()).toBe(START);
   });
@@ -271,25 +272,27 @@ describe.skipIf(!built)('chapters and the order of the slides, end to end', () =
     expect(await page.getByRole('button', { name: 'Angre' }).isEnabled()).toBe(false);
   });
 
-  it('gives a new chapter a slide of its own where a chapter begins already', async () => {
+  it('gives a new chapter a page of its own where a chapter begins already', async () => {
     await slide('B').click(AT_ONCE);
     await page.getByRole('button', { name: 'Nytt kapittel' }).click(AT_ONCE);
-    expect(await shown()).toBe('A [1] B C 2-igjen [Nytt kapittel] Uten navn [2] D E [3] F G');
-    expect(await current()).toBe('Uten navn');
+    expect(await shown()).toBe('A [1] B C 2-igjen [Nytt kapittel] Nytt kapittel [2] D E [3] F G');
+    expect(await current()).toBe('Nytt kapittel');
     expect(await focused()).toBe('Navn på kapittelet');
     await undo();
-    // From a slide that is shown once more: on the next slide, which begins one here already.
+    // From a slide that is shown once more: after the chapter, whose first slide begins one already.
     await slide('Lysark 2 igjen').click(AT_ONCE);
     await page.getByRole('button', { name: 'Nytt kapittel' }).click(AT_ONCE);
-    expect(await shown()).toBe('A [1] B C 2-igjen [Nytt kapittel] Uten navn [2] D E [3] F G');
+    expect(await shown()).toBe('A [1] B C 2-igjen [Nytt kapittel] Nytt kapittel [2] D E [3] F G');
   });
 
-  it('begins a chapter with a new «Kapittelside»', async () => {
+  it('begins a chapter with a «Kapittelside» from the gallery', async () => {
     await slide('D').click(AT_ONCE);
-    await page.getByRole('button', { name: 'Nytt lysark' }).click(AT_ONCE);
-    expect(await entries()).toEqual(['Innhold', 'Tittel', 'Kapittelside', 'Avslutning']);
-    await choose('Kapittelside');
-    expect(await shown()).toBe('A [1] B C 2-igjen [2] D [Nytt kapittel] Uten navn E [3] F G');
+    await page.getByRole('button', { name: 'Velg oppsett for nytt lysark' }).click(AT_ONCE);
+    await page
+      .getByRole('dialog', { name: 'Velg oppsett for nytt lysark' })
+      .getByRole('button', { name: 'Kapittelside' })
+      .click(AT_ONCE);
+    expect(await shown()).toBe('A [1] B C 2-igjen [2] D [Nytt kapittel] Nytt kapittel E [3] F G');
     expect(await focused()).toBe('Navn på kapittelet');
     await page.getByRole('tab', { name: 'Lysark', exact: true }).click(AT_ONCE);
     expect(
@@ -312,7 +315,9 @@ describe.skipIf(!built)('chapters and the order of the slides, end to end', () =
     expect(await menu().getAttribute('aria-label')).toBe('Valg for lysarket');
     expect(await entries()).toEqual([
       'Nytt lysark under',
+      'Nytt lysark fra mal',
       'Lag kopi',
+      'Lagre som mal',
       'Start kapittel her',
       'Flytt opp',
       'Flytt ned',
@@ -377,8 +382,7 @@ describe.skipIf(!built)('chapters and the order of the slides, end to end', () =
     await page.keyboard.press('End');
     expect(await chosen()).toBe('Slett');
     await page.keyboard.press('Home');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
     expect(await chosen()).toBe('Fjern kapittelet');
     await page.keyboard.press('Escape');
     expect(await menu().count()).toBe(0);

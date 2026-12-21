@@ -3,6 +3,7 @@
 import type { PptxSlide } from '../importer/pptxSlides';
 import type { Asset, Credit, Orientation, Project, ProjectTheme } from './format/schema';
 import type { ImportReport } from '../importer/pptx';
+import type { TemplateScene } from './layout/slideTemplates';
 
 export type { ImportReport };
 
@@ -181,6 +182,28 @@ export interface TidyResult {
   failed: number;
 }
 
+/**
+ * One of the lecturer's own templates, as the settings folder keeps it. Its
+ * assets' files lie in the folder of the templates (`templateMediaUrl`).
+ */
+export interface SlideTemplate {
+  /** The name of its file. */
+  id: string;
+  name: string;
+  /** It is shown in lectures of this shape only. */
+  orientation: Orientation;
+  scene: TemplateScene;
+  assets: Record<string, Asset>;
+}
+
+/** A slide to keep as a template; its assets are those of the lecture it stands in. */
+export interface TemplateRequest {
+  name: string;
+  orientation: Orientation;
+  scene: TemplateScene;
+  assets: Record<string, Asset>;
+}
+
 /** Commands sent from the application menu to the interface. */
 export type MenuCommand =
   | 'new'
@@ -329,6 +352,18 @@ export interface LysarkApi {
    * waste bin. Resolves with how many were found and moved.
    */
   tidyWorkFolders(): Promise<{ found: number; trashed: number; failed: number }>;
+  /** The lecturer's own templates that can be read, of both shapes, by name. */
+  listTemplates(): Promise<SlideTemplate[]>;
+  /** Keeps a slide of the lecture in this work folder as a template; its pictures are copied. */
+  saveTemplate(dir: string, request: TemplateRequest): Promise<SlideTemplate>;
+  renameTemplate(id: string, name: string): Promise<SlideTemplate>;
+  /** Deletes a template for good (the lecturer has said yes). */
+  deleteTemplate(id: string): Promise<void>;
+  /**
+   * Copies the pictures and films a template needs into the lecture's media
+   * folder, and says what its assets are called there, by the template's ids.
+   */
+  useTemplate(dir: string, id: string): Promise<Record<string, Asset>>;
   /** The style new lectures and imports begin with, until the lecturer says otherwise. */
   startTheme(): Promise<ProjectTheme>;
   setStartTheme(theme: ProjectTheme): Promise<void>;
@@ -355,6 +390,11 @@ export interface LysarkApi {
 /** URL of a file in the open project's media folder. */
 export function mediaUrl(file: string): string {
   return `lysark-media://project/${encodeURIComponent(file.replace(/^media\//, ''))}`;
+}
+
+/** URL of a picture or a film of one of the lecturer's own templates. */
+export function templateMediaUrl(file: string): string {
+  return `lysark-media://maler/${encodeURIComponent(file.replace(/^media\//, ''))}`;
 }
 
 /** URL of one of the owner's logo files. */

@@ -4,7 +4,7 @@ Ett format leses av redigeringsprogrammet, HTML-spilleren og
 videoeksporten. Den bindende beskrivelsen er koden i
 `src/shared/format/schema.ts`, som også kontrollerer hver prosjektfil når
 den åpnes og lagres. Denne fila forklarer tankegangen. Formatet har
-versjonsnummer (nå 24), og eldre prosjekter løftes automatisk når de
+versjonsnummer (nå 25), og eldre prosjekter løftes automatisk når de
 åpnes (`src/shared/format/migrate.ts`).
 
 ## Tre prinsipper
@@ -67,6 +67,42 @@ En video som er en lenke til en videoside, tegnes som et kort med
 stillbildet sitt (`poster`) når det finnes.
 Figurer med skjema kom i format 11; diagrammer er ikke i formatet ennå.
 Lyd kom i format 4.
+
+## Format 25: oppsett og maler, og kapittelsider som følger kapitlene
+
+```ts
+type TextElement = ElementBase & {
+  // ... som før
+  hint?: string;                              // hjelpetekst, vises bare i Lysark
+  field?: 'chapterNumber' | 'chapterName';    // følger kapittelets nummer eller navn
+};
+type SlotElement = ElementBase & {
+  type: 'slot';                               // sted for et bilde som ikke er valgt
+  hint?: string;
+};
+```
+
+- En tom tekstboks med hjelpetekst viser hjelpeteksten dempet der lysarket
+  redigeres, og ingenting i HTML-fila, i videoen, på papir, i de små
+  bildene i lista og i «Forhåndsvis». Skjermlesere leser den ikke.
+  Hjelpeteksten blir liggende når det skrives i boksen, så den kommer
+  tilbake når boksen tømmes.
+- Et sted for et bilde tegnes som en stiplet ramme med «Velg bilde» der
+  lysarket redigeres, og ellers ikke i det hele tatt. Bildet som velges,
+  får stedets id, så stegene står som før, og legges helt inne i rammen,
+  midt i, uten å kuttes.
+- En boks med `field` viser nummeret eller navnet på kapittelet den står
+  i, og skrives om etter hver endring (`followChapters` i
+  `src/shared/layout/chapters.ts`). Nummeret er det kapittelet har blant
+  kapitlene som har en kapittelside med nummer. Skrives det i navneboksen,
+  får kapittelet det navnet. «Skriv selv» tar `field` bort, og boksen
+  beholder det den viser.
+- Oppsettene et nytt lysark kan lages fra, er i koden
+  (`src/shared/layout/layouts.ts`), ikke i prosjektet: et lysark laget av et
+  oppsett er vanlige elementer. Det samme gjelder egne maler. De ligger i
+  programmets innstillinger (`maler/`, med bildene i `maler/media/`), ikke
+  i prosjektet, og leses som filer foreleseren åpner: en mal som ikke kan
+  leses, blir ikke vist.
 
 ## Format 24: quiz
 

@@ -142,7 +142,7 @@ describe('the styles in the project file', () => {
     const old = JSON.parse(JSON.stringify(project('ren', newScene('content', 'A')))) as Project;
     (old as { version: number }).version = 20;
     const read = parseProject(old);
-    expect(read.version).toBe(24);
+    expect(read.version).toBe(25);
     expect(read.theme).toEqual({ style: 'ren' });
     expect(read.scenes).toEqual(old.scenes);
   });
@@ -151,7 +151,7 @@ describe('the styles in the project file', () => {
     for (const style of ['lys', 'mork', 'ren'] as const) {
       const old = JSON.parse(JSON.stringify(project(style, newScene('content', 'A')))) as Project;
       (old as { version: number }).version = 22;
-      expect(parseProject(old)).toEqual({ ...old, version: 24 });
+      expect(parseProject(old)).toEqual({ ...old, version: 25 });
     }
   });
 
@@ -197,7 +197,7 @@ describe('the manuscript in the HTML file', () => {
       (old as { version: number }).version = 21;
       (old as { export: unknown }).export = { showScript: shown };
       const read = parseProject(old);
-      expect(read.version).toBe(24);
+      expect(read.version).toBe(25);
       expect(read.export).toEqual({ keepScript: shown });
     }
   });
@@ -251,6 +251,8 @@ const CHECKS: Record<string, Check> = {
       const color = defaultTextColor(THEME_REN, surface, 'body', 36);
       return below(3, colors.area[surface], colors.line[color], `${color} on ${surface}`);
     }),
+  'the bars of a new slide can be seen on the front, chapter and closing pages': (colors) =>
+    below(3, colors.area.indigo, colors.line.syregronn, 'the line syregronn on indigo'),
   'the answers of a quiz can be read, and their edges seen': (colors) =>
     (
       [

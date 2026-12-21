@@ -534,7 +534,7 @@ describe('a bent line, drawn and stored', () => {
     const old = JSON.parse(JSON.stringify(newProject('A'))) as { version: number };
     old.version = 19;
     expect(parseProject(old).version).toBe(FORMAT_VERSION);
-    expect(FORMAT_VERSION).toBe(24);
+    expect(FORMAT_VERSION).toBe(25);
     // A straight line from before keeps its diagonal.
     const straight = line('s', [300, 100], [100, 200]);
     setLineEnds(straight, { x: 300, y: 100 }, { x: 100, y: 200 });

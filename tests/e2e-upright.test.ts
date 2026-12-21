@@ -272,8 +272,7 @@ describe.skipIf(!built)('upright slides, end to end', () => {
     expect(saved('Tomt').orientation).toBe('portrait');
     expect(saved('Tomt').theme.style).toBe('mork');
     // A new slide in it is upright.
-    await page.getByRole('button', { name: 'Nytt lysark' }).click();
-    await page.getByRole('menuitem', { name: 'Innhold' }).click();
+    await page.getByRole('button', { name: 'Nytt lysark', exact: true }).click();
     expect(await slideSize(page, '.stage-inner .ls-scene')).toMatchObject({
       width: 1080,
       height: 1920,

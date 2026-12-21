@@ -9,7 +9,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { newScene } from '../../shared/format/factory';
 import { releaseScene } from '../../shared/audio/tracks';
-import type { SceneKind } from '../../shared/format/schema';
+import type { Asset, Scene } from '../../shared/format/schema';
+import { DEFAULT_LAYOUT, type Layout } from '../../shared/layout/layouts';
 import {
   NEW_CHAPTER,
   canMoveChapter,
@@ -29,7 +30,9 @@ import { ContextMenu, menuPoint, type MenuEntry } from './ContextMenu';
 import { Icon } from './Icon';
 import { chapterRow, slideRow, useListDrag, type Spot } from './listDrag';
 import { SceneView } from './SceneView';
-import { KIND_NAMES, cloneScene, playClosingAnimation } from './ops';
+import { Gallery, SaveTemplateDialog, type GalleryChoice } from './Gallery';
+import { slideFromTemplate } from './actions';
+import { cloneScene, layoutScene } from './ops';
 import { useStage, useStore } from './store';
 
 /** The sign on a slide that is left out of the video and "Spill av". */
@@ -52,7 +55,11 @@ export function SceneList() {
   const setScene = useStore((s) => s.setScene);
   const setFolded = useStore((s) => s.setFolded);
   const update = useStore((s) => s.update);
-  const [menuOpen, setMenuOpen] = useState(false);
+  /** The gallery of layouts and own templates is open. */
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  /** The slide that is being kept as a template. */
+  const [keeping, setKeeping] = useState<string | null>(null);
+  const newSlide = useRef<HTMLDivElement>(null);
   /** The menu for a slide or a chapter: where it is, and for which. */
   const [menu, setMenu] = useState<{
     kind: 'slide' | 'chapter';
@@ -109,22 +116,34 @@ export function SceneList() {
 
   // ---------- Slides ----------
 
-  const add = (kind: SceneKind): void => {
-    const scene = newScene(kind);
-    // A new closing slide plays USN's closing animation when the owner has supplied it.
-    if (kind === 'closing' && logo.closing) playClosingAnimation(scene, logo.closing.seconds);
-    // A page for a chapter is the first slide of one.
-    if (kind === 'section') scene.chapter = NEW_CHAPTER;
-    const focus = keysInList() && kind !== 'section';
+  /**
+   * Puts a new slide in after the one the lecturer is on, with the assets it
+   * brings (from an own template), as one step. A page for a chapter is the
+   * first slide of one, whose name is typed straight away.
+   */
+  const addScene = (scene: Scene, assets: Record<string, Asset> = {}): void => {
+    const section = scene.kind === 'section';
+    if (section) scene.chapter = NEW_CHAPTER;
+    const focus = keysInList() && !section;
     flushSync(() => {
       update((draft) => {
+        Object.assign(draft.assets, assets);
         draft.scenes.splice(index + 1, 0, scene);
       });
       setScene(scene.id);
-      setMenuOpen(false);
-      if (kind === 'section') setNaming(scene.id);
+      if (section) setNaming(scene.id);
     });
     show(slideItem(scene.id), focus);
+  };
+
+  /** A new slide from a layout; a closing slide plays USN's closing animation when there is one. */
+  const add = (layout: Layout = DEFAULT_LAYOUT): void =>
+    addScene(layoutScene(layout, stage, project.theme.style, logo.closing?.seconds));
+
+  const choose = async (choice: GalleryChoice): Promise<void> => {
+    if ('layout' in choice) return add(choice.layout);
+    const made = await slideFromTemplate(choice.template);
+    if (made) addScene(made.scene, made.assets);
   };
 
   const duplicate = (): void => {
@@ -227,7 +246,28 @@ export function SceneList() {
 
   // ---------- Chapters ----------
 
-  /** A chapter begins on the slide one is on (see newChapterPlace); its name is typed in the list. */
+  /**
+   * «Nytt kapittel»: a chapter page is put in where the new chapter begins
+   * (see newChapterPlace): in front of the slide one is on, which follows it,
+   * or as a slide of its own. Its number and name follow the chapter, whose
+   * name is typed in the list.
+   */
+  const newChapter = (): void => {
+    const place = newChapterPlace(scenes, index);
+    const page = layoutScene('chapter', stage, project.theme.style);
+    page.chapter = NEW_CHAPTER;
+    const at = 'at' in place ? place.at : scenes.findIndex((s) => s.id === place.on);
+    flushSync(() => {
+      update((draft) => {
+        draft.scenes.splice(at, 0, page);
+      });
+      setScene(page.id);
+      setNaming(page.id);
+    });
+    show(slideItem(page.id), false);
+  };
+
+  /** «Start kapittel her»: a chapter begins on the slide one is on (see newChapterPlace); no page. */
   const startChapter = (): void => {
     const place = newChapterPlace(scenes, index);
     const fresh = 'at' in place ? newScene('content') : undefined;
@@ -335,8 +375,14 @@ export function SceneList() {
     // What a repeat shows belongs to the slide it repeats; only where it stands is its own.
     if (scene.repeat) return [...moves, end];
     return [
-      { label: 'Nytt lysark under', run: () => add('content') },
+      { label: 'Nytt lysark under', run: () => add() },
+      { label: 'Nytt lysark fra mal', run: () => setGalleryOpen(true) },
       { label: 'Lag kopi', run: duplicate },
+      {
+        label: 'Lagre som mal',
+        title: 'Lysarket står under «Dine maler» når du lager et nytt lysark',
+        run: () => setKeeping(scene.id),
+      },
       scene.chapter === undefined
         ? { label: 'Start kapittel her', run: startChapter }
         : {
@@ -439,7 +485,7 @@ export function SceneList() {
                 onGrab={(event) => grab(event, { kind: 'chapter', id })}
                 menuOpen={menu?.kind === 'chapter' && menu.id === id}
                 onMenu={(at) => {
-                  setMenuOpen(false);
+                  setGalleryOpen(false);
                   setMenu(at && { kind: 'chapter', id, ...at });
                 }}
               />
@@ -474,7 +520,7 @@ export function SceneList() {
                 event.preventDefault();
                 const at = menuPoint(event);
                 setScene(scene.id);
-                setMenuOpen(false);
+                setGalleryOpen(false);
                 setMenu({ kind: 'slide', id: scene.id, ...at });
               }}
             >
@@ -521,33 +567,38 @@ export function SceneList() {
     <nav className="scene-list" aria-label="Lysark">
       <div className="scene-tools">
         <div className="scene-tools-new">
-          <div className="menu-anchor">
+          <div className="split-button" ref={newSlide}>
             <button
               type="button"
               className="strong with-icon"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(!menuOpen)}
+              title="Et nytt lysark med tittel og tekst. Pila ved siden av gir flere oppsett."
+              onClick={() => {
+                setGalleryOpen(false);
+                add();
+              }}
             >
               <Icon name="plus" />
               Nytt lysark
             </button>
-            {menuOpen && (
-              <div className="menu" role="menu">
-                {(['content', 'title', 'section', 'closing'] as SceneKind[]).map((kind) => (
-                  <button key={kind} type="button" role="menuitem" onClick={() => add(kind)}>
-                    {KIND_NAMES[kind]}
-                  </button>
-                ))}
-              </div>
-            )}
+            <button
+              type="button"
+              className="strong icon-only split-arrow"
+              aria-label="Velg oppsett for nytt lysark"
+              title="Velg oppsett for nytt lysark"
+              aria-haspopup="dialog"
+              aria-expanded={galleryOpen}
+              onClick={() => setGalleryOpen(!galleryOpen)}
+            >
+              <Icon name="open" />
+            </button>
           </div>
           <button
             type="button"
             className="with-icon"
-            title="Kapittelet begynner på lysarket du står på. Studentene ser kapitlene i «Innhold»."
+            title="Setter inn en kapittelside der det nye kapittelet begynner, foran lysarket du står på. Studentene ser kapitlene i «Innhold»."
             onClick={() => {
-              setMenuOpen(false);
-              startChapter();
+              setGalleryOpen(false);
+              newChapter();
             }}
           >
             <Icon name="chapter" />
@@ -601,6 +652,19 @@ export function SceneList() {
       <p className="only-read" role="status">
         {said}
       </p>
+      {galleryOpen && (
+        <Gallery
+          anchor={newSlide.current}
+          onChoose={(choice) => void choose(choice)}
+          onClose={() => setGalleryOpen(false)}
+        />
+      )}
+      {keeping && project.scenes.some((s) => s.id === keeping) && (
+        <SaveTemplateDialog
+          scene={project.scenes.find((s) => s.id === keeping)!}
+          onClose={() => setKeeping(null)}
+        />
+      )}
       {menu && entries.length > 0 && (
         <ContextMenu
           key={`${menu.kind}-${menu.id}-${menu.x}-${menu.y}`}

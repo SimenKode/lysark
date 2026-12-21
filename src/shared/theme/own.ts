@@ -175,6 +175,8 @@ function pairsOf(pattern: ThemeColors, dark: boolean): Pair[] {
     const least = Math.min(3, contrast(pattern.line[color], pattern.area.hvit));
     pairs.push({ area: 'hvit', use: 'line', color, least });
   }
+  // The bars of the layouts for a new slide, on the front, chapter and closing pages.
+  pairs.push({ area: 'indigo', use: 'line', color: 'syregronn', least: 3 });
   // The edges of the answers of a quiz: as they are, and marked, right and wrong.
   pairs.push({ area: 'hvit', use: 'line', color: 'mediumLilla', least: 3 });
   for (const area of ['hvit', 'syregronn', 'mediumRosa'] as const) {

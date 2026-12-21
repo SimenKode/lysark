@@ -113,15 +113,15 @@ const whySeen = (root: Element): boolean =>
   !root.querySelector('.ls-quiz-why')!.classList.contains('is-off');
 
 describe('the quiz in the format', () => {
-  it('is format 24, and an older file is taken in as it is', () => {
-    expect(FORMAT_VERSION).toBe(24);
+  it('is in the format from 24, and an older file is taken in as it is', () => {
+    expect(FORMAT_VERSION).toBe(25);
     const scene = slide(quiz(3, [2]), trueFalse(false));
     scene.elements[1]!.id = 'quiz2';
     addAnswerStep(scene, 'quiz');
     const project = lecture('lys', scene);
     expect(parseProject(structuredClone(project))).toEqual(project);
     const old = { ...lecture('lys', slide()), version: 23 };
-    expect(parseProject(structuredClone(old))).toEqual({ ...old, version: 24 });
+    expect(parseProject(structuredClone(old))).toEqual({ ...old, version: FORMAT_VERSION });
   });
 
   it('is never part of a figure in a «Lær mer» box', () => {

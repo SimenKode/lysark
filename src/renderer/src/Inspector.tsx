@@ -23,6 +23,7 @@ import {
   type TextRole,
 } from '../../shared/format/schema';
 import { stageOf } from '../../shared/format/constants';
+import { canLetChaptersFollow, letChaptersFollow } from '../../shared/layout/chapters';
 import { fitToGrid } from '../../shared/layout/fitToGrid';
 import { arrangeNodes, linkEndOnLink, removeNode, setLinkEnd } from '../../shared/layout/network';
 import {
@@ -109,7 +110,7 @@ import { CreditFields } from './MediaDialog';
 import { QuizFields } from './QuizForm';
 import { SecondsInput } from './SecondsInput';
 import { Field, NumberField, Segmented, useElementUpdate } from './fields';
-import { addAsset, fetchYouTubeStill, megabytes, replaceImage } from './actions';
+import { addAsset, fetchYouTubeStill, fillSlot, megabytes, replaceImage } from './actions';
 import {
   GEOMETRY_NAMES,
   ITEM_NAMES,
@@ -324,6 +325,37 @@ function TextFields({ el, scene }: { el: Extract<Element, { type: 'text' }>; sce
   const colors = allowedTextColors(surface, isLargeText(size, theme.roles[el.role].weight === 700));
   return (
     <>
+      {el.field && (
+        <div className="group">
+          <p className="hint">
+            {el.field === 'chapterNumber'
+              ? 'Nummeret følger kapitlene. Det skrives av seg selv når kapitler flyttes eller tas bort.'
+              : 'Navnet følger kapittelet. Skriver du i boksen, får kapittelet det nye navnet.'}
+          </p>
+          <div className="button-row">
+            <button
+              type="button"
+              title="Boksen blir vanlig tekst, som du skriver i selv"
+              onClick={() =>
+                update<typeof el>((t) => {
+                  delete t.field;
+                })
+              }
+            >
+              Skriv selv
+            </button>
+          </div>
+        </div>
+      )}
+      <HintField
+        value={el.hint}
+        onChange={(hint) =>
+          update<typeof el>((t) => {
+            if (hint) t.hint = hint;
+            else delete t.hint;
+          }, 'hint')
+        }
+      />
       <Field label="Rolle">
         <select
           value={el.role}
@@ -418,6 +450,53 @@ function TextFields({ el, scene }: { el: Extract<Element, { type: 'text' }>; sce
             if (value) t.color = value;
             else delete t.color;
           })
+        }
+      />
+    </>
+  );
+}
+
+/**
+ * What an empty box, or a place for a picture, says where the slide is
+ * edited: for the lecturer who makes templates of their own.
+ */
+function HintField({
+  value,
+  onChange,
+  where = 'Står i boksen så lenge ingenting er skrevet i den.',
+}: {
+  value: string | undefined;
+  onChange: (hint: string) => void;
+  where?: string;
+}) {
+  return (
+    <Field label="Hjelpetekst (vises bare i Lysark)" hint={`${where} Studentene ser den aldri.`}>
+      <input type="text" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+    </Field>
+  );
+}
+
+function SlotFields({ el }: { el: Extract<Element, { type: 'slot' }> }) {
+  const update = useElementUpdate(el.id);
+  return (
+    <>
+      <p className="hint">
+        Her skal det stå et bilde. Studentene ser ingenting før du har valgt det. Bildet får plass
+        inni rammen, uten å bli beskåret.
+      </p>
+      <div className="button-row">
+        <button type="button" className="strong" onClick={() => void fillSlot(el.id)}>
+          Velg bilde
+        </button>
+      </div>
+      <HintField
+        value={el.hint}
+        where="Står i rammen, under «Velg bilde»."
+        onChange={(hint) =>
+          update<typeof el>((t) => {
+            if (hint) t.hint = hint;
+            else delete t.hint;
+          }, 'hint')
         }
       />
     </>
@@ -2180,6 +2259,7 @@ function ElementPanel({ scene }: { scene: Scene }) {
       {el.type === 'table' && <TableFields el={el} />}
       {el.type === 'video' && <VideoFields el={el} />}
       {el.type === 'quiz' && <QuizFields key={el.id} el={el} scene={scene} />}
+      {el.type === 'slot' && <SlotFields el={el} />}
       <MoreFields el={el} />
       <GroupFields scene={scene} selected={selected} />
       <BoxFields el={el} />
@@ -2242,6 +2322,41 @@ function SceneTime({ scene }: { scene: Scene }) {
   );
 }
 
+/**
+ * For lectures made before the chapter pages followed the chapters: makes
+ * the number and the title of every chapter page follow, in one step.
+ */
+function ChaptersFollow() {
+  const run = (): void => {
+    const state = useStore.getState();
+    let changed = 0;
+    state.update((draft) => {
+      changed = letChaptersFollow(draft.scenes);
+    });
+    if (changed === 0) return;
+    state.setNotice({
+      kind: 'info',
+      text:
+        changed === 1
+          ? 'Én kapittelside har nå nummer og navn som følger kapitlene. Du kan angre.'
+          : `${changed} kapittelsider har nå nummer og navn som følger kapitlene. Du kan angre.`,
+    });
+  };
+  return (
+    <div className="group">
+      <p className="hint">
+        Nummer og navn på kapittelsidene er skrevet for hånd. Lysark kan holde dem riktige når
+        kapitler flyttes eller får nytt navn.
+      </p>
+      <div className="button-row">
+        <button type="button" onClick={run}>
+          La nummer og navn følge kapitlene
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ScenePanel({ scene, onLogo }: { scene: Scene; onLogo: () => void }) {
   const project = useStore((s) => s.project)!;
   const logo = useStore((s) => s.logo);
@@ -2279,6 +2394,7 @@ function ScenePanel({ scene, onLogo }: { scene: Scene; onLogo: () => void }) {
           ))}
         </select>
       </Field>
+      {scene.kind === 'section' && canLetChaptersFollow(project.scenes) && <ChaptersFollow />}
       <Swatches<Surface>
         label={theme.brand ? 'Bakgrunn (flater manualen tillater)' : 'Bakgrunn'}
         use="area"

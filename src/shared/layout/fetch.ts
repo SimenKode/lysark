@@ -15,9 +15,12 @@ export interface SlideFigure {
   ids: string[];
 }
 
-/** A video, a quiz and a "+ Lær mer" button are not drawn in a box; everything else is. */
+/**
+ * A video, a quiz, a "+ Lær mer" button and a place for a picture are not
+ * drawn in a box; everything else is.
+ */
 function canBeDrawn(el: Element): boolean {
-  return el.type !== 'video' && el.type !== 'quiz' && el.type !== 'deepdive';
+  return el.type !== 'video' && el.type !== 'quiz' && el.type !== 'deepdive' && el.type !== 'slot';
 }
 
 /** The figures of a slide, in the order they lie on it. */
@@ -66,7 +69,10 @@ const MARGIN = 12;
 export interface FetchedFigure {
   elements: DrawnElement[];
   frame: { x: number; y: number; w: number; h: number };
-  /** How many elements could not come along (videos, quizzes and "+ Lær mer" buttons). */
+  /**
+   * How many elements could not come along (videos, quizzes, "+ Lær mer"
+   * buttons, places for a picture).
+   */
   left: number;
 }
 
@@ -109,6 +115,8 @@ export function fetchFigure(
       }
     }
     if (copy.type === 'mark' || copy.type === 'legend') copy.on = ids.get(copy.on) ?? copy.on;
+    // A copy shows the text it had; it follows no chapter.
+    if (copy.type === 'text') delete copy.field;
     return copy as DrawnElement;
   });
   // What is seen: the boxes, and the point each label's line runs to.

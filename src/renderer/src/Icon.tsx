@@ -7,7 +7,8 @@
 // thought through, 22.11.2026):
 // - Icon only, for the few things everyone knows by their sign and uses all
 //   the time: undo, redo, move up and down, copy, delete, fold and unfold,
-//   and the three dots that open the choices for what they stand beside;
+//   and the three dots that open the choices for what they stand beside (as
+//   the arrow beside «Nytt lysark» opens the layouts it can be made from);
 //   and the row that lines elements up and spreads them evenly, whose signs
 //   every drawing program has (Figma, PowerPoint), and which would not fit
 //   with words.
@@ -15,6 +16,8 @@
 //   preview, export, insert, a new slide or chapter, record, play.
 // - Text only, for choices inside a dialog and for tools whose meaning no
 //   sign carries (cutting sound, pauses, "Ferdig", "Lukk", "Avbryt").
+import { PICTURE_ICON } from '../../shared/render/scene';
+
 const PATHS = {
   undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   redo: 'm15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
@@ -29,7 +32,7 @@ const PATHS = {
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
   text: 'M5 6h14M12 6v13M9 19h6',
-  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5h.01',
+  image: PICTURE_ICON,
   shape: 'M3 12h9v9H3zM21 8.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z',
   figure: 'M2 9h6v6H2zM16 9h6v6h-6zM8 12h7M12.5 9.5 15 12l-2.5 2.5',
   table: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',

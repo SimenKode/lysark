@@ -414,6 +414,126 @@ textarea {
 .scene-tools .icon-only {
   flex: 1;
 }
+/* «Nytt lysark» and, beside it, the arrow that opens the gallery of layouts: one button in two. */
+.split-button {
+  display: flex;
+  min-width: 0;
+}
+.scene-tools-new .split-button > .with-icon {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.scene-tools .split-button > .split-arrow {
+  flex: none;
+  min-width: 30px;
+  padding: 4px 6px;
+  margin-left: 1.5px;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* The gallery of layouts and own templates (Gallery.tsx). */
+.gallery {
+  position: fixed;
+  z-index: 45;
+  width: 584px;
+  max-width: calc(100vw - 16px);
+  overflow-y: auto;
+  padding: 14px 16px 16px;
+  background: #fff;
+  border: 1.5px solid var(--indigo);
+  border-radius: 22px;
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--indigo) 22%, transparent);
+}
+.gallery h3 {
+  font-size: calc(1.15rem * var(--title-fit));
+  margin: 2px 4px 8px;
+}
+.gallery section + section,
+.gallery-note + section {
+  margin-top: 12px;
+}
+.gallery-note {
+  margin: 8px 4px 0;
+  color: var(--dim);
+  font-size: 0.9em;
+}
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.gallery.is-upright .gallery-grid {
+  grid-template-columns: repeat(5, 1fr);
+}
+.gallery-cell {
+  position: relative;
+  min-width: 0;
+}
+.gallery-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 0;
+  padding: 6px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  white-space: normal;
+}
+.gallery-item:hover:not(:disabled) {
+  border-color: var(--line);
+}
+.gallery-item:focus-visible {
+  outline: 3px solid var(--lilla);
+  outline-offset: -1px;
+}
+.gallery-thumb {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 168px;
+  height: 94.5px;
+  overflow: hidden;
+  pointer-events: none;
+  outline: 1px solid var(--line);
+}
+.gallery-thumb.is-upright {
+  width: 96px;
+  height: 170.67px;
+}
+.gallery-thumb-inner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  transform-origin: 0 0;
+}
+.gallery-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: 0.92em;
+  line-height: 1.25;
+}
+.gallery-more {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-height: 26px;
+  min-width: 26px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+}
+.gallery-more .icon {
+  stroke-width: 3.5;
+}
 .scene-list ol {
   list-style: none;
   margin: 0;
@@ -1833,16 +1953,19 @@ legend {
 /* A box with round corners that scrolls: the scrollbar keeps inside the corners
    (the same rules as roundScrollCss in src/shared/render/css.ts). */
 .dialog::-webkit-scrollbar,
+.gallery::-webkit-scrollbar,
 .builder-panel::-webkit-scrollbar {
   width: 16px;
   height: 16px;
 }
 .dialog::-webkit-scrollbar-track,
+.gallery::-webkit-scrollbar-track,
 .builder-panel::-webkit-scrollbar-track {
   background: transparent;
   margin: 12px;
 }
 .dialog::-webkit-scrollbar-thumb,
+.gallery::-webkit-scrollbar-thumb,
 .builder-panel::-webkit-scrollbar-thumb {
   background: var(--lilla);
   background-clip: padding-box;
@@ -1851,6 +1974,7 @@ legend {
   min-height: 48px;
 }
 .dialog::-webkit-scrollbar-corner,
+.gallery::-webkit-scrollbar-corner,
 .builder-panel::-webkit-scrollbar-corner {
   background: transparent;
 }

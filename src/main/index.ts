@@ -30,9 +30,11 @@ import type {
   VideoSummary,
   PickedPdf,
   PptxPdf,
+  SlideTemplate,
+  TemplateRequest,
   TidyResult,
 } from '../shared/api';
-import { ProjectTheme, type Project } from '../shared/format/schema';
+import { ProjectTheme, type Asset, type Project } from '../shared/format/schema';
 import { orientationOf, type Orientation } from '../shared/format/constants';
 import { getTheme } from '../shared/theme/theme';
 import { webPictureUrl } from '../shared/api';
@@ -63,6 +65,14 @@ import {
   writeLink,
 } from './documents';
 import { adoptClosingAnimation } from './closing';
+import {
+  deleteTemplate,
+  listTemplates,
+  renameTemplate,
+  saveTemplate,
+  templateMediaPath,
+  useTemplate,
+} from './slideTemplates';
 import { ffmpegPath, mediaSeconds } from './ffmpeg';
 import { exportVideo, type VideoJob } from './video';
 import { isPreviewUrl, servePreview, stopPreviewServer } from './previewServer';
@@ -287,6 +297,13 @@ function registerMediaProtocol(): void {
         return file
           ? serveFile(file.file, file.mime, request)
           : new Response(null, { status: 404 });
+      }
+      if (url.hostname === 'maler') {
+        const name = decodeURIComponent(url.pathname.slice(1));
+        if (!/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(name))
+          return new Response(null, { status: 400 });
+        const file = templateMediaPath(`media/${name}`);
+        return serveFile(file, mimeOf(file) ?? 'application/octet-stream', request);
       }
       if (url.hostname === 'project' && currentDir) {
         const name = decodeURIComponent(url.pathname.slice(1));
@@ -1277,6 +1294,24 @@ function registerHandlers(): void {
   );
 
   handle('lysark:recent', (): RecentFile[] => recentFiles());
+  // The lecturer's own templates, in the settings folder (slideTemplates.ts).
+  handle('lysark:templates', (): SlideTemplate[] => listTemplates());
+  handle('lysark:template-save', (dir: string, request: TemplateRequest): SlideTemplate => {
+    if (!currentDir || resolve(String(dir)) !== resolve(currentDir)) {
+      throw new Error('Lysarket hører ikke til forelesningen som er åpen.');
+    }
+    return saveTemplate(currentDir, request);
+  });
+  handle('lysark:template-rename', (id: string, name: string): SlideTemplate =>
+    renameTemplate(String(id), String(name)),
+  );
+  handle('lysark:template-delete', (id: string): void => deleteTemplate(String(id)));
+  handle('lysark:template-use', (dir: string, id: string): Record<string, Asset> => {
+    if (!currentDir || resolve(String(dir)) !== resolve(currentDir)) {
+      throw new Error('Malen kan bare brukes i forelesningen som er åpen.');
+    }
+    return useTemplate(currentDir, String(id));
+  });
   handle('lysark:start-theme', (): ProjectTheme => startTheme());
   handle('lysark:set-start-theme', (theme: ProjectTheme): void => setStartTheme(theme));
   handle('lysark:logo-status', (): LogoStatus => logoStatus());

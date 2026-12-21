@@ -3,7 +3,7 @@
 // elements (./snapping.ts) and in-place text editing on top.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { EditorState } from 'prosemirror-state';
-import { isEmptyRichText, richText } from '../../shared/format/factory';
+import { isEmptyRichText, plainText, richText } from '../../shared/format/factory';
 import type { Box, Element, RichText, ShapeElement } from '../../shared/format/schema';
 import {
   SIDES,
@@ -25,6 +25,7 @@ import {
   unionBox,
   type PathSnap,
 } from '../../shared/layout/groups';
+import { renameFromBox } from '../../shared/layout/chapters';
 import { markStyle, pictureOf } from '../../shared/layout/marks';
 import { takeLinkEnds } from '../../shared/layout/network';
 import { wholeFigure, writePart } from '../../shared/layout/templates';
@@ -35,7 +36,7 @@ import { SceneView } from './SceneView';
 import { StageCamera } from './StageCamera';
 import { ZoomFrame } from './ZoomFrame';
 import { newId } from '../../shared/format/factory';
-import { addCopies, cloneElements, deleteElements, stepOf } from './ops';
+import { NUMBER_FOLLOWS, addCopies, cloneElements, deleteElements, stepOf } from './ops';
 import { createTextEditor, type TextEditor } from './richtext/editor';
 import { TextToolbar } from './TextToolbar';
 import {
@@ -50,6 +51,7 @@ import {
   type Targets,
 } from './snapping';
 import { currentScene, useStore } from './store';
+import { fillSlot } from './actions';
 
 type Point = { x: number; y: number };
 /**
@@ -289,6 +291,14 @@ export function Stage() {
           if (el.of) {
             // The text of a part of a figure with a form lives in the form.
             if (changed) writePart(s, el, next);
+          }
+          // The name of a chapter lives on the slide it begins on; the box shows it.
+          else if (el.field === 'chapterName') {
+            if (changed) renameFromBox(draft.scenes, s.id, plainText(next));
+          }
+          // A box that says what it is for stays, empty, and says it again.
+          else if (empty && el.hint?.trim()) {
+            if (changed) el.content = richText();
           }
           // A text box left empty is removed rather than kept as an invisible box.
           else if (empty) deleteElements(s, [el.id]);
@@ -865,8 +875,12 @@ export function Stage() {
 
   function startEditing(el: Element, at?: { clientX: number; clientY: number }): void {
     const state = useStore.getState();
-    if (el.type === 'text') {
+    if (el.type === 'text' && el.field === 'chapterNumber') {
+      state.setNotice({ kind: 'info', text: NUMBER_FOLLOWS });
+    } else if (el.type === 'text') {
       state.setEditing({ elementId: el.id });
+    } else if (el.type === 'slot') {
+      void fillSlot(el.id);
     } else if (el.type === 'shape' && !isLine(el) && el.geometry !== 'curve') {
       if (!el.content) {
         state.updateScene((s) => {
@@ -1056,6 +1070,7 @@ export function Stage() {
               editingId={editing?.elementId ?? null}
               previewSteps={previewSteps}
               answers={stepsOpen}
+              placeholders
             />
             <StageCamera scene={scene} />
             <div

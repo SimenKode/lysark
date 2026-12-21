@@ -526,7 +526,7 @@ function tellWhatWasLeft(figure: FetchedFigure): void {
   if (figure.left === 0) return;
   useStore.getState().setNotice({
     kind: 'info',
-    text: 'Video, quiz og «Lær mer»-knapper følger ikke med inn i boksen. Resten av figuren er hentet.',
+    text: 'Video, quiz, «Lær mer»-knapper og steder for bilder som ikke er valgt, følger ikke med inn i boksen. Resten av figuren er hentet.',
   });
 }
 

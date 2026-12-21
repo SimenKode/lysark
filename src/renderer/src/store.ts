@@ -1,5 +1,6 @@
 // Program state: the open project, what is selected, and undo history.
 import { produce } from 'immer';
+import { followChapters } from '../../shared/layout/chapters';
 import { followFigures } from '../../shared/layout/groups';
 import { followTemplates } from '../../shared/layout/templates';
 import { followMarks } from '../../shared/layout/marks';
@@ -293,6 +294,8 @@ export const useStore = create<State>((set, get) => ({
           // and a fastened line goes where what it is fastened to goes.
           followFigures(scene);
         }
+        // A box that follows the chapter shows its number and its name.
+        followChapters(draft.scenes);
       }),
     );
     if (next === project) return;

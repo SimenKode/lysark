@@ -243,6 +243,26 @@ button.ls-mark { cursor: pointer; font-family: inherit; }
   display: flex; align-items: center; justify-content: center; text-align: center;
   border: 3px dashed currentColor; opacity: 0.55; font-size: 28px; font-style: italic;
 }
+/* Where a slide is edited: an empty text box that says what it is for, and a place
+   for a picture. Neither draws anything a student sees (./scene.ts). */
+.ls-hinted { position: relative; }
+.ls-hinted::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  border: 2px dashed currentColor; opacity: 0.3;
+}
+.ls-hint { opacity: 0.5; }
+.ls-slot { width: 100%; height: 100%; }
+.ls-slot-shown {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.4em; padding: 0.5em; overflow: hidden; text-align: center;
+  container-type: size; font-size: clamp(16px, 7cqmin, 40px);
+  border: 3px dashed currentColor; opacity: 0.55;
+}
+.ls-slot-shown svg {
+  width: clamp(24px, 28cqmin, 140px); height: auto; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.ls-slot-hint { font-style: italic; font-size: 0.8em; }
 /* A quiz (./quiz.ts). Everything in it follows the size of its text, which is made
    smaller until it all fits. Its colours are given to it where it is drawn. */
 .ls-quiz {

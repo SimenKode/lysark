@@ -13,6 +13,7 @@ import {
   type PickedPdf,
   type PptxPdf,
   type PictureBytes,
+  type SlideTemplate,
   type VideoRequest,
 } from '../../shared/api';
 import { appendSound } from '../../shared/audio/edit';
@@ -25,6 +26,7 @@ import { encodeSound } from './audio/capture';
 import { newId } from '../../shared/format/factory';
 import { FETCHED_PICTURE_MAX_WIDTH } from '../../shared/limits';
 import type {
+  Asset,
   CameraPlace,
   Element,
   Project,
@@ -37,6 +39,8 @@ import { formatTime, videoOptions } from '../../shared/render/clock';
 import { rememberSamples } from './audio/engine';
 import { getTheme, roomWidth } from '../../shared/theme/theme';
 import { placeNew } from './ops';
+import { pictureInSlot } from '../../shared/layout/slots';
+import { sceneFromTemplate, templateAssets, templateOf } from '../../shared/layout/slideTemplates';
 import {
   WAIT_FOR_SAVING,
   currentScene,
@@ -45,7 +49,7 @@ import {
   type LookChoice,
   type LookRequest,
 } from './store';
-import type { Orientation } from '../../shared/format/constants';
+import { orientationOf, type Orientation } from '../../shared/format/constants';
 import type { Film } from './audio/camera';
 
 declare global {
@@ -951,7 +955,35 @@ function assetFile(assetId: string): string | undefined {
   return useStore.getState().project?.assets[assetId]?.file;
 }
 
+/**
+ * Lets the owner choose a picture for a place for a picture. The picture
+ * takes the place, fitted whole inside it; one step in «Angre».
+ */
+export async function fillSlot(slotId: string): Promise<void> {
+  const sceneId = useStore.getState().sceneId;
+  const assetId = await pickMedia('image');
+  const file = assetId ? assetFile(assetId) : undefined;
+  if (!assetId || !file) return;
+  const size = await guard(() => imageSize(mediaUrl(file)));
+  if (!size) return;
+  const state = useStore.getState();
+  state.update((draft) => {
+    const scene = draft.scenes.find((s) => s.id === sceneId);
+    const at = scene?.elements.findIndex((e) => e.id === slotId) ?? -1;
+    const slot = scene?.elements[at];
+    if (!scene || scene.repeat || slot?.type !== 'slot') return;
+    scene.elements[at] = pictureInSlot(slot, assetId, size);
+  });
+  if (useStore.getState().sceneId === sceneId) state.select([slotId]);
+}
+
 export async function insertImage(): Promise<void> {
+  // A place for a picture that is chosen gets the picture.
+  const chosen = useStore.getState();
+  const place = currentScene(chosen)?.elements.find(
+    (el) => el.type === 'slot' && chosen.selection.length === 1 && chosen.selection[0] === el.id,
+  );
+  if (place) return fillSlot(place.id);
   const assetId = await pickMedia('image');
   const file = assetId ? assetFile(assetId) : undefined;
   if (!assetId || !file) return;
@@ -1168,3 +1200,80 @@ export function showInFolder(path: string): void {
 }
 
 export { megabytes };
+
+// ---------- The lecturer's own templates ----------
+
+/** The own templates that can be read, of both shapes. A damaged one is left out without a word. */
+export async function loadTemplates(): Promise<SlideTemplate[]> {
+  try {
+    return await api().listTemplates();
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * «Lagre som mal»: keeps a slide of the lecture as a template, with its
+ * text and pictures, or emptied (each text box says what it said, and each
+ * picture is a place for a picture). True when it was kept.
+ */
+export async function saveSlideTemplate(
+  sceneId: string,
+  name: string,
+  keep: boolean,
+): Promise<boolean> {
+  const { project, dir } = useStore.getState();
+  const scene = project?.scenes.find((s) => s.id === sceneId);
+  if (!project || !dir || !scene || scene.repeat) return false;
+  const template = templateOf(scene, keep);
+  const assets = Object.fromEntries(
+    templateAssets(template.elements).flatMap((id) => {
+      const asset = project.assets[id];
+      return asset ? [[id, asset] as const] : [];
+    }),
+  );
+  const saved = await guard(() =>
+    api().saveTemplate(dir, { name, orientation: orientationOf(project), scene: template, assets }),
+  );
+  if (!saved) return false;
+  useStore.getState().setNotice({
+    kind: 'info',
+    text: `Malen «${saved.name}» er lagret. Du finner den under «Dine maler» når du velger oppsett for et nytt lysark.`,
+  });
+  return true;
+}
+
+/**
+ * A new slide made from an own template: its pictures are copied into the
+ * lecture's media folder first. What the lecture already has is used again.
+ * Returns the slide and the assets to add with it, or undefined.
+ */
+export async function slideFromTemplate(
+  template: SlideTemplate,
+): Promise<{ scene: Scene; assets: Record<string, Asset> } | undefined> {
+  const { dir } = useStore.getState();
+  if (!dir) return undefined;
+  const copied = await guard(() => api().useTemplate(dir, template.id));
+  const project = useStore.getState().project;
+  if (!copied || !project) return undefined;
+  const ids = new Map<string, string>();
+  const assets: Record<string, Asset> = {};
+  for (const [id, asset] of Object.entries(copied)) {
+    const same = Object.entries(project.assets).find(
+      ([, one]) => one.file === asset.file && one.kind === asset.kind,
+    );
+    const now = same?.[0] ?? newId('a');
+    if (!same) assets[now] = asset;
+    ids.set(id, now);
+  }
+  return { scene: sceneFromTemplate(template.scene, newId, ids), assets };
+}
+
+export async function renameSlideTemplate(id: string, name: string): Promise<boolean> {
+  return (await guard(() => api().renameTemplate(id, name))) !== undefined;
+}
+
+/** Deletes an own template for good; the lecturer has said yes. */
+export async function deleteSlideTemplate(id: string): Promise<boolean> {
+  return (await guard(async () => (await api().deleteTemplate(id), true))) === true;
+}
