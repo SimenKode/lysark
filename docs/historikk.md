@@ -4014,6 +4014,94 @@ pause fra 21:20 til 01:40 på hans ønske.
 - **Ikke prøvd i den utgitte utgaven:** Windows. Verken installasjonsfila
   eller zip-fila er startet der.
 
+### 6.64 Festing som i Figma, maler, kapittelsider og lister som SmartArt (21.12.2026)
+
+Eieren skrev, etter å ha prøvd 0.8.0:
+
+> Jeg har testet lysark nå. Vil forøvrig at man foredraget forklarer
+> hvorfor man bør utvikle "horisontalt", altså gjøre enkeltfunksjoner så
+> bra som mulig før man går videre. Når det gjelder lysark vil jeg at du
+> lager maler for nye sider og figurer, slik at vi kan lage forelesningen
+> om KI med verktøyet mye raskere, hvis jeg skulle laget det fra scratch.
+> Lister som er bygget som separate bokser burde fungere mer som smartart.
+> Mangler også snap til senter av objekt vertikalt eller horisontalt, vi
+> har kun jevnt med sidene per nå. Skal føles litt som figma. Med maler
+> mener jeg som i PP, at man kan få standardbokser for hjelp hvis man vil.
+> Kapittelbytte er i hvert fall grei å ha litt standardisert.
+
+Fire spørsmål, med svarene hans:
+
+1. **Maler:** «Ferdige og egne maler» (anbefalt var bare ferdige oppsett).
+2. **Kapittel:** «Siden følger kapittelet».
+3. **Lister:** «Skriv rett i boksene».
+4. **Foredraget:** et nytt lysark i «Slop», etter lysark 45, med utkastet
+   slik det sto.
+
+Festingen ble bestemt uten spørsmål, etter «Skal føles litt som figma».
+
+**Festing**
+
+- Et element som flyttes eller endrer størrelse, festes til kantene og
+  midten av de andre elementene og av lysarket, begge veier, og til like
+  mellomrom mellom naboene. Rosa linjer viser hva det står på linje med,
+  og like mellomrom viser størrelsen sin. Alt slår det av.
+- Under «Element»: seks knapper som retter inn, og to som fordeler jevnt.
+  Ett element rettes inn mot lysarket.
+- Piltastene flytter én piksel, ti med Shift (før: to og tjue).
+
+**Maler og kapittelsider (format 25)**
+
+- Pila ved «Nytt lysark» åpner et galleri med 11 oppsett. Boksene har en
+  hjelpetekst som bare vises i Lysark, og en plass for bilde åpner
+  bildevalget.
+- Forside, kapittelside og avslutning velges etter stilen når de settes
+  inn: ved siden av USNs former i USN-stilen, som i KI-foredraget ellers.
+  Første forsøk la dem på venstre halvdel i alle stiler; det ble rettet
+  før det gikk inn.
+- «Lagre som mal» legger et lysark i programmets innstillinger, under
+  «Dine maler» i alle forelesninger med samme form.
+- En kapittelside viser nummer og navn på kapittelet, og Lysark holder dem
+  riktige. En side uten nummer, som «Pause», telles ikke.
+
+**Lister (format 26)**
+
+- «Figur» viser figurene som et galleri. «Liste» har oppsettene «Liste»,
+  «Rad», «Rutenett» og «Syklus», og «Oppsett» bytter mellom dem og
+  «Prosess» og «Lag» uten at noe blir borte.
+- Enter gir ny boks, Shift+Enter ny linje, Backspace i en tom boks tar den
+  bort, Tab går videre. Første linje er overskriften.
+- Alle boksene har samme skriftstørrelse, den største som får plass.
+- Løse bokser kan merkes og gjøres om til en liste.
+- Mens man skriver i en del av en figur, viser linja over lysarket ingen
+  knapper for formater figuren ikke tar vare på. Det var en eldre feil
+  for prosessbokser.
+- Knappene over lysarklista står på hver sin rad når navnene ikke får
+  plass ved siden av hverandre: «Nytt lysark» ble kuttet etter at pila
+  kom til.
+
+**KI-foredraget**
+
+- Lysark 46, «Bygg horisontalt: gjør én ting ferdig før du går videre», i
+  kapittelet «Slop», med to kolonner og en oransje boks, som lysark 44.
+  Teksten er utkastet eieren godtok. Manuset er tomt.
+- Det er skrevet inn i prosjektet i fila, ikke laget med de nye malene,
+  slik at fila fortsatt er format 24 og kan åpnes i 0.8.0, som eieren har
+  installert. Merket i fila er nytt, så Lysark leser fila, ikke den gamle
+  arbeidsmappa. Fila er åpnet i 0.8.0 (61 lysark) og vist i
+  HTML-visningen uten feil.
+- Fila slik den var, ligger som `KI-foredrag-kopi-før-21-12.html`. Ingen
+  av dem er i git.
+
+**Prøvd på Linux Mint:** typekontrollen er ren, og hele testsamlingen
+besto på den siste koden, i fire grupper side om side: 1 042 tester, 4
+hoppes over. To filer feilet én gang under last: e2e-quiz-html (alt på
+quizen lå 13 piksler høyere etter svaret; besto alene) og e2e-chapters
+(lysarket testen klikket på, var rullet ut av syne etter at knappene over
+lista fikk to rader; testen ruller det fram først, og besto). Bilder av
+festingen, alle oppsettene i fem stiler liggende og stående, og listene i
+seks oppsett er sett på. **Ikke prøvd:** et pakket program, Windows, ekte
+mus og skjermleser.
+
 ## 7. Hvordan importen sammenlignes med PDF-ene
 
 Slik sammenlignes importen med PDF-ene: `tests/real-screens.test.ts`

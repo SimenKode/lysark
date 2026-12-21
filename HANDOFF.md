@@ -48,6 +48,32 @@ videoen. Se historikken 6.62.
 
 En forelesning lagret i 0.8.0 kan ikke åpnes i eldre utgaver.
 
+## Bygget etter 0.8.0, ikke gitt ut ennå (21.12.2026)
+
+Dette ligger i koden på GitHub, men ikke i et program du kan installere.
+Det kommer med neste utgivelse, når du ber om den.
+
+- **Festing som i Figma:** et element festes til kantene og midten av
+  andre elementer og av lysarket, og til like mellomrom. Alt slår det av.
+  Nye knapper retter inn og fordeler flere elementer.
+- **Maler:** pila ved «Nytt lysark» gir 11 oppsett, laget etter
+  KI-foredraget. «Lagre som mal» gjør et lysark til din egen mal i alle
+  forelesninger.
+- **Kapittelsider som følger kapitlene:** nummer og navn holdes riktige.
+  «Nytt kapittel» lager en, og «La nummer og navn følge kapitlene» gjør
+  det på sidene du har fra før.
+- **Lister som SmartArt:** «Figur» → «Liste». Skriv rett i boksene; Enter
+  gir ny boks. Oppsettet kan byttes, og løse bokser kan gjøres om til en
+  liste.
+
+En forelesning lagret med neste utgave kan ikke åpnes i 0.8.0.
+
+**I KI-foredraget** står et nytt lysark 46, «Bygg horisontalt: gjør én ting
+ferdig før du går videre», i kapittelet «Slop», med teksten du godtok. Det
+er laget slik at 0.8.0 fortsatt kan åpne fila. Manuset til lysarket er
+tomt. Fila slik den var, ligger ved siden av som
+`KI-foredrag-kopi-før-21-12.html`; slett den når du vil.
+
 ## Dette kan du gjøre nå
 
 1. **Åpne og lagre** en forelesning som HTML-fil, lage en ny, eller
@@ -106,9 +132,10 @@ En forelesning lagret i 0.8.0 kan ikke åpnes i eldre utgaver.
 
 ## Det jeg trenger fra deg
 
-0. **Prøv 0.8.0:** lag kapitler med knappen og ved å dra. Lag en egen stil
-   med fargene dine. Sett inn en quiz, lagre, og svar på den i
-   nettleseren. Er ordene og knappene lette å forstå?
+0. **Se på lysark 46 i KI-foredraget.** Stemmer teksten, og står det på
+   riktig sted? Skriv manuset selv.
+1. **Si fra når du vil ha neste utgivelse,** så du kan prøve festingen,
+   malene, kapittelsidene og listene.
 1. **Les inn med kameraet på, og bytt lysark.** Står sirkelen fortsatt
    stille? Det er målt med prøvekamera, ikke med et ekte.
 2. **Trykk «Ferdig» etter et opptak,** og rediger et lysark mens det
@@ -133,11 +160,11 @@ En forelesning lagret i 0.8.0 kan ikke åpnes i eldre utgaver.
 2. **Windows:** ingenting av det som er nytt i 0.6.0, 0.7.0 og 0.8.0, er prøvd
    der, heller ikke installasjonsfila. Fra før gjenstår innlesing, fritt
    opptak, PDF-import og grupper.
-3. **Ny utgivelse** når du ber om det.
+3. **Ny utgivelse** når du ber om det, med det som er bygget etter 0.8.0.
 4. **Håndlaget stil** (leveranse 5). Venter på USNs svar om indigo
    tavle, og på spørsmål til deg før den bygges.
-5. **Ikke bygget, fordi det er nye funksjoner:** ekte formler, SmartArt,
-   flere diagramtyper, venndiagram og årsak-virkning, tekst på
+5. **Ikke bygget, fordi det er nye funksjoner:** ekte formler, flere
+   diagramtyper, venndiagram og årsak-virkning, tekst på
    koblingene i et nettverk, og bytte av form etter import.
 
 ## Hva som er prøvd
@@ -146,6 +173,7 @@ En forelesning lagret i 0.8.0 kan ikke åpnes i eldre utgaver.
 | --- | --- | --- |
 | Automatiske tester (896) | Ja, 893 besto og 3 hoppes over, 21.12, på koden som er gitt ut | – |
 | **Den pakkede utgaven 0.8.0** | Ja: 239 ende-til-ende-tester mot det pakkede programmet. Én feilet én gang mens maskinen var travel, og besto alene. 73 tester er også kjørt mot AppImage-fila du har installert, med kapitler, egen stil og quiz | **Nei.** Verken installasjonsfila eller zip-fila for 0.6.0, 0.7.0 og 0.8.0 er startet der |
+| **Festing, maler, kapittelsider, lister** (bygget etter 0.8.0) | Ja, i det skjulte vinduet med mus og tastatur, og 1 042 tester i alt besto 21.12 på koden. Ikke i et pakket program | **Nei** |
 | **Kapitler i lysarklista** (nytt i 0.8.0) | Ja, med mus og tastatur i det skjulte vinduet: knappen, menyene, dra, skjule, angre, «Innhold» i HTML-fila | **Nei** |
 | **Egen stil** (nytt i 0.8.0) | Ja: 469 fargepar regnet ut, fire egne stiler sett på, i programmet, HTML-fila og en video | **Nei** |
 | **Quiz** (nytt i 0.8.0) | Ja: med mus og tastatur i HTML-fila, utskrift til PDF, video og «Spill av», i alle stilene, liggende og stående | **Nei** |
@@ -300,7 +328,9 @@ i Lysark og vises i nettleseren. Lysark gjør også PowerPoint og PDF om til
 HTML, og lager video med stemmen min.
 Prosjektet ligger i ~/Forelesningsverktoy/lysark, har sitt eget git-repo
 og ligger offentlig på GitHub (SimenKode/lysark). Versjon 0.8.0 er gitt
-ut (21.12.2026; historikken 6.62 og 6.63).
+ut (21.12.2026; historikken 6.62 og 6.63). Etter den er festing som i
+Figma, maler, kapittelsider og lister som SmartArt bygget (6.64), men
+ikke gitt ut.
 
 Før du gjør noe annet:
 1. Les AGENTS.md. Reglene er bindende.
